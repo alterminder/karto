@@ -46,7 +46,7 @@ REVISION_RULE = "ImageDigest.revision_label -> Commit.sha"
 ALERT_RULE = "Alert.namespace+pod -> Pod.namespace+name"
 EVENT_RULE = "Event.namespace+object_name -> Pod.namespace+name"
 PR_RULE = "Commit.repo+pr_number -> PullRequest.repo+number"
-FREIGHT_TAG_RULE = "Freight.tag -> ImageTag.tag"
+FREIGHT_TAG_RULE = "Freight.image_repo+tag -> ImageTag.repository+tag"
 DEPLOYS_RULE = "Application.destination_namespace -> Pod.namespace"
 
 MAPPING_FILES = {

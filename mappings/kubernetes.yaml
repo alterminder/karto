@@ -308,7 +308,7 @@ tools:
         # shortcut: images[0] only; a multi-image freight maps its first
         # image, upgrade when a Warehouse tracks several images
         tag: images[0].tag
-        image_repo: images[0].repoURL
+        image_repo: "images[0].repoURL | image_repository"
         image_digest: images[0].digest
         origin: origin.name
     # cert-manager Certificate (cert-manager.io/v1). secretName is mapped as a
@@ -505,7 +505,7 @@ tools:
         uid: metadata.uid
         alias: 'metadata.labels["kargo.akuity.io/alias"]'
         tag: images[0].tag
-        image_repo: images[0].repoURL
+        image_repo: "images[0].repoURL | image_repository"
         image_digest: images[0].digest
         origin: origin.name
     - when:
@@ -611,10 +611,11 @@ joins:
   - from: ImageTag.tag
     to: Commit.sha
     normalise: [strip_v_prefix, lowercase]
-  # Freight -> ImageTag: the freight's image tag is the same 40-hex app commit
-  # SHA as the pod image tag (demo images are tagged by bare commit SHA).
-  - from: Freight.tag
-    to: ImageTag.tag
+  # Freight -> ImageTag: the same canonical repository and the same tag (the
+  # demo tags images by bare commit SHA). The tag alone would also link an
+  # unrelated image that happens to share it (redis:7.2, :latest).
+  - from: Freight.image_repo+tag
+    to: ImageTag.repository+tag
     normalise: [lowercase]
   # Stage -> Freight: the current deployed freight only (status.freightSummary
   # over the current freightHistory entry), kept authoritative over any

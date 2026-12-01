@@ -111,12 +111,14 @@ def test_the_four_fixtures_map_into_the_graph():
         image = f"registry.alter.lab/mcgp-demo/checkout:{TAG}"
         assert graph.node_keys("ImageTag") == [image]
 
-        # Freight --PROMOTES_IMAGE--> ImageTag (join on the image tag).
+        # Freight --PROMOTES_IMAGE--> ImageTag (join on repository and tag).
         rows = graph.db.execute(
             "MATCH (f:Freight)-[r:PROMOTES_IMAGE]->(i:ImageTag) "
             "RETURN f.key AS f, i.key AS i, r.join_value AS v"
         ).fetchall()
-        assert {(r["f"], r["i"], r["v"]) for r in rows} == {(FREIGHT, image, TAG)}
+        assert {(r["f"], r["i"], r["v"]) for r in rows} == {
+            (FREIGHT, image, f"registry.alter.lab/mcgp-demo/checkout/{TAG}")
+        }
 
         # Stage --HAS_FREIGHT--> Freight: the current freight from Stage
         # status only; the Promotion attempts in the capture (one Failed,
