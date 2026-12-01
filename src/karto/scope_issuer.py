@@ -523,4 +523,8 @@ def summary(claims: dict[str, Any]) -> str:
         lines.append(f"  - {target['kind']} {where}: [{actions}]")
         if "pods" in target:
             lines.append(f"    restart may delete pods: {', '.join(target['pods'])}")
+        if "repo" in target:
+            lines.append(f"    repository: {target['repo']}  base branch: {target.get('base_branch', 'none')}")
+        if "approved_paths" in target:
+            lines.append(f"    revert_pr may write: {', '.join(target['approved_paths'])}")
     return "\n".join(lines)
