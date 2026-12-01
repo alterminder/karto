@@ -1,4 +1,4 @@
-"""Render the Markdown documentation in ``docs/site/`` for ``karto export-static``."""
+"""Render the Markdown documentation in ``docs/site/`` for the website."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import re
 import shutil
 from pathlib import Path
 
-from .resources import bundled_replay_dir, checkout_replay_dir
-from .site_v3 import (
+from karto.demo import assert_export_safe
+from site_v3 import (
     SHARED_HEADER_CSS,
     V3_TOKENS_CSS,
     add_site_chrome,
@@ -276,24 +276,12 @@ document.querySelectorAll('.code-wrap .copy').forEach(function (btn) {
 </script>"""
 
 
-def docs_site_dir() -> Path | None:
-    """Locate ``docs/site`` from the checkout, cwd, or packaged wheel resources."""
-    candidates: list[Path] = [Path("docs/site")]
-    checkout = checkout_replay_dir()
-    if checkout is not None:
-        candidates.insert(0, checkout / "docs" / "site")
-    bundled = bundled_replay_dir()
-    if bundled is not None:
-        candidates.append(bundled / "docs_site")
-    for candidate in candidates:
-        if candidate.is_dir() and (candidate / "quickstart.md").is_file():
-            return candidate.resolve()
-    return None
+DOCS_SITE_DIR = Path(__file__).resolve().parents[1] / "docs" / "site"
 
 
 def _render_markdown(md_text: str) -> str:
     """Render Markdown via pinned ``markdown-it-py`` (HTML disabled)."""
-    from markdown_it import MarkdownIt  # core dependency (also required by rich)
+    from markdown_it import MarkdownIt
 
     md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
     rendered = md.render(md_text)
@@ -455,16 +443,9 @@ def render_docs_page(
 
 def export_docs(out: Path) -> list[str]:
     """Render all Markdown docs in ``docs/site/`` into ``out/docs/``."""
-    from .demo import assert_export_safe
-
-    src_dir = docs_site_dir()
-    if src_dir is None:
-        return []
-
+    src_dir = DOCS_SITE_DIR
     docs_out = out / "docs"
     docs_out.mkdir(parents=True, exist_ok=True)
-    # The architecture diagram ships with the docs sources, so wheel and
-    # Docker exports have it without a checkout.
     (out / "assets").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src_dir / "how-it-works.svg", out / "assets" / "how-it-works.svg")
     shutil.copyfile(

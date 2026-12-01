@@ -44,8 +44,6 @@ from .snapshot import session_snapshot
 from .views import VIEWS, list_views, view_ids
 
 PAGE_PATH = Path(__file__).with_name("viewer_page.html")
-GALLERY_PATH = Path(__file__).with_name("gallery_page.html")
-LANDING_PATH = Path(__file__).with_name("landing_page.html")
 
 
 def _font_bytes(name: str):

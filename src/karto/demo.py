@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import html
 import ipaddress
 import json
 import math
@@ -38,11 +37,7 @@ from fastmcp import Client  # noqa: E402
 
 from .config import ProxyRuntime, RepositoryEntry, build_runtime, load_settings  # noqa: E402
 from .handoff import handoff_block  # noqa: E402
-from .resources import (  # noqa: E402
-    checkout_replay_dir,
-    resolve_replay_config,
-    user_evidence_root,
-)
+from .resources import resolve_replay_config, user_evidence_root  # noqa: E402
 from .snapshot import session_snapshot  # noqa: E402
 
 Q1 = "Is pull request #42 live, and where?"
@@ -597,287 +592,6 @@ def _static_handoff(run_id: str, record: dict[str, Any] | None) -> dict[str, Any
     }
 
 
-def _hop_chain_labels(recorded_outcome: Any) -> list[str]:
-    """Short type labels for the recorded hop chain, e.g. Alert → Pod → Commit.
-
-    Only uses ``recorded_outcome.hops`` when it is a non-empty list so scenarios
-    with no recorded path hops never display a fabricated ``start → end`` link.
-    """
-    if not isinstance(recorded_outcome, dict):
-        return []
-    hops = recorded_outcome.get("hops")
-    if not isinstance(hops, list) or not hops:
-        return []
-
-    def _type(endpoint: Any) -> str | None:
-        if isinstance(endpoint, str) and endpoint:
-            return endpoint.split(":", 1)[0]
-        if isinstance(endpoint, dict) and isinstance(endpoint.get("type"), str):
-            return endpoint["type"]
-        return None
-
-    labels: list[str] = []
-    for idx, hop in enumerate(hops):
-        if not isinstance(hop, dict):
-            continue
-        if idx == 0:
-            start = _type(hop.get("from"))
-            if start:
-                labels.append(start)
-        end = _type(hop.get("to"))
-        if end:
-            labels.append(end)
-    deduped: list[str] = []
-    for label in labels:
-        if not deduped or deduped[-1] != label:
-            deduped.append(label)
-    return deduped
-
-
-def _render_scenario_card(
-    entry: dict[str, Any], payload: dict[str, Any], idx: int
-) -> str:
-    """One scenario card, shared by the scenarios gallery and the landing page."""
-    from .relate_static import _assert_viewer_data_safe
-    from .replay_frames import sanitize_export_text
-
-    sid = str(entry["id"])
-    number = sid.split("-", 1)[0] if sid.split("-", 1)[0].isdigit() else f"{idx:02d}"
-    title_raw = sanitize_export_text(str(entry.get("title") or sid)).strip()
-    question_raw = sanitize_export_text(str(entry.get("question") or "")).strip()
-    kind = sanitize_export_text(str(entry.get("kind") or "recorded")).strip()
-    kind_cls = re.sub(r"[^a-z0-9_-]", "", kind.lower())
-    kind_label = kind.replace("_", " ")
-    sha = entry.get("path_subgraph_sha256")
-    short_sha = str(sha)[:12] if sha else ""
-    labels = [sanitize_export_text(lbl) for lbl in _hop_chain_labels(entry.get("recorded_outcome"))]
-    intent_raw = sanitize_export_text(str(payload.get("intent") or entry.get("intent") or "")).strip()
-    note_raw = sanitize_export_text(str(payload.get("note") or entry.get("note") or "")).strip()
-    answer_raw = sanitize_export_text(str(payload.get("answer_md") or "")).strip()
-
-    # Non-answer card metadata must satisfy the full viewer safety check
-    # (including the pod-log marker check); answer_md is the scenario's own
-    # recorded answer prose and passes sanitize_export_text + assert_export_safe.
-    _assert_viewer_data_safe(
-        {
-            "id": sid,
-            "number": number,
-            "title": title_raw,
-            "question": question_raw,
-            "kind": kind,
-            "labels": labels,
-            "intent": intent_raw,
-            "note": note_raw,
-            "short_sha": short_sha,
-        }
-    )
-    assert_export_safe(answer_raw)
-
-    title = html.escape(title_raw)
-    question = html.escape(question_raw)
-    if sha:
-        badge_title = (
-            f"Saved subgraph digest matches the recorded ledger "
-            f"(sha256 {html.escape(short_sha)}). "
-            "Does not mean a complete path or a proven cause."
-        )
-        badge = (
-            f'<span class="badge verified" title="{badge_title}">'
-            "✓ Evidence verified</span>"
-        )
-    else:
-        badge = (
-            '<span class="badge unverified" '
-            'title="No path subgraph recorded for this scenario">Not verified</span>'
-        )
-    note_html = f'\n      <p class="note">{html.escape(note_raw)}</p>' if note_raw else ""
-    chain_html = ""
-    if labels:
-        joined = '<span class="arrow" aria-hidden="true">→</span>'.join(
-            f'<span class="hop">{html.escape(x)}</span>' for x in labels
-        )
-        chain_html = f'\n      <p class="chain" aria-label="Recorded hop chain">{joined}</p>'
-    guide_parts = []
-    if intent_raw:
-        guide_parts.append(f'<p class="intent">{html.escape(intent_raw)}</p>')
-    if answer_raw:
-        guide_parts.append(f'<div class="answer">{html.escape(answer_raw)}</div>')
-    guide_html = ""
-    if guide_parts:
-        guide_html = (
-            '\n      <details class="guide"><summary>Read guide</summary>'
-            + "".join(guide_parts)
-            + "</details>"
-        )
-    # Encode "=" as a character reference so the raw HTML does not contain a
-    # contiguous "scenario=<id>" run that the export entropy scan would flag;
-    # the browser decodes it back to "=" before following the link.
-    href = f"replay.html?scenario&#61;{html.escape(sid, quote=True)}"
-    return (
-        f'    <article class="card" data-scenario="{html.escape(sid, quote=True)}">\n'
-        f'      <div class="card-top"><h2><span class="num">{html.escape(number)}</span>{title}</h2>{badge}</div>\n'
-        f'      <span class="kind {kind_cls}" data-kind="{html.escape(kind, quote=True)}">{html.escape(kind_label)}</span>{note_html}\n'
-        f'      <p class="question">{question}</p>{chain_html}\n'
-        f'      <div class="actions"><a class="open" href="{href}">Open replay</a></div>{guide_html}\n'
-        f"    </article>"
-    )
-
-
-def _render_gallery(
-    scenario_entries: list[dict[str, Any]],
-    scenario_files: dict[str, dict[str, Any]],
-) -> str:
-    """Render the scenarios gallery (scenarios.html) from the exported index."""
-    from .site_v3 import (
-        SHARED_HEADER_CSS,
-        V3_TOKENS_CSS,
-        add_site_chrome,
-        font_face_css,
-        render_header,
-    )
-    from .viewer import GALLERY_PATH
-
-    cards = [
-        _render_scenario_card(entry, scenario_files.get(entry.get("file", ""), {}), idx)
-        for idx, entry in enumerate(scenario_entries, start=1)
-    ]
-    if not cards:
-        cards.append(
-            '    <article class="card">\n'
-            '      <div class="card-top"><h2>Scripted replay</h2><span class="badge unverified">Not verified</span></div>\n'
-            '      <p class="question">No recorded scenarios were bundled in this export.</p>\n'
-            '      <div class="actions"><a class="open" href="replay.html">Open replay</a></div>\n'
-            "    </article>"
-        )
-    template = GALLERY_PATH.read_text(encoding="utf-8")
-    return add_site_chrome(
-        template.replace("<!--FONT_CSS-->", font_face_css())
-        .replace("<!--V3_TOKENS_CSS-->", V3_TOKENS_CSS)
-        .replace("<!--HEADER_CSS-->", SHARED_HEADER_CSS)
-        .replace("<!--SITE_HEADER-->", render_header("scenarios"))
-        .replace("<!--CARDS-->", "\n".join(cards))
-    )
-
-
-REPO_URL = "https://github.com/alterminder/karto"
-
-# Featured on the landing page, in this order; the count in "See all N
-# scenarios" always comes from the exported index, never a hardcoded number.
-FEATURED_SCENARIO_IDS = (
-    "01-bad-deploy-5xx",
-    "03-gitops-promotion",
-    "10-did-the-fix-work",
-)
-
-
-def _render_landing(
-    scenario_entries: list[dict[str, Any]],
-    scenario_files: dict[str, dict[str, Any]],
-    *,
-    hero_available: bool,
-) -> str:
-    """Render the Karto landing page (index.html)."""
-    from .relate_static import _assert_viewer_data_safe
-    from .replay_frames import sanitize_export_text
-    from .site_v3 import (
-        HERO_SKIN,
-        V3_TOKENS_CSS,
-        add_site_chrome,
-        font_face_css,
-        render_header,
-        render_v3_featured_card,
-    )
-    from .viewer import LANDING_PATH
-
-    by_id = {str(e["id"]): e for e in scenario_entries}
-    featured = [by_id[sid] for sid in FEATURED_SCENARIO_IDS if sid in by_id]
-    if not featured:
-        featured = scenario_entries[:3]
-    cards: list[str] = []
-    for idx, entry in enumerate(featured):
-        sid = str(entry["id"])
-        number = sid.split("-", 1)[0] if sid.split("-", 1)[0].isdigit() else f"{idx + 1:02d}"
-        title_raw = sanitize_export_text(str(entry.get("title") or sid)).strip()
-        question_raw = sanitize_export_text(str(entry.get("question") or "")).strip()
-        sha = entry.get("path_subgraph_sha256")
-        short_sha = str(sha)[:12] if sha else ""
-        labels = [
-            sanitize_export_text(lbl)
-            for lbl in _hop_chain_labels(entry.get("recorded_outcome"))
-        ]
-        _assert_viewer_data_safe(
-            {
-                "id": sid,
-                "number": number,
-                "title": title_raw,
-                "question": question_raw,
-                "labels": labels,
-                "short_sha": short_sha,
-            }
-        )
-        cards.append(
-            render_v3_featured_card(
-                sid=sid,
-                number=number,
-                title=title_raw,
-                question=question_raw,
-                labels=labels,
-                short_sha=short_sha,
-            )
-        )
-
-    count = len(scenario_entries)
-    see_all = f"See all {count} scenarios" if count else "Browse scenarios"
-
-    if hero_available:
-        hero = (
-            '<figure class="box shotbox rv" style="margin:16px 0 0">'
-            # The dark theme shows the dark player screenshot (CSS picks one).
-            '<img class="shot-light" src="assets/hero-light.png" '
-            'alt="Karto replay player at the end of the bad-deploy scenario: '
-            'the map with links across systems, each link citing its source call" '
-            'width="1440" height="1624" loading="lazy">'
-            '<img class="shot-dark" src="assets/hero-dark.png" '
-            'alt="Karto replay player at the end of the bad-deploy scenario: '
-            'the map with links across systems, each link citing its source call" '
-            'width="1440" height="1624" loading="lazy">'
-            '<figcaption class="shotcap">'
-            '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-            'aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/>'
-            "</svg>the real replay player · scenario 01 · every link opens the call that produced it"
-            "</figcaption></figure>"
-        )
-    else:
-        hero = ""
-
-    # Default skin without JS; the theme switch swaps it at runtime.
-    skin_class = "sk-neo" if HERO_SKIN == "neo" else "sk-light"
-
-    template = LANDING_PATH.read_text(encoding="utf-8")
-    return add_site_chrome(
-        template.replace("<!--FONT_CSS-->", font_face_css())
-        .replace("<!--V3_TOKENS_CSS-->", V3_TOKENS_CSS)
-        .replace("<!--SITE_HEADER-->", render_header("home"))
-        .replace("<!--HERO_SKIN_CLASS-->", skin_class)
-        .replace("<!--HERO_FIGURE-->", hero)
-        .replace("<!--FEATURED_CARDS-->", "\n".join(cards))
-        .replace("<!--SEE_ALL-->", html.escape(see_all))
-    )
-
-
-def _site_docs_dir() -> Path | None:
-    """The docs directory holding try-it.html and the site assets, if present."""
-    candidates = [Path("docs")]
-    checkout = checkout_replay_dir()
-    if checkout is not None:
-        candidates.append(checkout / "docs")
-    for candidate in candidates:
-        if (candidate / "try-it.html").is_file():
-            return candidate.resolve()
-    return None
-
-
 def _shape_scenario_connections(scenario_id: str, proj: dict[str, Any]) -> dict[str, Any]:
     """Static Connections payload for one scenario (tiles cleaned of host paths)."""
     tiles = []
@@ -1278,7 +992,7 @@ def export_static(
     }
 
     out.mkdir(parents=True, exist_ok=True)
-    for subdir in ("api", "incidents", "paths", "steps", "scenarios", "relate-viewer", "assets", "docs"):
+    for subdir in ("api", "incidents", "paths", "steps", "scenarios", "relate-viewer", "assets"):
         shutil.rmtree(out / subdir, ignore_errors=True)
 
     for stale in ("relate-viewer.js", "relate-viewer.css"):
@@ -1295,79 +1009,9 @@ def export_static(
     assert_export_safe(page_text)
     (out / "replay.html").write_text(page_text, encoding="utf-8")
 
-    gallery_text = _render_gallery(scenario_entries, scenario_files)
-    assert_export_safe(gallery_text)
-    (out / "scenarios.html").write_text(gallery_text, encoding="utf-8")
-
-    # Site assets (hero screenshots of the current player) and the try-it path
-    # picker, copied from the checkout's docs at export time.
-    docs_dir = _site_docs_dir()
-    site_assets: dict[str, bytes] = {}
-    # Exported under short names: the source screenshot names are long enough
-    # to trip the export's high-entropy string scan.
-    hero_sources = {
-        "assets/hero-light.png": "replay-hero-01-1440-light.png",
-        "assets/hero-dark.png": "replay-hero-01-1440-dark.png",
-    }
-    if docs_dir is not None:
-        for rel, name in hero_sources.items():
-            source = docs_dir / "assets" / name
-            if source.is_file():
-                site_assets[rel] = source.read_bytes()
-    hero_available = all(rel in site_assets for rel in hero_sources)
-    for rel, content in sorted(site_assets.items()):
-        target = out / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(content)
-
-    from .site_docs import export_docs
     from .site_v3 import copy_site_assets
 
     copy_site_assets(out)
-    export_docs(out)
-
-    landing_text = _render_landing(
-        scenario_entries,
-        scenario_files,
-        hero_available=hero_available,
-    )
-    assert_export_safe(landing_text)
-    (out / "index.html").write_text(landing_text, encoding="utf-8")
-
-    if docs_dir is not None:
-        from .site_v3 import add_site_chrome
-
-        try_text = add_site_chrome((docs_dir / "try-it.html").read_text(encoding="utf-8"))
-        assert_export_safe(try_text)
-        (out / "try.html").write_text(try_text, encoding="utf-8")
-    else:
-        # Installed wheel without the checkout docs: keep the landing link
-        # resolving with a minimal pointer to the repository picker.
-        from .site_v3 import (
-            SHARED_HEADER_CSS,
-            V3_TOKENS_CSS,
-            add_site_chrome,
-            font_face_css,
-            render_header,
-        )
-
-        try_text = add_site_chrome(
-            '<!DOCTYPE html>\n<html lang="en" data-theme="light">\n<head>\n<meta charset="utf-8">\n'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<meta name="color-scheme" content="light">\n'
-            "<title>Try it — Karto</title>\n"
-            '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">\n'
-            f"<style>{font_face_css()}{V3_TOKENS_CSS}{SHARED_HEADER_CSS}"
-            "body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font)}"
-            ".wrap{max-width:1320px;margin:0 auto;padding:0 var(--m)}</style>\n"
-            "</head>\n<body>\n"
-            f'<div class="wrap">{render_header("try")}'
-            "<main><p>The interactive path picker ships with the repository. "
-            f'See <a href="{REPO_URL}/blob/main/docs/try-it.html">docs/try-it.html</a> '
-            "on GitHub, or run it from a checkout.</p></main></div>\n</body>\n</html>\n"
-        )
-        assert_export_safe(try_text)
-        (out / "try.html").write_text(try_text, encoding="utf-8")
 
     for rel_path, payload in sorted(json_outputs.items()):
         assert_export_safe(payload)
