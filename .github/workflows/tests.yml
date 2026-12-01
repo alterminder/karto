@@ -1,0 +1,24 @@
+name: tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  # image.yml calls this so no image is pushed from an untested tag.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.9"
+          python-version: "3.15.2"
+      - run: uv sync --frozen
+      - run: uv run pytest -q
