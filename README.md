@@ -93,10 +93,9 @@ Karto stores its graph in [Relate](https://github.com/relatedb/relate), an embed
 | Topic | Read |
 | --- | --- |
 | Get started | [Quickstart](docs/site/quickstart.md) · [Where Karto fits](docs/site/where-karto-fits.md) · [How it works](docs/site/how-it-works.md) |
-| Use it | [Tools the agent gets](docs/site/tools.md) · [Integrations](docs/site/integrations.md) · [Mappings](docs/site/mappings.md) |
-| Run it for real | [Live cluster setup](docs/live-setup.md) · [Read-only policy](docs/site/read-only-policy.md) · [Handing off a fix](docs/site/handoff.md) |
-| Trust it | [What is kept and deleted](docs/site/what-is-kept.md) · [Evaluation results](docs/site/evaluation.md) |
-| Design | [Specification](docs/design/spec.md) · [Decisions](docs/design/decisions.md) · [Concept and roadmap](docs/design/concept-and-roadmap.md) |
+| Guides | [Connect your agent](docs/site/connect-your-agent.md) · [Run against your cluster](docs/site/run-on-your-cluster.md) · [Put Karto behind agentgateway](docs/site/behind-agentgateway.md) · [Map a new MCP server](docs/site/map-a-new-server.md) · [Hand off a fix](docs/site/handoff.md) |
+| Reference | [Tools](docs/site/tools.md) · [CLI](docs/site/cli.md) · [Configuration](docs/site/configuration.md) · [Mappings](docs/site/mappings.md) · [Read-only policy](docs/site/read-only-policy.md) |
+| Trust it | [What is kept and deleted](docs/site/what-is-kept.md) · [Evaluation results](docs/site/evaluation.md) · [Security policy](SECURITY.md) |
 
 Full index: [docs/README.md](docs/README.md).
 
@@ -109,6 +108,8 @@ uv sync
 uv run pytest -q
 uv run karto demo --no-viewer --exit   # headless demo, exits 0 on success
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, docs and mappings. Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

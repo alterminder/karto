@@ -1,6 +1,6 @@
 # Karto — system specification
 
-Technical architecture specification for **Karto** (MCP context graph proxy). For installation and run modes see [README.md](../../README.md); for operator configuration see [Live setup](../live-setup.md).
+Technical architecture specification for **Karto** (MCP context graph proxy). For installation and run modes see [README.md](../../README.md); for operator configuration see [Run Karto against your cluster](../site/run-on-your-cluster.md).
 
 ## Brief
 
@@ -8,7 +8,7 @@ Point Karto at your MCP servers, and a graph of what the agent has seen builds i
 
 A Python MCP proxy sits between an agent and user-managed MCP servers. Allowed read results return unchanged (one exception class: log reads `pods_log` and Grafana `query_loki_logs`/`query_loki_patterns` are line-bounded and redacted before reaching the agent, on every returned channel); upstream writes are refused before dispatch. A redacted copy of mapped results builds an in-memory Relate graph. Reviewed YAML joins connect records across servers, and every hop records its source calls. `graph_path` returns a path, time order, receipts and Mermaid for an answer in chat. `new_session` resets per incident; `fix_scope` restricts reads for a proposal that says nothing was written. Answer paths persist in a per-run ledger. `graph_neighbours`, guarded read-only `graph_query`, cross-session `evidence_query`, `past_routes`, `draft_mapping` and `handoff_bundle` are also built.
 
-The [numbered decision log](decisions.md) records key architectural decisions (1–33). [Live setup](../live-setup.md) and [README.md](../../README.md) cover read-only policy, credential handling, Connections UI, incident lifecycle, handoff, and packaging.
+The [numbered decision log](decisions.md) records key architectural decisions (1–33). [Run Karto against your cluster](../site/run-on-your-cluster.md) and [README.md](../../README.md) cover read-only policy, credential handling, Connections UI, incident lifecycle, handoff, and packaging.
 
 ## Scope: implemented capabilities and backlog
 
@@ -42,7 +42,7 @@ All core Phase 1–5 proxy and scoped-gateway capabilities below are built. Thes
 | GitHub App fixer tokens (`contrib/fixer-issuer`) | Built for `/scoped/github` with durable PR limits and file-mode guards |
 | Executable draft restore and other in-proxy fixes | Out of scope; no in-proxy upstream write authority |
 
-For live deployment setup and scope-check metadata refusal wiring, see [Live setup](../live-setup.md) and [Graph-scoped gateway access](graph-scoped-gateway-access.md).
+For live deployment setup and scope-check metadata refusal wiring, see [Run Karto against your cluster](../site/run-on-your-cluster.md) and [Graph-scoped gateway access](graph-scoped-gateway-access.md).
 
 ## Problem, and why not `relate serve --mcp`
 
@@ -71,15 +71,15 @@ The proxy sits directly behind the agent. Upstreams may be individual servers, g
 
 A `kind: gateway` HTTP upstream carries explicit prefix or exact-name routes to existing mapped servers. Prefix routes strip the configured prefix for mapping and policy; exact names remain unchanged. Agent-facing names retain `<gateway>_<original tool>` even for one upstream. Overlapping routes, upstream names overlapping at an underscore boundary, and conflicting logical-server ownership are rejected; policy and provenance use listing-time upstream/tool registrations rather than re-splitting exposed names. Unrouted tools and gateway resources/prompts fail closed. A mapping's read/write overrides, hint trust, inventory drift, Secret ban and repository pin still apply to each logical server. Missing hints permit only reviewed `read_tools`.
 
-agentgateway 1.7.0 is the recommended gateway for identity, per-tool authorization, guardrails, downstream credentials and telemetry; karto independently enforces its read-only boundary and adds the graph. The authenticated local replay example verifies `<target>_<tool>` naming with `prefixMode: always`, preserved annotations, three demo paths and graph parity with direct servers. See [versioned references and runner](../live-setup.md#behind-agentgateway-and-scoped-write-access). An unmapped Other MCP gateway remains fail-closed, not an automatic passthrough.
+agentgateway 1.7.0 is the recommended gateway for identity, per-tool authorization, guardrails, downstream credentials and telemetry; karto independently enforces its read-only boundary and adds the graph. The authenticated local replay example verifies `<target>_<tool>` naming with `prefixMode: always`, preserved annotations, three demo paths and graph parity with direct servers. See [versioned references and runner](../site/behind-agentgateway.md). An unmapped Other MCP gateway remains fail-closed, not an automatic passthrough.
 
-One process/run UUID owns one graph. Protocol session IDs are metadata, even when they change per request. HTTP does not refuse a second client: every client shares the process graph. Deploy one agent per process and port. Stdio normally means one chat, process and graph. A long-lived HTTP process uses `new_session` or `POST /api/session/new` at a new unrelated incident, never per question (see the [incident lifecycle](../live-setup.md#per-incident-sessions)).
+One process/run UUID owns one graph. Protocol session IDs are metadata, even when they change per request. HTTP does not refuse a second client: every client shares the process graph. Deploy one agent per process and port. Stdio normally means one chat, process and graph. A long-lived HTTP process uses `new_session` or `POST /api/session/new` at a new unrelated incident, never per question (see the [incident lifecycle](../site/connect-your-agent.md)).
 
 ## Setup
 
 1. Configure user-run upstream URLs and credential templates before the first `serve`, or use Connections. YAML seeds `karto.db` once; after that the DB wins for upstreams, routes and connection mode. Other settings still come from YAML.
 2. Supply reviewed mapping files. Five server mappings ship: GitHub, Kubernetes, Grafana, Hubble and OCI registry. Adding a server is configuration; mapping its data still needs review.
-3. Connect the agent. The proxy sends operating instructions at initialize: fetch narrowly, follow hints, report links and source times, include the returned Mermaid, and make fixes as proposals. No special user prompt is required. [Claude configs and acceptance](../site/quickstart.md#3-add-karto-to-your-agent) are supplied.
+3. Connect the agent. The proxy sends operating instructions at initialize: fetch narrowly, follow hints, report links and source times, include the returned Mermaid, and make fixes as proposals. No special user prompt is required. [Claude configs and acceptance](../site/connect-your-agent.md) are supplied.
 
 | Server | Built mappings | Notes |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Passing `demo` replaces the image `CMD`, so Docker invocations pass `--viewer-ho
 
 ### Live setup and workload isolation
 
-Operator setup (local Kubernetes `k8s` profile, `agentgateway` routes, Connections UI, and RBAC) lives in [Live setup](../live-setup.md). Live clusters remain external to the repository; synthetic fixture identities (`demo/shop`, PR `#42`) stay separate from recorded capture scenarios.
+Operator setup (local Kubernetes `k8s` profile, `agentgateway` routes, Connections UI, and RBAC) lives in [Run Karto against your cluster](../site/run-on-your-cluster.md). Live clusters remain external to the repository; synthetic fixture identities (`demo/shop`, PR `#42`) stay separate from recorded capture scenarios.
 
 ## Graph model and provenance
 
@@ -236,7 +236,7 @@ Both `demo` and `serve` serve the read-only graph viewer on :8765 by default. Th
 
 ## Connections page
 
-Built, not an unstarted add-back. Connection mode selects Direct servers or Gateway (e.g. agentgateway), persisted in SQLite and activated only on Apply. Direct mode shows mapped servers plus Other MCP; Gateway mode shows its URL/auth/Test/route editor and disables only direct tiles whose mapped server is routed by an enabled gateway, while retaining their separate credentials. Enabled unrouted direct tiles remain active and editable, labelled “Direct, not behind the gateway”. The homelab can route Kubernetes/Grafana/Hubble through agentgateway while GitHub reads go through the gateway's `/github-read/mcp` route, which injects a read-only repository-scoped GitHub token so no GitHub credential lives in the proxy; a direct GitHub tile with the user's own PAT remains supported outside the homelab. Removing a route or disabling its gateway restores the enabled direct tile on Apply; no server is active both directly and through a gateway. Test groups gateway tools by prefix with explicit mapping assignments, never automatic authorization. Tiles have toggle, URL, auth and bounded Test (`N tools, M mapped · R reads, K writes (denied)`). The canonical [Connections section](../live-setup.md#connections-page) covers 0700 directory/0600 SQLite, seed-once precedence, token set/not-set/empty-keeps/Remove, all-or-nothing serialized Apply, call draining and old join_stats before swapping. Host and Origin protect writes; the admin-token requirement depends on the **viewer bind address**, including 0.0.0.0 inside Docker, not the MCP HTTP bind. Replay tiles are read-only.
+Built, not an unstarted add-back. Connection mode selects Direct servers or Gateway (e.g. agentgateway), persisted in SQLite and activated only on Apply. Direct mode shows mapped servers plus Other MCP; Gateway mode shows its URL/auth/Test/route editor and disables only direct tiles whose mapped server is routed by an enabled gateway, while retaining their separate credentials. Enabled unrouted direct tiles remain active and editable, labelled “Direct, not behind the gateway”. The homelab can route Kubernetes/Grafana/Hubble through agentgateway while GitHub reads go through the gateway's `/github-read/mcp` route, which injects a read-only repository-scoped GitHub token so no GitHub credential lives in the proxy; a direct GitHub tile with the user's own PAT remains supported outside the homelab. Removing a route or disabling its gateway restores the enabled direct tile on Apply; no server is active both directly and through a gateway. Test groups gateway tools by prefix with explicit mapping assignments, never automatic authorization. Tiles have toggle, URL, auth and bounded Test (`N tools, M mapped · R reads, K writes (denied)`). The canonical [Connections section](../site/connections-and-credentials.md) covers 0700 directory/0600 SQLite, seed-once precedence, token set/not-set/empty-keeps/Remove, all-or-nothing serialized Apply, call draining and old join_stats before swapping. Host and Origin protect writes; the admin-token requirement depends on the **viewer bind address**, including 0.0.0.0 inside Docker, not the MCP HTTP bind. Replay tiles are read-only.
 
 ## Evidence ledger
 
@@ -263,11 +263,11 @@ Read execution follows the canonical [read-only policy](../site/read-only-policy
 
 The graph read helper uses pre-execution `EXPLAIN` and rejects a plan whose `query_type` is not `r`; the successful spike removed the execute-and-rollback fallback. `graph_query` uses the same guard and additionally refuses multi-statement input, `LOAD CSV`, and any CALL or function outside a small read allowlist. One writer owns the graph, and reads stay on its thread. YAML defaults are `node_cap: 500` and `query_timeout: 2.0`; override them in proxy YAML. At the cap, graph results and evidence say `truncated: true`, so a missing edge cannot be presented as proof of no relation.
 
-The [credential contract](../live-setup.md#credential-handling-and-encryption-at-rest) covers name recognition, page custom headers, minimum length, literal-YAML refusal, decoded Basic and exact/escaped/URL/base64 scrubbing, including metadata-header and split-credential limits. Stored tokens never return to the browser. [Connections](../live-setup.md#connections-page) and [incident lifecycle](../live-setup.md#per-incident-sessions) describe protected writes; mapping-draft approval is built. The investigating proxy has no write approval or token issuance. The separate `issue-token` command signs gateway JWTs from verified bundles; `scope-check` can authorize one pod restart outside that proxy.
+The [credential contract](../site/connections-and-credentials.md) covers name recognition, page custom headers, minimum length, literal-YAML refusal, decoded Basic and exact/escaped/URL/base64 scrubbing, including metadata-header and split-credential limits. Stored tokens never return to the browser. [Connections](../site/connections-and-credentials.md) and [incident lifecycle](../site/connect-your-agent.md) describe protected writes; mapping-draft approval is built. The investigating proxy has no write approval or token issuance. The separate `issue-token` command signs gateway JWTs from verified bundles; `scope-check` can authorize one pod restart outside that proxy.
 
 ### Who keeps secrets from the agent
 
-The responsibility table is included here for readers of the spec; the full operational explanation is in the [README](../live-setup.md#credential-handling-and-encryption-at-rest).
+The responsibility table is included here for readers of the spec; the full operational explanation is in the [README](../site/connections-and-credentials.md).
 
 | Layer | Responsibility |
 | --- | --- |
@@ -327,7 +327,7 @@ The user types "fix it" after an answer. `fix_scope` freezes its digest-checked 
 
 #### Stage 1: deny upstream writes (`WriteGuard` + `FrontGuard`)
 
-See [Read-only policy and log redaction](../live-setup.md#read-only-policy-and-log-redaction) for operator rules (`write_tools` overrides, hint policy, drift checks, fail-closed `Other MCP`). Grafana `run_panel_query` is overridden as a write despite its upstream `readOnlyHint`. Implementation details:
+See [Read-only policy and log redaction](../site/read-only-policy.md) for operator rules (`write_tools` overrides, hint policy, drift checks, fail-closed `Other MCP`). Grafana `run_panel_query` is overridden as a write despite its upstream `readOnlyHint`. Implementation details:
 
 - `WriteGuard` runs before call capture and dispatch; `FrontGuard` validates the fixed front server's names before provider resolution. Unknown names and arguments are never echoed.
 - Baselines store each server's read hint and input schema on its first non-empty listing. New or changed tools fail closed as `inventory_drift` until session reset.
@@ -336,7 +336,7 @@ See [Read-only policy and log redaction](../live-setup.md#read-only-policy-and-l
 
 #### Stage 2: `fix_scope` and the proposal
 
-See [Repository roles](../live-setup.md#repository-roles-app-vs-config). Technical contract:
+See [Repository roles](../site/run-on-your-cluster.md). Technical contract:
 
 - **Freeze:** no arguments freezes or returns the last found answer's scope. Copy its file privately, check file name/digest against the in-memory ledger, open the checked copy read-only, and require the configured app repository and only configured repositories in path provenance. Config-repository nodes freeze as context-only: no read and no proposal targets them. Scope ID plus generation re-checks an existing scope; stale pairs refuse, never resurrect it.
 - **Repository from startup:** only reviewed owner/repo-addressed GitHub methods pass. Query/search tools, foreign repositories and GitHub resources/prompts refuse even before a scope. Returned foreign mapped records do not qualify the graph. Keys are repository-qualified (`owner/repo#number`, `owner/repo@sha`); `repo` and `base_ref` supply the evidence, and unqualified old paths cannot freeze.

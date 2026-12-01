@@ -9,7 +9,7 @@ The distinction is a record of what was observed at a given time versus a claim 
 ## Why the working graph is deleted
 
 - **Staleness.** Pods restart, alerts resolve and branches move. An incident may last longer than a few minutes; its session label guarantees no freshness. Source/observation times remain evidence, and live state must be checked before a proposal.
-- **Partial coverage.** One agent/proxy process accumulates one investigation, including follow-up questions. A missing edge means the agent did not fetch enough, not that no relation exists. An unrelated incident resets the graph; all HTTP clients of a process share it (see [incident lifecycle](../live-setup.md#per-incident-sessions)).
+- **Partial coverage.** One agent/proxy process accumulates one investigation, including follow-up questions. A missing edge means the agent did not fetch enough, not that no relation exists. An unrelated incident resets the graph; all HTTP clients of a process share it (see [incident lifecycle](../site/connect-your-agent.md)).
 - **Data retention and trust.** Results may hold configuration and credentials. Retaining a graph creates access-control, retention and poisoning obligations. Only reviewed, redacted answer slices persist.
 - **Operations.** An in-memory graph needs no shared graph service or growing current-state cache. Relate holds the whole graph in RAM.
 

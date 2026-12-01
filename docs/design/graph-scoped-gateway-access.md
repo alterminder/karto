@@ -2,7 +2,7 @@
 
 Reference specification for isolating read-only investigation from short-lived, human-approved fixer tokens enforced at `agentgateway` via `karto issue-token` and `karto scope-check`.
 
-Related: [Credential brokering](credential-brokering.md) · [Concept & roadmap](concept-and-roadmap.md) · [Live setup](../live-setup.md)
+Related: [Credential brokering](credential-brokering.md) · [Concept & roadmap](concept-and-roadmap.md) · [Run Karto against your cluster](../site/run-on-your-cluster.md)
 
 ## Idea
 

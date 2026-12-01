@@ -6,7 +6,7 @@ These files are MCP tool results in the wire shape an MCP server returns:
 built from the upstream source files named below, not captured from a live
 server. The four `kubernetes/resources_*.json` files are a **real capture**
 (17 Nov 2026, reviewed and redacted) from the homelab
-[kubernetes-mcp-server](../docs/live-setup.md#live-mode-karto-serve-and-compose): the Argo CD
+[kubernetes-mcp-server](../docs/site/run-on-your-cluster.md): the Argo CD
 Application `mcgp-demo` and the Kargo Stage, Freight and Promotion records.
 Both envelopes of each captured file carry the full objects (unlike
 `pods_list`, whose `structuredContent` is compact rows); the mapping uses the

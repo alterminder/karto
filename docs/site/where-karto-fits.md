@@ -1,23 +1,21 @@
 # Where Karto fits
 
-**When should you put Karto in front of your MCP servers, and when should you use something else?**
-
-Use Karto when an agent must trace exact identifiers across multiple MCP servers, hand a verified subset of evidence to another agent, or leave a digest-checked record for later review. Use another tool when you need semantic search over prose, autonomous writes, or a shared multi-user database.
+Use Karto when an agent must trace exact IDs across several MCP servers, hand verified evidence to another agent, or leave a record that a person can check later. Use another tool when you need search by meaning, an agent that writes on its own, or one graph shared by many users.
 
 ## Use Karto when
 
-- **You need an exact-key graph across several MCP servers.** Your agent reads from systems like Kubernetes, Grafana, GitHub, Argo CD or Kargo, and you want records joined on reviewed rules (ticket keys, commit SHAs, image tags, namespace/name pairs) with every link citing the call that produced it.
-- **Another agent must act later with limited access.** You want a human to approve a short-lived token or handoff bundle scoped strictly to the records on the verified path (for example one pod restart or one pull request) rather than giving the fixer broad cluster or GitHub credentials.
-- **Someone needs to verify the chain after the chat closes.** Every answer path is saved as a single-file Relate store with a SHA-256 digest in `answers.jsonl`, so a person or reviewer can reopen the exact subgraph later.
+- **Your agent joins records from several servers.** The agent reads from systems such as Kubernetes, Grafana, GitHub, Argo CD or Kargo. You want those records joined by reviewed rules on exact values, such as commit SHAs, image tags and `namespace/name` pairs. You want every link to name the call that produced it.
+- **Another agent acts later, with less access.** A person approves a short-lived token for the records on the verified path, such as one pod restart or one pull request. The fixing agent never gets broad cluster or GitHub credentials.
+- **Someone checks the answer after the chat ends.** Karto saves every answer path as a single Relate file with a SHA-256 digest. A reviewer can open that exact graph later.
 
 ## Use something else when
 
-- **Links depend on meaning rather than exact IDs.** Karto does not use embeddings or fuzzy similarity to connect documents or chat threads; if no exact rule matches, records stay unlinked.
-- **You want the investigating proxy to make changes itself.** Karto is strictly read-only on upstream servers. Any write goes through a separate fixing step with an approved scope token.
-- **Many concurrent users or agents need one live shared graph.** Each Karto process holds one session graph in memory. For a multi-tenant live graph service, use a shared graph database directly.
+- **Links depend on meaning, not on IDs.** Karto doesn't use embeddings or similarity. When no exact rule matches, records stay unlinked.
+- **You want the investigating agent to make changes.** Karto refuses every upstream write. A change goes through a separate fixing step with an approved token.
+- **Many users or agents need one live shared graph.** Each Karto process holds one session graph in memory. For a shared, multi-user graph, use a graph database directly.
 
-## Limits and what it costs
+## What it costs
 
-- **Mapping setup per server.** Unmapped servers ("Other MCP") have all tools refused until you review their read tools and add or draft a YAML mapping. See [Mappings](mappings.md).
-- **Scoped write support.** Today `karto issue-token` and `scope-check` support Kubernetes pod restarts (`/scoped/mcp`) and GitHub branch/push/PR flows (`/scoped/github`).
-- **Token and latency trade-off.** Checking the graph takes extra turns on simple questions where a single upstream read would suffice. See [Evaluation results](evaluation.md).
+- **A mapping per server.** Karto refuses every tool of an unmapped server until you review its reads and add a mapping. See [Mappings](mappings.md).
+- **Two kinds of fix.** `karto issue-token` and `scope-check` support Kubernetes pod restarts and GitHub pull requests today.
+- **Extra turns on simple questions.** When one upstream read answers the question, the graph adds turns and tokens. See [Evaluation results](evaluation.md).

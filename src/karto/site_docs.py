@@ -18,15 +18,22 @@ from .site_v3 import (
 
 DOCS_NAV: tuple[tuple[str, str, str, str], ...] = (
     ("Get started", "index.html", "quickstart.md", "Quickstart"),
+    ("Guides", "connect-your-agent.html", "connect-your-agent.md", "Connect Karto to your agent"),
+    ("Guides", "run-on-your-cluster.html", "run-on-your-cluster.md", "Run Karto against your cluster"),
+    ("Guides", "behind-agentgateway.html", "behind-agentgateway.md", "Put Karto behind agentgateway"),
+    ("Guides", "connections-and-credentials.html", "connections-and-credentials.md", "Manage connections and credentials"),
+    ("Guides", "map-a-new-server.html", "map-a-new-server.md", "Map a new MCP server"),
+    ("Guides", "handoff.html", "handoff.md", "Hand off a fix with limited access"),
+    ("Reference", "tools.html", "tools.md", "Tools the agent gets"),
+    ("Reference", "cli.html", "cli.md", "CLI reference"),
+    ("Reference", "configuration.html", "configuration.md", "Configuration"),
+    ("Reference", "mappings.html", "mappings.md", "Mappings"),
+    ("Reference", "read-only-policy.html", "read-only-policy.md", "Read-only policy"),
     ("Concepts", "how-it-works.html", "how-it-works.md", "How it works"),
     ("Concepts", "where-karto-fits.html", "where-karto-fits.md", "Where Karto fits"),
     ("Concepts", "what-is-kept.html", "what-is-kept.md", "What is kept and what is deleted"),
-    ("Concepts", "handoff.html", "handoff.md", "Handing off with limited access"),
-    ("Concepts", "integrations.html", "integrations.md", "Integrations"),
-    ("Reference", "tools.html", "tools.md", "Tools the agent gets"),
-    ("Reference", "mappings.html", "mappings.md", "Mappings"),
-    ("Reference", "read-only-policy.html", "read-only-policy.md", "Read-only policy"),
-    ("Evaluation", "evaluation.html", "evaluation.md", "Evaluation results"),
+    ("Concepts", "integrations.html", "integrations.md", "How Karto fits with other tools"),
+    ("Concepts", "evaluation.html", "evaluation.md", "Evaluation results"),
 )
 
 _DOCS_CSS = """

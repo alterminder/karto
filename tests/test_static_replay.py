@@ -26,6 +26,7 @@ except ImportError:
 
 from karto.cli import main
 from karto.demo import _INTERNAL_HOST, _TOKEN_SIGNATURE, assert_export_safe
+from karto.site_docs import DOCS_NAV
 from karto.site_v3 import THEME_BOOT_JS, THEME_SWITCH_HTML
 from test_homelab_replay import assert_capture_safe
 
@@ -73,16 +74,7 @@ def test_export_static_produces_expected_files_and_counts(exported_sites):
         "assets/fonts/geist-mono-latin.woff2",
         "assets/fonts/OFL-InstrumentSans.txt",
         "assets/fonts/OFL-Geist.txt",
-        "docs/index.html",
-        "docs/how-it-works.html",
-        "docs/where-karto-fits.html",
-        "docs/what-is-kept.html",
-        "docs/handoff.html",
-        "docs/integrations.html",
-        "docs/tools.html",
-        "docs/mappings.html",
-        "docs/read-only-policy.html",
-        "docs/evaluation.html",
+        *(f"docs/{slug}" for _section, slug, _md, _title in DOCS_NAV),
         "graph.json",
         "api/graph",
         "steps/step_1.json",
@@ -277,18 +269,7 @@ def test_export_static_has_no_absolute_urls_or_external_hosts_and_passes_privacy
         # (header, footer, try-it doc links, landing architecture link) and
         # the loopback instruction URLs in the try-it path picker.
         scan_raw = raw
-        docs_pages = {
-            Path("docs/index.html"),
-            Path("docs/how-it-works.html"),
-            Path("docs/where-karto-fits.html"),
-            Path("docs/what-is-kept.html"),
-            Path("docs/handoff.html"),
-            Path("docs/integrations.html"),
-            Path("docs/tools.html"),
-            Path("docs/mappings.html"),
-            Path("docs/read-only-policy.html"),
-            Path("docs/evaluation.html"),
-        }
+        docs_pages = {Path("docs") / slug for _section, slug, _md, _title in DOCS_NAV}
         site_pages = {
             Path("index.html"),
             Path("scenarios.html"),
@@ -312,9 +293,19 @@ def test_export_static_has_no_absolute_urls_or_external_hosts_and_passes_privacy
             assert not re.search(r"url\(\s*[\"']?https?://", raw, re.IGNORECASE), (
                 f"external CSS url() in {rel}"
             )
-        if rel in {Path("index.html"), Path("try.html"), Path("docs/index.html")}:
+        if rel in {Path("index.html"), Path("try.html")} or rel in docs_pages:
             scan_raw = re.sub(
                 r"http://127\.0\.0\.1(?::[0-9]+)?(?:/[^\s\"'`<>]*)?", "", scan_raw
+            )
+        if rel in docs_pages:
+            # Docs pages show example and project URLs as text and links, never
+            # as loaded assets (checked above): GitHub, uv, Relate, the hosted
+            # GitHub MCP endpoint and RFC 2606 example.com hosts.
+            scan_raw = re.sub(
+                r"https?://(?:github\.com|docs\.astral\.sh|api\.githubcopilot\.com"
+                r"|(?:[a-z0-9-]+\.)*example\.com)(?:/[^\s\"'`<>]*)?",
+                "",
+                scan_raw,
             )
         assert not re.search(r"https?://", scan_raw, re.IGNORECASE), (
             f"external or absolute URL in {rel}"

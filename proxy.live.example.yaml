@@ -1,17 +1,16 @@
-# Optional local-port wiring example, not the live homelab deployment.
-# Live setup example: proxy on localhost, upstreams over HTTPS with caller auth.
+# Example configuration for live MCP servers.
+# Reference: docs/site/configuration.md
 #
-# Copy to proxy.yaml and set the credential variables in the environment before
-# the FIRST `karto serve`. proxy.yaml seeds the Connections database (karto.db)
-# once; after that, change upstreams on the Connections page, which wins over
-# this file. Every agent connected to one proxy process shares its graph, so
-# run one process and port per agent; reset per unrelated incident, reuse follow-ups.
-# Credentials go in ${ENV_VAR}; metadata headers may be literal. Page tokens
-# live in owner-only SQLite (README.md, Credential handling and Connections page).
-# All writes denied; write-first overrides and Other MCP fail closed (Read-only policy).
+# Copy this file to proxy.yaml. Set the credential variables in your environment
+# before the FIRST `karto serve`: that start copies the upstreams into the
+# Connections store (karto.db). After that, change upstreams on the Connections
+# page, which takes precedence over this file.
 #
-# The upstream ports below match compose.yaml's published ports
-# (kubernetes-mcp-server on 8081, mcp-grafana on 8082). Inside compose, use the
+# Every agent connected to one Karto process shares its graph, so run one
+# process and port per agent.
+#
+# The upstream ports match the ports that compose.yaml publishes
+# (kubernetes-mcp-server on 8081, mcp-grafana on 8082). Inside Compose, use the
 # service names instead: http://kubernetes:8080/mcp and http://grafana:8000/mcp.
 #
 #   export MCP_GITHUB_READ_GATEWAY_TOKEN=...
@@ -23,70 +22,57 @@ node_cap: 500
 evidence_root: ./evidence
 query_timeout: 2.0
 
-# Pin GitHub reads from startup (app = fix proposals, config = read-only
-# evidence). Only reviewed owner/repo-addressed methods pass. Search/query
-# tools, foreign repositories and GitHub resources/prompts are refused.
-# Kubernetes and Grafana keep their read-only investigation policy until
-# fix_scope freezes exact reads. fix_scope requires an app pin and repository
-# provenance in its answer path. This pin is also the repository allowlist
-# half of CB-13: the gateway's read credential is scoped to the same two
-# repositories (examples/github-read/README.md).
+# Limit GitHub reads to these repositories. Karto refuses search tools and
+# every other repository.
+#   app:    the repository that fix proposals may target (at most one)
+#   config: a GitOps repository, read as evidence only
+# fix_scope needs an app repository.
 repositories:
   - {name: owner/app-repo, role: app}
   - {name: owner/gitops-config, role: config}
 
-# Handoff bundle targets for the viewer's Hand off panel (handoff_bundle.py).
-# Shown and copied, never executed by the proxy; {repo} and {brief} must be
-# whole words and values are single-quote-escaped. Kodbot is the documented
-# first target; add your own agent's command the same way.
+# Commands that the viewer's Hand off panel shows for a fixing agent.
+# Karto shows and copies each command. It never runs it.
 handoff:
   targets:
-    - name: Kodbot
+    - name: Fixer agent
       command: "submit.sh {repo} from_spec {brief}"
 
 upstreams:
-  # CB-13: GitHub reads through agentgateway's /github-read/mcp route. The
-  # gateway injects the read-only GitHub credential (examples/github-read/);
-  # this tile holds only the route's caller token, never a GitHub credential.
-  # The tool names arrive unprefixed (one target, prefixMode: conditional),
-  # so the github tile adds its github_ prefix exactly as with hosted MCP.
+  # GitHub reads through an agentgateway route. The gateway adds the read-only
+  # GitHub credential, so this upstream holds only the route's caller token.
+  # See examples/github-read/README.md.
   github:
     prefix: github
     url: "https://gateway.example.com/github-read/mcp"
     headers:
       Authorization: "Bearer ${MCP_GITHUB_READ_GATEWAY_TOKEN}"
 
-  # containers/kubernetes-mcp-server, read-only, served over HTTP.
-  # Configure list_output = "yaml" ON kubernetes-mcp-server (its own config).
-  # The proxy maps pod lists from that YAML text; the compact table rows in
-  # structuredContent lack image and start time and are ignored; pods_get maps
-  # its structured object. The upstream also needs read_only and denied_resources Secret.
+  # containers/kubernetes-mcp-server in read-only mode, over HTTP.
+  # Set list_output = "yaml", read_only = true and a Secret deny rule in the
+  # server's own config. Karto maps pod lists from the YAML text.
   kubernetes:
     prefix: kubernetes
     url: "http://127.0.0.1:8081/mcp"
 
-  # grafana/mcp-grafana over HTTP (Prometheus, Loki, alerts). Not on 8000: that
-  # is the proxy's own MCP port. The proxy authenticates to mcp-grafana with
-  # MCP_GRAFANA_SERVER_TOKEN; the Grafana API service-account token lives in the
-  # mcp-grafana service itself, not here.
+  # grafana/mcp-grafana over HTTP for Prometheus, Loki and alerts.
+  # Karto authenticates to mcp-grafana with MCP_GRAFANA_SERVER_TOKEN.
+  # The Grafana service-account token stays in the mcp-grafana service.
   grafana:
     prefix: grafana
     url: "http://127.0.0.1:8082/mcp"
     headers:
       Authorization: "Bearer ${MCP_GRAFANA_SERVER_TOKEN}"
 
-  # Optional live Hubble upstream after the homelab PR is merged, the Infisical
-  # /mcgp/hubble token exists, and internal DNS resolves this name to the gateway.
+  # Optional: a Hubble MCP server. See contrib/hubble-mcp/README.md.
   # hubble:
   #   prefix: hubble
   #   url: "https://hubble-mcp.example.com/mcp"
   #   headers:
   #     Authorization: "Bearer ${MCP_HUBBLE_SERVER_TOKEN}"
 
-  # Optional live registry upstream after its homelab deployment PR is merged
-  # (the read-only registry MCP against Zot in the registry namespace). The
-  # registry's own basic-auth credentials live in that server's environment,
-  # not here; this header authenticates the proxy to the MCP endpoint.
+  # Optional: an OCI registry MCP server. See contrib/oci-registry-mcp/README.md.
+  # The registry's own credentials stay in that server's environment.
   # registry:
   #   prefix: registry
   #   url: "https://registry-mcp.example.com/mcp"

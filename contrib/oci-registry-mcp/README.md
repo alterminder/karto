@@ -1,127 +1,101 @@
 # Read-only OCI registry MCP server
 
-A separate, user-run upstream for an OCI image registry (Zot in the homelab,
-or any OCI Distribution API). **The context graph proxy does not bundle,
-provision or deploy this server.** Run it yourself, then connect the proxy to
-its address. Your own cluster deployment manifests live in `owner/gitops-config`, not in
-this server.
+This MCP server reads image tags and manifests from an OCI registry, such as Zot or any registry with the OCI Distribution API. With it, Karto can resolve an image tag to its manifest digest, and link that digest to the commit the image was built from. Karto doesn't bundle or deploy the server. You run it yourself and add its address to Karto.
 
-## Why not StacklokLabs ocireg-mcp
+## Why a separate server
 
-[StacklokLabs/ocireg-mcp](https://github.com/StacklokLabs/ocireg-mcp) was
-evaluated first (latest stable **v0.3.1**, 14 Oct 2026, checked 18 Nov 2026;
-Apache-2.0; Streamable HTTP or SSE transport, no stdio; registry auth from an
-`Authorization: Bearer` request header, `OCI_TOKEN`, `OCI_USERNAME`/`OCI_PASSWORD`
-or the Docker keychain; all six tools carry `readOnlyHint: true`). It talks to
-Zot read-only over the OCI Distribution API, but its tool outputs cannot drive
-this mapping:
+We tried [StacklokLabs/ocireg-mcp](https://github.com/StacklokLabs/ocireg-mcp) v0.3.1 first. It reads registries correctly, but its results can't feed Karto's graph:
 
-- `get_image_config` is the only source of the `org.opencontainers.image.*`
-  labels and returns a bare image config: no repository, no tag and no digest
-  anywhere in the result. The queried reference exists only in the request, and
-  the proxy mapper maps result records only, so no `ImageDigest` record can be
-  keyed and no `repository`/`tag` property can be filled.
-- `get_image_info` reports `manifest.Config.Digest` as `digest` (the **config
-  blob** digest, `pkg/mcp/tools.go`), not the manifest digest that Kubernetes
-  records as `imageID`, and its result also omits repository and tag.
-- `list_tags` returns `{"tags": [<strings>], ...}`: bare tag strings without
-  repository or digest, which map to no record at all.
-- Its text fallbacks name the queried reference only in Markdown prose
-  (`Image information for <ref>: ...`), which the mapper cannot key either.
+- `get_image_config` is the only tool that returns the `org.opencontainers.image.*` labels. Its result has no repository, tag or digest, so Karto can't key a record from it.
+- `get_image_info` returns the digest of the config blob, not the manifest digest that Kubernetes records as `imageID`. Its result has no repository or tag either.
+- `list_tags` returns bare tag strings, without the repository or the digest.
 
-So neither the `ImageDigest` node (keyed by manifest digest with repository and
-revision label) nor the `ImageTag -[RESOLVES_TO]-> ImageDigest` join on
-repository + tag can be expressed. The smallest alternative is this read-only
-server (about 200 lines, like [contrib/hubble-mcp](../hubble-mcp/README.md)),
-which reads the same Distribution API and returns identified records.
+This server reads the same API in about 200 lines and returns records that carry their own identity.
 
-## Run
+## Run it
 
-From the repository root:
+From a checkout:
 
 ```sh
 uv sync
 OCI_REGISTRY_URL=https://registry.example.com \
-  OCI_USERNAME=publisher OCI_PASSWORD=... \
+  OCI_USERNAME=reader OCI_PASSWORD=... \
   uv run python contrib/oci-registry-mcp/server.py --stdio
+```
+
+Or over HTTP, at `/mcp`:
+
+```sh
 OCI_REGISTRY_URL=https://registry.example.com MCP_OCI_REGISTRY_SERVER_TOKEN="$TOKEN" \
   uv run python contrib/oci-registry-mcp/server.py --http --host 127.0.0.1 --port 8084
 ```
 
-HTTP serves Streamable HTTP at `/mcp`; stdio is the default. Stdio has no HTTP
-Authorization header, so starting stdio with `MCP_OCI_REGISTRY_SERVER_TOKEN`
-set is refused rather than silently bypassing auth. Without a token, HTTP
-allows any reachable caller: keep the loopback bind or restrict access through
-a trusted reverse proxy/network policy.
+Without a token, the HTTP server accepts any caller that can reach it. Keep it on loopback, or put it behind a trusted reverse proxy or a network policy. Stdio has no `Authorization` header, so the server refuses to start in stdio mode while `MCP_OCI_REGISTRY_SERVER_TOKEN` is set.
 
 ## Configuration
 
 | Environment variable | Meaning |
 | --- | --- |
-| `OCI_REGISTRY_URL` | Registry base URL, e.g. `https://registry.example.com`; required |
-| `OCI_USERNAME` | Optional basic-auth user for the registry |
-| `OCI_PASSWORD` | Optional basic-auth password for the registry |
-| `OCI_CA_FILE` | Optional PEM CA bundle for registry TLS (lab CA) |
-| `MCP_OCI_REGISTRY_SERVER_TOKEN` | Optional exact bearer token; when set, missing/wrong HTTP credentials return 401 |
+| `OCI_REGISTRY_URL` | Required. The registry base URL, such as `https://registry.example.com`. |
+| `OCI_USERNAME` | Optional. The registry user for basic auth. |
+| `OCI_PASSWORD` | Optional. The password for that user. |
+| `OCI_CA_FILE` | Optional. A PEM CA bundle for the registry's TLS certificate. |
+| `MCP_OCI_REGISTRY_SERVER_TOKEN` | Optional. When set, an HTTP request without this exact bearer token gets 401. |
 
-## Tools and limits
+## Tools
 
-Both tools carry `readOnlyHint: true` and only ever issue `GET` requests:
-`/v2/<repository>/tags/list`, `/v2/<repository>/manifests/<tag>` and
-`/v2/<repository>/blobs/<config digest>`.
+Both tools are marked `readOnlyHint: true`. They send only `GET` requests, to `/v2/<repository>/tags/list`, `/v2/<repository>/manifests/<tag>` and `/v2/<repository>/blobs/<config digest>`.
 
-- `list_image_tags(repository, limit)` returns `{repository, tag}` records,
-  sorted, at most `limit` (default 100, max 1000). When more tags exist the
-  last record is a truncation note, not a tag. Repository names and tags are
-  validated against the OCI reference grammar before any URL is built; they
-  are never echoed in errors.
-- `get_image_info(repository, tag)` resolves one reference to a single record:
-  `repository`, `tag`, `digest`, `media_type`, `created`, `labels`.
-  `digest` is the **manifest** digest (the digest Kubernetes records as
-  `imageID`), taken from the `Docker-Content-Digest` header or computed over the
-  manifest bytes. `media_type` is the manifest's media type. `created` is the
-  image config's creation time normalised to second-precision UTC. `labels`
-  carries only `org.opencontainers.image.revision` and
-  `org.opencontainers.image.source` when the config sets them: the rest of the
-  config (env, commands, layer digests) never leaves the server. A multi-arch
-  index or artifact manifest is refused with a bounded message.
+- **`list_image_tags(repository, limit)`** returns sorted `{repository, tag}` records. `limit` defaults to 100, and 1,000 is the most. When more tags exist, the last record is a note that the list was cut off.
+- **`get_image_info(repository, tag)`** returns one record with these fields:
+  - `repository` and `tag`
+  - `digest`: the manifest digest, the same value that Kubernetes records as `imageID`
+  - `media_type`: the manifest's media type
+  - `created`: the image's creation time, in UTC to the second
+  - `labels`: only `org.opencontainers.image.revision` and `org.opencontainers.image.source`, when the image sets them
 
-Registry responses are capped at 8 MiB (larger reads are refused),
-registry-supplied digests must look like `sha256:<64 hex>` before they become
-URL path segments, and a redirect that changes origin is followed without the
-credentials (an https -> http downgrade is refused).
+  No other part of the image config leaves the server. The server refuses a multi-architecture index or an artifact manifest.
 
-## Connect to the proxy
+## Limits
 
-`mappings/oci-registry.yaml` maps both tools. Pod reads already give ImageTag
-its canonical registry/repository and tag. `get_image_info` can therefore join
-directly without a preceding `list_image_tags`. It maps `ImageDigest` (keyed by
-manifest digest) and links to a fetched Commit named by the revision label
-(`BUILT_FROM_REVISION`), an alternative to the "image tag = commit SHA" convention. The revision label is the
-image builder's claim, not a fact verified by the registry or the proxy, and a
-base image can pass on its own label; the join only links it to a commit a
-GitHub read has produced, and a label that is not a fetched commit's full SHA
-links nothing. `ImageTag` resolves to `ImageDigest` on repository + tag
-(`RESOLVES_TO`). `ImageDigest` is context only in `fix_scope`.
+- The server checks repository names and tags against the OCI reference grammar before it builds a URL. Error messages never repeat them.
+- It refuses registry responses larger than 8 MiB.
+- A digest from the registry must look like `sha256:<64 hex characters>` before the server uses it in a URL.
+- When a redirect goes to another origin, the server drops the credentials. It refuses a redirect from HTTPS to HTTP.
 
-Set `registry: registry.example.com` on the proxy's direct registry upstream,
-or on its gateway route, for example:
+## Connect it to Karto
+
+Set `registry` on the upstream to the registry's host. Karto trusts this value. It never guesses the registry from the server's URL or from another server's results.
+
+```yaml
+upstreams:
+  registry:
+    prefix: registry
+    url: "http://127.0.0.1:8084/mcp"
+    registry: registry.example.com
+    headers:
+      Authorization: "Bearer ${MCP_OCI_REGISTRY_SERVER_TOKEN}"
+```
+
+Behind agentgateway, set `registry` on the route instead:
 
 ```yaml
 routes:
   - {prefix: registry_, server: registry, registry: registry.example.com}
 ```
 
-This is trusted attribution for this logical upstream, not a value inferred
-from its MCP URL or another server's results. An unqualified result repository
-without that setting does not map. Registry ports are preserved; implicit
-Docker Hub names and its standard host aliases use `docker.io`, with `library/`
-for single-component repositories.
+Set it before the first `karto serve`. Karto copies upstreams into the Connections store once, and the store then takes precedence. The Connections page has no field for `registry` yet. Saving a gateway route in the page's route editor drops the route's `registry` value.
 
-Set this before the first Connections-store seed. Existing stored upstreams
-and routes take precedence over YAML. The current viewer has no registry field,
-and saving its gateway route editor drops route-level registry attribution;
-that UI limitation is not fixed by this mapping change. A direct upstream's
-seeded registry field is retained when its other connection settings change.
-Use `command:` instead of `url:` for stdio. The homelab upstream is already
-deployed; this repository does not deploy it.
+For stdio, use `command:` instead of `url:`.
+
+## What Karto maps
+
+`mappings/oci-registry.yaml` maps both tools:
+
+- `get_image_info` creates an `ImageDigest` record, keyed by the manifest digest.
+- An `ImageTag` from a pod read links to that `ImageDigest` through `RESOLVES_TO`, when repository and tag match.
+- The `ImageDigest` links through `BUILT_FROM_REVISION` to the `Commit` named by its revision label. This works without the convention that the image tag equals the commit SHA.
+
+Karto links a revision label only to a commit that a GitHub read already returned, and only when the label is that commit's full SHA. The label is the image builder's claim. Neither the registry nor Karto verifies it, and a base image can pass its own label on.
+
+Karto keeps registry ports. Docker Hub names without a registry become `docker.io`, with `library/` for one-part repository names. A result repository without a registry doesn't map unless the upstream sets `registry`. `ImageDigest` records are context only in `fix_scope`: a fix never targets them.

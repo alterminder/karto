@@ -1,32 +1,67 @@
-# Spike: graph-scoped access through agentgateway
+# Scoped gateway examples
 
-Read-only check of the idea in [graph-scoped-gateway-access.md](../../docs/design/graph-scoped-gateway-access.md).
+These files configure and test the scoped routes that a fixing agent uses after a handoff. See [Hand off a fix with limited access](../../docs/site/handoff.md) for the whole flow, and [Graph-scoped gateway access](../../docs/design/graph-scoped-gateway-access.md) for the design.
+
+| File | What it is |
+| --- | --- |
+| `policy.yaml` | An example approval policy for `karto issue-token`. By default it allows reads only. |
+| `scope-rules.yaml` | The default tool rules for `karto scope-check` on `/scoped/mcp`. |
+| `github-scope-rules.yaml` | Tool rules for `karto scope-check` on `/scoped/github`. |
+| `mtls-policy.yaml` | An agentgateway v1.7.0 route that requires a client certificate and passes the agent's identity to `scope-check`. |
+| `spike.py` | A self-contained check of the scoped read route. |
+| `token_exchange_spike.py` | A self-contained check of agentgateway's token exchange. |
+
+## Check the scoped read route
 
 ```sh
 python examples/scoped-gateway/spike.py \
-  --binary <agentgateway v1.7.0 binary> \
-  --path-file ~/.local/share/mcgp/evidence/<run>/path_0001.rl
+  --binary /path/to/agentgateway \
+  --path-file evidence/<run>/path_0001.rl
 ```
 
-It starts a stub MCP server with `pods_get`, a local agentgateway with `jwtAuth` (local JWKS), a coarse `mcpAuthorization` rule and an `extAuthz` scope checker, then signs a 30-minute token whose `pods` claim lists the Pods of the saved answer path. Exit code 0 means every case behaved as expected: the in-scope pod is allowed; a pod outside the path, no token, an expired token, a token without the `incident` claim and a JSON-RPC batch are refused. It creates local temporary files but makes no upstream writes. Its 30-minute spike token is historical; the product issuer caps tokens at 15 minutes.
+The script starts a stub MCP server, a local agentgateway with `jwtAuth` and an `extAuthz` scope checker. It signs a token that lists the pods of the saved answer path, and then tries several calls:
 
-The spike is now productized as `karto issue-token` and `karto scope-check` (step 2): `policy.yaml` is the example approval policy and `scope-rules.yaml` the default tool rules for the checker. Step 3 adds the one write action — `kubernetes_pods_delete` as the single-use pod restart, granted only by an approved `restart` on a Deployment target and limited to that target's path pods; the default policy stays reads-only. The gateway, checker and authenticated writer are live in the homelab. The 19 Nov drill completed one restart, but its second-delete check was interrupted by an HTTP 403 closing the MCP session. The metadata-mode repair is merged and tested in `tests/test_scoped_gateway_e2e.py`; its new image and homelab route change are not deployed yet. See [graph-scoped-gateway-access.md](../../docs/design/graph-scoped-gateway-access.md).
+- A pod on the path is allowed.
+- A pod outside the path, a missing token, an expired token, a token without the `incident` claim and a JSON-RPC batch are refused.
 
-## RFC 8693 token exchange spike
+Exit code 0 means every case behaved as expected. The script writes local temporary files only. Its test token lasts 30 minutes. `karto issue-token` caps real tokens at 15 minutes.
 
-`token_exchange_spike.py` checks agentgateway v1.7.0 `backendAuth.oauthTokenExchange` against a stub `/token` issuer and a stub GitHub MCP upstream: the expression subject source, `privateKeyJwt` client auth with a fresh assertion per exchange, the exchange cache (hit/miss, actor and extra-param keying, renewal, the 15 s safety margin, subject-exp cap, defaultTtl fallback, omitted-cache defaults, `maxEntries: 0`), each guard's ordering in isolation, and `Authorization` injection on every upstream HTTP request without leaking the scope JWT (a recording proxy logs all upstream traffic). Exit code 0 means all 22 checks passed. The regression test runs the spike in its own process group so a pytest timeout kills the gateway and stub too.
+## Check the token exchange for GitHub fixes
 
 ```sh
 python examples/scoped-gateway/token_exchange_spike.py \
-  --binary <agentgateway v1.7.0 binary> --report /tmp/cb5.json
+  --binary /path/to/agentgateway --report token-exchange-report.json
 ```
 
-Findings (runtime checks vs source inspection) and the illustrative deployment route: [credential-brokering.md](../../docs/design/credential-brokering.md). Regression test: `tests/test_token_exchange_spike.py`.
+The script runs agentgateway's `backendAuth.oauthTokenExchange` against a stub `/token` issuer and a stub GitHub MCP server. It runs 22 checks, among them:
 
-## GitHub brokering rules
+- the `privateKeyJwt` client assertion, created fresh for each exchange
+- the exchange cache: hits, misses, renewal and the 15-second safety margin
+- the order of each guard
+- the `Authorization` header on every upstream request, without the scope token leaking
 
-`github-scope-rules.yaml` is the checker rules file for the `/scoped/github` brokering route: four `github:` rules over the pinned github-mcp-server tools. Run the sidecar with `karto scope-check --rules examples/scoped-gateway/github-scope-rules.yaml --github-state-file <path>`; the state file (0600 JSON under a 0700 directory, one flock-guarded transaction per decision) carries the per-scope bound generation, cumulative pushed files and the one-PR flag. Live branch-ancestry, pushed-path file-mode and PR-diff validation runs through `GithubDiffValidator` over the read-only GitHub API (`--github-api-base`, optional read token in `--github-token-env`, default `KARTO_GITHUB_READ_TOKEN`); without a wired validator, or when the read boundary is unreachable, writes are refused, fail closed. Findings and the full refusal matrix: [credential-brokering.md](../../docs/design/credential-brokering.md). Regression tests: `tests/test_scope_check_github.py`.
+Exit code 0 means all 22 checks passed. `tests/test_token_exchange_spike.py` runs it as a regression test.
 
-## Sender-bound scope tokens (mTLS)
+## Enforce GitHub fixes
 
-`mtls-policy.yaml` is the deployment-shaped agentgateway v1.7.0 route for downstream mTLS: the scoped listener requires a client certificate (`tls.root`), and `extAuthz.protocol.http.addRequestHeaders` computes the identity headers (`source.spiffeId` / `base64Encode(source.certificate)`) on the separate authorization request, **overwriting** any client-supplied copy — that is the checker's protection, because in v1.7.0 extAuthz runs *before* transformations. `transformations.request.remove` strips the identity headers from what the **backend** sees (a `set` there would be dead: `remove` applies after `set`). Issue a bound token with `karto issue-token --agent-id spiffe://… --agent-cert agent.pem` (RFC 8705 `cnf.x5t#S256`); the checker refuses it unless the forwarded certificate matches. The mTLS routes also set `x-scope-check-require-binding: '"true"'`: there the checker refuses any token without a valid `cnf` claim, while unbound tokens keep working on routes without the header; `scope-check --require-binding` forces it sidecar-wide. The runnable proof (pinned binary + throwaway test PKI) is `tests/test_scope_binding_e2e.py`; findings and the homelab rollout notes: [credential-brokering.md](../../docs/design/credential-brokering.md).
+Run the sidecar with the GitHub rules:
+
+```sh
+karto scope-check --rules examples/scoped-gateway/github-scope-rules.yaml --github-state-file <path>
+```
+
+The state file records, for each scope, the pushed files and whether the one allowed pull request exists. It has mode `0600`. `scope-check` checks branch ancestry, file modes and the pull request diff against the read-only GitHub API. Set the read token in `--github-token-env`, which defaults to `KARTO_GITHUB_READ_TOKEN`. If the API is unreachable, `scope-check` refuses the write. `tests/test_scope_check_github.py` covers the rules.
+
+## Bind tokens to the agent's certificate
+
+With `mtls-policy.yaml`, the scoped listener requires a client certificate. The gateway passes the agent's SPIFFE ID and certificate to `scope-check` in request headers, and overwrites any copy that the client sent.
+
+1. Sign a bound token:
+
+   ```sh
+   karto issue-token ... --agent-id spiffe://example.org/fixer --agent-cert agent.pem
+   ```
+
+2. `scope-check` refuses that token unless the forwarded certificate matches it.
+
+On routes that set `x-scope-check-require-binding`, `scope-check` refuses every token without a certificate binding. To require binding on every route, start `scope-check` with `--require-binding`. `tests/test_scope_binding_e2e.py` proves the setup with a pinned agentgateway and a throwaway test PKI.

@@ -1,12 +1,12 @@
 # Decisions
 
-Architecture decision log (decisions 1–33). Operational guides live in [README.md](../../README.md) and [Live setup](../live-setup.md).
+Architecture decision log (decisions 1–33). Operational guides live in [README.md](../../README.md) and [Run Karto against your cluster](../site/run-on-your-cluster.md).
 
 1. **Sessions**
 
    Decision: one graph per proxy process/run UUID; protocol session IDs are metadata. HTTP clients share that graph and are not rejected as second clients. Deploy one agent per process/port. Stdio normally means one chat/process/graph. Reset with `new_session` or `POST /api/session/new` per unrelated incident; follow-up questions reuse the investigation.
    Reason: modern MCP protocol IDs change per request and cannot provide graph identity or isolation.
-   Implemented: `src/karto/proxy.py`, `serve.py`, `connections.py`; [Per-incident sessions](../live-setup.md#per-incident-sessions).
+   Implemented: `src/karto/proxy.py`, `serve.py`, `connections.py`; [Per-incident sessions](../site/connect-your-agent.md).
 
 2. **GitHub merge link**
 
@@ -30,13 +30,13 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
    Decision: users run and manage live MCP servers. `url:` connects over Streamable HTTP; an explicit stdio `command:` launches the user's transport subprocess, not a provisioned deployment. Replay stubs are the bundled exception. Recognised credential headers or page tokens require >= 8 characters; refuse literal YAML credentials, accept `${ENV_VAR}` templates or Connections page entry, scrub registered exact/escaped/URL/base64 forms, and decode `Basic`.
    Reason: configuration must not become a credential echo or an implicit deployment manager.
-   Implemented: `config.py`, `connections.py`, and `redact.py` under `src/karto`; [Credential handling](../live-setup.md#credential-handling-and-encryption-at-rest).
+   Implemented: `config.py`, `connections.py`, and `redact.py` under `src/karto`; [Credential handling](../site/connections-and-credentials.md).
 
 6. **Connections page**
 
    Decision: one tile per mapped server plus `Other MCP` (`toggle`/`URL`/`auth`/`Test`). Store settings in `sqlite3` (`0700` directory, `0600` DB). YAML seeds once, then DB wins (unless DB secrets are removed/reseeded). Tokens never return or log. **Apply & restart session** is all-or-nothing, drains calls, and writes `join_stats` before reset. `Host`/`Origin` protect writes; off-loopback viewer binds require the admin token.
    Reason: usable live wiring must not expose stored credentials or silently mix investigations.
-   Implemented: `connections.py`, `viewer.py`, and `viewer_page.html`; [Connections page](../live-setup.md#connections-page).
+   Implemented: `connections.py`, `viewer.py`, and `viewer_page.html`; [Connections page](../site/connections-and-credentials.md).
 
 7. **Packaging and publication**
 
@@ -66,7 +66,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: investigate proxy stays read-only (`fix_scope` freezes one app-repository scope and restricts follow-up reads for a proposal); executable writes require separate human-signed tokens enforced by `agentgateway` + `scope-check` (decision 30).
     Reason: the investigating session must never mix broad read history with write authority.
-    Implemented: `policy.py`, `fix_scope.py`, `repository` / `repositories` config; [Repository roles](../live-setup.md#repository-roles-app-vs-config).
+    Implemented: `policy.py`, `fix_scope.py`, `repository` / `repositories` config; [Repository roles](../site/run-on-your-cluster.md).
 
 12. **Shipped tools and planned storage**
 
@@ -102,7 +102,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: pass allowed read results to the agent unchanged (no global `redact_responses`), with one explicit exception class: log reads (`kubernetes` `pods_log` and Grafana `query_loki_logs`/`query_loki_patterns`), which return bounded lines scrubbed fail-closed through `redact_text` and write only metadata (`PodLog`/`LokiLog`) into the graph/ledger.
     Reason: least privilege at upstreams controls read scope, while unbounded container/Loki logs routinely echo secrets.
-    Implemented: `proxy.py`, `redact.py`, `mapper.py`, `connections.py`; [Read-only policy and log redaction](../live-setup.md#read-only-policy-and-log-redaction).
+    Implemented: `proxy.py`, `redact.py`, `mapper.py`, `connections.py`; [Read-only policy and log redaction](../site/read-only-policy.md).
 
     | Layer | Responsibility |
     | --- | --- |
@@ -122,7 +122,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: run the proxy locally or containerized without bundling cluster deployment manifests; live upstreams authenticate callers over HTTPS/gateway routes managed in the operator's infrastructure repository.
     Reason: keeps transport/caller isolation and infrastructure secrets separate from application code.
-    Implemented: [Live setup](../live-setup.md).
+    Implemented: [Run Karto against your cluster](../site/run-on-your-cluster.md).
 
 20. **Demo workload separation**
 

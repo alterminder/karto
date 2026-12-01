@@ -1,60 +1,43 @@
-# The proxy's GitHub reads behind agentgateway
+# GitHub reads behind agentgateway
 
-`karto` holds no GitHub credential. Its GitHub tile is a plain URL upstream
-pointed at an agentgateway route (`/github-read/mcp`) that injects a
-read-only GitHub credential, the same Model A pattern the scoped write
-route (`/scoped/github`) already uses for fixes.
+This example keeps GitHub credentials out of both the agent and Karto. Karto's `github` upstream points at an agentgateway route, `/github-read/mcp`, and the gateway adds a read-only GitHub token to each request. The scoped write route `/scoped/github` uses the same pattern for fixes.
 
+```text
+karto serve
+  | Bearer <caller token>
+  v
+agentgateway /github-read/mcp
+  1. apiKey            checks that the caller is Karto
+  2. mcpAuthorization  allows the five mapped read tools only
+  3. urlRewrite        /github-read/mcp becomes /mcp
+  4. backendAuth       adds the read-only GitHub token from a file
+  | Bearer <read-only GitHub token>
+  v
+github-mcp-server, in HTTP mode, with no token of its own
 ```
-karto serve --Bearer caller token--> agentgateway /github-read/mcp
-  1. apiKey            the caller token proves the caller is the proxy
-  2. mcpAuthorization  the five mapped read tools only; writes hidden/refused
-  3. urlRewrite        /github-read/mcp -> /mcp
-  4. backendAuth       injects the read-only GitHub credential from a file
---Bearer read-only GitHub token--> github-mcp-server (http mode, no PAT)
-```
 
-## Files
+`config.yaml` is the route, for the agentgateway v1.7.0 schema. The gateway reads the GitHub token from `secrets/github-read-token`, a file with mode `0600`. The caller token and the session key come from the environment.
 
-- `config.yaml` — the standalone route, pinned agentgateway v1.7.0 schema.
-  The credential lives only in `secrets/github-read-token` (a 0600 file the
-  gateway reads); the caller token and session key come from the environment.
+## Create the GitHub token
 
-## The credential
-
-Simplest option that keeps both the agent and `karto` free of it: a
-**fine-grained read-only GitHub token** stored in Infisical and mounted into
-the agentgateway pod as a file, injected by `backendAuth.key`. Compared with
-an App installation token via the fixer-issuer exchange, it needs no issuer
-endpoint, no signing key and no per-request exchange for a static read-only
-grant; the fixer-issuer pattern stays where it belongs (short-lived,
-repo-scoped *write* tokens for approved fixes).
-
-Required token permissions (read-only), limited to the repositories
-`owner/gitops-config` and `owner/app-repo`:
+Use a fine-grained GitHub token, limited to your repositories, with these read-only permissions:
 
 - Contents: read
 - Pull requests: read
-- Metadata: read (mandatory)
+- Metadata: read
 
-Operator steps also include granting the existing `k8s-mcgp-demo` Infisical
-machine identity read access to `/mcgp/github-read` (as for the other
-`/mcgp/*` paths), so the static sync can create the Kubernetes Secret.
+Store it in your secret manager and mount it into the agentgateway pod as a file. A static read token is simpler than an App token from `contrib/fixer-issuer`: it needs no issuer, no signing key and no exchange per request. Keep the fixer issuer for short-lived write tokens.
 
-The repository allowlist is two independent layers:
+Two separate layers limit the repositories:
 
-1. the token itself is repository-scoped to those two repositories, so even
-   a misrouted call cannot read anything else;
-2. `karto`'s own `repositories:` pin refuses any call naming another
-   repository before it leaves the proxy (`outside_repository`).
+1. The token covers only your repositories, so a misrouted call can't read anything else.
+2. Karto's `repositories` setting refuses a call that names any other repository before the call leaves Karto.
 
-`mcpAuthorization` cannot check arguments in v1.7.0 (identity-only CEL
-context), so the allowlist is never a tool-name rule.
+`mcpAuthorization` can't check tool arguments in v1.7.0, so the repository limit can't be a tool-name rule.
 
-## Proxy configuration
+## Configure Karto
 
 ```yaml
-# proxy.yaml (or the Connections GitHub tile)
 repositories:
   - {name: owner/app-repo, role: app}
   - {name: owner/gitops-config, role: config}
@@ -66,41 +49,19 @@ upstreams:
       Authorization: "Bearer ${MCP_GITHUB_READ_GATEWAY_TOKEN}"
 ```
 
-The tile's token is the route's **caller token**, not a GitHub credential.
-On a route without `apiKey` the tile needs no token at all. Migrating an
-existing GitHub PAT on the Connections page: enter the caller token in the
-token field and Save (the new value replaces the stored PAT), or Remove
-token first and then save the caller token; for a route without `apiKey`,
-Remove token alone leaves `auth_type: none`. Nothing GitHub-credentialed
-remains in `karto.db`.
+The token in this upstream is the route's caller token, not a GitHub credential. If the route has no `apiKey` check, the upstream needs no token at all.
 
-Credential receipts on this route: with the strict caller-token route each GitHub
-call records `bearer: <HMAC of the caller token>` — the fingerprint covers
-the gateway caller credential, never a GitHub credential (the read token
-exists only inside the gateway). Fingerprint `none` is recorded only when
-the route needs no caller token. Both cases are asserted against
-`calls.jsonl` in `tests/test_github_read_gateway.py`.
+To replace a GitHub token that you stored earlier on the Connections page, enter the caller token and click **Save**. The new value replaces the old one, so no GitHub credential stays in `karto.db`.
 
-The backend uses `prefixMode: conditional` with one target, so tool names
-arrive unprefixed (`get_commit`, ...) and the proxy's `github` tile adds its
-`github_` prefix exactly as with GitHub's hosted MCP. The homelab server
-must register the five read tools (`--tools` flag, see the patch).
+The route uses `prefixMode: conditional` with one target, so tool names arrive without a prefix, such as `get_commit`. Karto adds the `github_` prefix, the same as with GitHub's hosted MCP server. Start `github-mcp-server` with `--tools` set to the five read tools.
+
+## What Karto records
+
+Each GitHub call in `calls.jsonl` records an HMAC fingerprint of the caller token. Karto never sees the GitHub token, so it can't record it. When the route needs no caller token, the fingerprint is `none`.
 
 ## Tests
 
-- `tests/test_github_read_gateway.py` — stub gateway injects the header;
-  the credential-free proxy (YAML and Connections paths) reads through it,
-  the repository pin refuses foreign repositories, and both boundaries are
-  recorded: the gateway sees only the caller token (strict) or no credential
-  header at all (`auth_type: none`), the fixture sees only the injected read
-  token in any header. `calls.jsonl` asserts the credential fingerprint for both
-  cases (caller-token HMAC vs `none`).
-- `tests/test_github_read_gateway_e2e.py` — the pinned agentgateway v1.7.0
-  binary (`AGENTGATEWAY_BINARY`) runs the shipped `config.yaml` (only
-  host/port/token file patched): the gateway injects the stub read token,
-  `karto` sends none, a write tool is hidden and refused by
-  `mcpAuthorization` (`-32602 unknown resource`), a request without the
-  caller token is refused with HTTP 401, and every upstream HTTP request
-  carries only the injected read token.
+- `tests/test_github_read_gateway.py` uses a stub gateway. It checks that Karto reads without a GitHub credential, refuses other repositories, and records the right fingerprint.
+- `tests/test_github_read_gateway_e2e.py` runs the shipped `config.yaml` on agentgateway v1.7.0. It checks that the gateway adds the read token, that Karto sends none, that a write tool is hidden and refused, and that a request without the caller token gets HTTP 401. Set `AGENTGATEWAY_BINARY` to run it.
 
-See [credential brokering](../../docs/design/credential-brokering.md#github-reads-behind-agentgateway-github-readmcp).
+[Credential brokering](../../docs/design/credential-brokering.md) explains the design.

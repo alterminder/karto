@@ -1,39 +1,42 @@
 # Read-only policy
 
-**How does Karto prevent an investigating agent from modifying production systems?**
+Karto checks every tool call before it forwards the call upstream. It refuses every tool that this policy doesn't allow as a read. A refused call never reaches the upstream server.
 
-Karto checks every tool call before forwarding it upstream and refuses any tool that is not explicitly permitted as a read. Write tools are never sent to upstream servers.
+## Which tools are reads
 
-## Write-first classification
+On a mapped server, Karto allows a tool as a read only in these cases:
 
-For a mapped server, a tool is allowed as a **read** only when:
+- The server's mapping file lists the tool in `read_tools`.
+- The upstream server marks the tool `readOnlyHint: true`, and the mapping file doesn't list it in `write_tools`.
 
-- Its server's mapping file lists it in `read_tools`, **or**
-- The upstream server marks it `readOnlyHint: true` **and** the mapping does not override it in `write_tools`.
+Karto refuses everything else as a write:
 
-Everything else is classified as a **write** and refused:
+- A tool without a `readOnlyHint` annotation, unless `read_tools` lists it.
+- A tool in `write_tools`, even when the upstream marks it `readOnlyHint: true`. SQL query tools in Grafana panels are one example.
+- A tool whose `readOnlyHint` or input schema changes after Karto first sees it.
+- Every tool on a server without a mapping file. No setting allows all tools.
+- Resources and prompts from servers without a mapping file, request types that Karto doesn't support such as `completion/complete`, and any upstream tool whose name collides with one of Karto's tools.
 
-- Tools with no `readOnlyHint` annotation (unless listed in `read_tools`).
-- Tools listed in `write_tools` (even if marked `readOnlyHint: true` upstream, such as SQL panel query tools).
-- Tools whose `readOnlyHint` or input schema changes mid-session after first seen.
-- Every tool on an unmapped server ("Other MCP")—there is no "allow all" switch.
-- Resources and prompts from unmapped servers, unsupported request types such as `completion/complete`, and any upstream tool colliding with Karto's own tool names.
+## `writes: deny` and `writes: hide`
 
-## `writes: deny` vs `writes: hide`
+Set one of these in `proxy.yaml`:
 
-In `proxy.yaml`:
+- `writes: deny` is the default. Write tools stay in `tools/list`. A call returns a fixed message: *This proxy is read-only: ... was not sent upstream. To fix something, propose the change to the user.*
+- `writes: hide` removes refused write tools from `tools/list`, which makes the prompt shorter. Karto still refuses a direct call in the same way.
 
-- `writes: deny` (default) keeps write tools visible in `tools/list` and refuses calls with a fixed message (*This proxy is read-only: ... was not sent upstream. To fix something, propose the change to the user.*).
-- `writes: hide` removes refused write tools from `tools/list` to shrink prompt size, while still refusing direct calls identically.
+Karto records every refusal as a `refused` `ToolCall` record and in `policy.jsonl`. It never records the call's arguments or URIs.
 
-Every refusal is recorded as a `refused` `ToolCall` node and logged in `policy.jsonl` without echoing arguments or URIs.
+## Log reads
 
-## Log read bounds and active `fix_scope`
+`pods_log`, `query_loki_logs` and `query_loki_patterns` are reads with extra limits:
 
-Unlike other reads, `pods_log`, `query_loki_logs` and `query_loki_patterns` are line-bounded (default 200 lines, cap 1,000), redacted before reaching the agent, and stripped of secondary channels (`structuredContent`, `meta`). When `fix_scope` is active, log queries are further restricted to pods on the frozen path and to a `datasourceUid` already observed in the session.
+- They return at most 200 lines by default, and 1,000 at most.
+- Karto redacts them before the agent sees them.
+- Karto removes their `structuredContent` and `meta` fields.
 
-## Limits and what it costs
+While a `fix_scope` is active, Karto also limits log queries to pods on the frozen path, and to a Loki `datasourceUid` that the session already used.
 
-- **Proxy boundary only.** Karto enforces read-only policy on calls routed through it; an agent that already holds raw upstream tokens or host shell access could bypass the proxy.
-- **Credentials stay out of the agent.** Keep upstream tokens in Karto's environment or behind `agentgateway`, and never pass raw credentials into the agent's environment.
-- **Read-only hints are upstream claims.** Always confirm unannotated or side-effecting tools in `write_tools` during **Connections** review.
+## Limits
+
+- **Karto guards only the calls that pass through it.** An agent that holds upstream tokens or shell access can go around Karto. Keep upstream tokens in Karto's environment or in agentgateway, and never in the agent's environment.
+- **`readOnlyHint` is the upstream server's claim.** When you review a server on the Connections page, add every tool that can change state to `write_tools`.

@@ -402,14 +402,14 @@ def test_a_target_template_must_name_repo_and_brief(tmp_path):
         _config(
             tmp_path,
             targets=[
-                {"name": "Kodbot", "command": "submit.sh {repo} from_spec {brief}"},
+                {"name": "Fixer agent", "command": "submit.sh {repo} from_spec {brief}"},
                 {"name": "Team bot", "command": "our-fix {brief} {repo}"},
             ],
         ),
         evidence_root=tmp_path / "evidence",
     )
     try:
-        assert [t.name for t in runtime.settings.handoff_targets] == ["Kodbot", "Team bot"]
+        assert [t.name for t in runtime.settings.handoff_targets] == ["Fixer agent", "Team bot"]
     finally:
         runtime.close()
 
@@ -442,10 +442,10 @@ def test_api_handoff_carries_the_bundle_with_copy_only_targets(served):
     assert bundle["brief"] == (directory / "brief.md").read_text()
     assert PROPOSAL in bundle["brief"]
     assert bundle["scope_id"] == scope["scope_id"]
-    # The Kodbot line is rendered with shell-quoted arguments, from config.
+    # The fixer line is rendered with shell-quoted arguments, from config.
     brief_path = str(directory / "brief.md")
     assert bundle["targets"] == [
-        {"name": "Kodbot", "command": f"submit.sh demo/shop from_spec {shlex.quote(brief_path)}"}
+        {"name": "Fixer agent", "command": f"submit.sh demo/shop from_spec {shlex.quote(brief_path)}"}
     ]
     assert shlex.split(bundle["targets"][0]["command"]) == [
         "submit.sh", "demo/shop", "from_spec", brief_path,
@@ -533,7 +533,7 @@ def test_panel_renders_the_bundle_as_text_and_only_copies(served):
     seen = json.loads(result.stdout)
     bundle = json.loads(body)["bundle"]
     assert seen["bundleVisible"] and seen["briefName"] == "brief.md"
-    assert seen["targetsVisible"] and seen["sendButtons"] == ["Send to Kodbot"]
+    assert seen["targetsVisible"] and seen["sendButtons"] == ["Send to Fixer agent"]
     # Clicks copy exactly the brief, the bundle path and the command line,
     # and touch neither the network nor anything executable.
     assert seen["copied"] == [bundle["brief"], bundle["dir"], bundle["targets"][0]["command"]]

@@ -369,7 +369,7 @@ console.log(JSON.stringify({
 
     # C links to agentgateway section.
     assert checks["C"]["pathId"] == "C"
-    assert any("docs/live-setup.md" in href for href in checks["C"]["links"])
+    assert any("docs/site/behind-agentgateway.md" in href for href in checks["C"]["links"])
 
     # D (uv and Docker-only) align audience agentgateway-scoped, port 8085, manual policy, and repository pin.
     for key in ("D_uv", "D_docker_only"):

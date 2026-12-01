@@ -23,7 +23,7 @@ repository: "${KARTO_REPOSITORY}"
 
 handoff:
   targets:
-    - name: Kodbot
+    - name: Fixer agent
       command: "submit.sh {repo} from_spec {brief}"
 
 upstreams:

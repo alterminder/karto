@@ -1,56 +1,35 @@
-# Fixer issuer: GitHub behind agentgateway
+# Fixer issuer
 
-The credential broker of [credential brokering](../../docs/design/credential-brokering.md).
-The fixing agent holds only a scope JWT; agentgateway exchanges that JWT here
-(RFC 8693) for a repository-scoped GitHub App installation token and injects
-only the token it gets back upstream. The agent never holds a GitHub credential.
-**This is the issuer only** — no cluster or GitHub settings are changed here.
+This service lets a fixing agent open a GitHub pull request without ever holding a GitHub credential. The agent holds only a scope token from `karto issue-token`. agentgateway exchanges that token here for a short-lived GitHub App token that covers one repository, and adds it to the upstream request. See [Hand off a fix with limited access](../../docs/site/handoff.md) for the whole flow.
 
-`POST /token`:
+The issuer only issues tokens. It doesn't change any cluster or GitHub setting.
 
-1. Authenticates the gateway with `private_key_jwt` (RFC 7523): a client
-   assertion signed by the gateway's key, `iss` = `sub` = the client id,
-   `aud` = this endpoint's URL. The verified client id is the recorded actor.
-2. Verifies `subject_token`: the scope JWT, ES256 against the scope issuer's
-   JWKS, `iss=karto-scope-issuer`, `aud=agentgateway`, leeway 0, `exp` respected,
-   with an approved `revert_pr` action carrying a nonempty `repo` from the
-   signed scope (never tool arguments or OAuth `resource` parameters).
-3. Mints an installation token restricted to that one repository and
-   `{contents: write, pull_requests: write}` through an injectable GitHub client.
-4. Answers RFC 8693 with `expires_in` no later than the scope token's `exp`.
-5. Appends one line per issuance to `issuance.jsonl` (0600): scope id, jti,
-   subject, actor, repository, permissions, SHA-256 fingerprint (`[:12]`),
-   iat/exp. **Never the token.**
-6. Revokes the installation token (`DELETE /installation/token`) at expiry.
+## What `POST /token` does
 
-The GitHub boundary is the `GitHubClient` protocol; `GitHubAppClient` is the
-production implementation (App JWT → installation lookup → scoped access
-token). Tests inject a stub and make no real GitHub calls.
+1. Checks that the caller is the gateway. The gateway signs a client assertion with its key (RFC 7523 `private_key_jwt`). The verified client ID becomes the recorded actor.
+2. Checks the scope token: an ES256 signature against the scope issuer's JWKS, `iss=karto-scope-issuer`, `aud=agentgateway`, no clock leeway, and an approved `revert_pr` action with a repository. The repository always comes from the signed scope, never from tool arguments.
+3. Creates a GitHub App installation token for that one repository, with `contents: write` and `pull_requests: write` only.
+4. Returns an RFC 8693 response whose `expires_in` ends no later than the scope token.
+5. Appends one line to `issuance.jsonl`, mode `0600`: the scope ID, `jti`, subject, actor, repository, permissions, a 12-character SHA-256 fingerprint and the times. It never writes the token.
+6. Revokes the installation token when it expires.
 
-## Run
+## Run it
 
 ```sh
 python contrib/fixer-issuer/server.py \
   --jwks keys/jwks.json \
   --gateway-key keys/gateway-public.pem \
   --client-id agentgateway-fixer \
-  --assertion-audience https://fixer-issuer.karto.svc:8443/token \
+  --assertion-audience https://fixer-issuer.example.com:8443/token \
   --app-id <github-app-id> --app-key secrets/github-app.pem \
   --issuance var/issuance.jsonl --host 127.0.0.1 --port 8443
 ```
 
-Reachable only from the agentgateway pod (NetworkPolicy). The gateway route
-(`backendAuth.oauthTokenExchange`, `subjectToken.source.expression:
-'jwt.rawToken.unredacted()'`, `clientAuth.method: privateKeyJwt`) is the
-illustrative deployment config in the design note; the token exchange spike verified the policy
-chain and exchange fields against local stubs.
+Allow only the agentgateway pod to reach the issuer, for example with a NetworkPolicy. On the gateway side, configure the route with `backendAuth.oauthTokenExchange`, `subjectToken.source.expression: 'jwt.rawToken.unredacted()'` and `clientAuth.method: privateKeyJwt`. [Credential brokering](../../docs/design/credential-brokering.md) has an example route.
 
 ## Tests
 
-- `tests/test_fixer_issuer.py` — the exchange logic with a stub GitHub client:
-  issuance and its fingerprint-only ledger, revocation at expiry, and refusal
-  on bad audience, expired token, wrong client assertion and a repository
-  outside the scope.
-- `tests/test_fixer_issuer_e2e.py` — the pinned agentgateway v1.7.0 exchanges a
-  scope JWT at this issuer and the stub upstream sees only the minted token
-  (set `AGENTGATEWAY_BINARY`).
+- `tests/test_fixer_issuer.py` tests the exchange with a stub GitHub client. It covers issuance, the fingerprint-only log, revocation at expiry, and refusals for a wrong audience, an expired token, a wrong client assertion and a repository outside the scope.
+- `tests/test_fixer_issuer_e2e.py` runs agentgateway v1.7.0 against this issuer and checks that the stub upstream sees only the issued token. Set `AGENTGATEWAY_BINARY` to run it.
+
+No test calls the real GitHub API. `GitHubAppClient` is the production client, and the tests replace it with a stub.

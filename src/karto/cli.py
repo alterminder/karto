@@ -16,7 +16,7 @@ os.environ.setdefault("FASTMCP_ENABLE_RICH_LOGGING", "false")
 from . import __version__  # noqa: E402
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="karto",
         description="Read-only MCP context graph proxy: investigation, evidence and fix proposals.",
@@ -26,31 +26,29 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     subparsers.add_parser(
         "spike",
-        help="run the Relate and FastMCP spike checks with latency numbers",
+        help="check that Relate and FastMCP work here, with latency numbers",
         description=(
-            "Run the historical Relate/FastMCP spike checks, with path and "
-            "latency output. The gate passed on 15 Nov 2026. This is not "
-            "real-agent acceptance."
+            "Check that the embedded Relate graph and the FastMCP proxy work on "
+            "this machine. Prints a sample path and latency numbers. This does "
+            "not run an agent."
         ),
     )
 
     demo = subparsers.add_parser(
         "demo",
-        help="run the scripted three-question replay regression",
+        help="replay three scripted questions through the proxy and open the viewer",
         description=(
-            "Run a scripted replay with provisional source-derived synthetic "
-            "fixtures by default; --scenario homelab replays redacted live "
-            "homelab captures. No cluster or model key is needed. The three "
-            "questions share one session as a showcase, not real-agent "
-            "acceptance. The viewer defaults to 127.0.0.1:8765. Ledger and "
-            "handoff print after question 3, before the Ctrl+C wait; "
-            "--exit skips that wait and "
-            "--no-viewer runs headless. Live video uses the homelab."
+            "Replay three scripted questions through the real proxy. By default "
+            "the upstreams are synthetic fixtures. --scenario homelab replays "
+            "redacted captures from a real cluster instead. No cluster or model "
+            "key is needed. The viewer listens on 127.0.0.1:8765. The ledger and "
+            "handoff paths print after question 3, and the demo then waits for "
+            "Ctrl+C. --exit skips that wait. --no-viewer runs headless."
         ),
     )
     demo.add_argument(
         "--scenario", choices=("synthetic", "homelab"), default="synthetic",
-        help="replay synthetic fixtures (default) or redacted live homelab captures",
+        help="replay synthetic fixtures (default) or redacted captures from a real cluster",
     )
     demo.add_argument(
         "--config",
@@ -117,7 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--scenario",
         choices=("synthetic", "homelab"),
         default="synthetic",
-        help="replay synthetic fixtures (default) or redacted live homelab captures",
+        help="replay synthetic fixtures (default) or redacted captures from a real cluster",
     )
     export.add_argument(
         "--config",
@@ -259,7 +257,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--agent-id", default=None, metavar="SPIFFE_ID",
         help="bind the token to this agent identity (spiffe://...); signs the RFC 8705 "
              "cnf.x5t#S256 thumbprint of --agent-cert, so the token is useless without "
-             "the agent's mTLS key (CB-11). Omit both for an unbound bearer token",
+             "the agent's mTLS key. Omit both for an unbound bearer token",
     )
     issue.add_argument(
         "--agent-cert", default=None, metavar="PEM",
@@ -284,7 +282,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "refused. One log line per decision (tool calls and denies at "
             "INFO, other allows at DEBUG); the token is never logged. It "
             "calls no upstream; the only files it writes are the optional "
-            "--state-file and --github-state-file. A github: rule (CB-7) "
+            "--state-file and --github-state-file. A github: rule "
             "enforces the signed scope over the brokering route's four "
             "GitHub tools: approved repository only, branch "
             "fix/<scope_id> only rooted at the signed base_branch (never "
@@ -297,7 +295,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "read anonymously); if that boundary cannot be reached, the "
             "write is refused (fail closed). PRs are not single-use on the "
             "jti. A token signed with issue-token --agent-id/--agent-cert "
-            "(CB-11) is certificate-bound: the gateway must forward the "
+            "is certificate-bound: the gateway must forward the "
             "verified downstream identity in x-agent-spiffe-id and "
             "x-agent-client-cert (base64 PEM, from source.tls, client "
             "copies overwritten); a missing or mismatched identity denies "
@@ -348,6 +346,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="manage Connections store configuration and stored secrets",
         description="Manage the Connections settings store (karto.db).",
     )
+    cfg.set_defaults(config_help=cfg.print_help)
     cfg_sub = cfg.add_subparsers(dest="config_command")
     enc = cfg_sub.add_parser(
         "encrypt-secrets",
@@ -441,6 +440,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
     )
 
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
     args = parser.parse_args(argv)
 
     # Before any upstream is touched: every log record is scrubbed of known
@@ -612,7 +616,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{stats['reencrypted']} re-encrypted)"
             )
             return 0
-        cfg.print_help()
+        args.config_help()
         return 0
 
     if args.command == "serve":

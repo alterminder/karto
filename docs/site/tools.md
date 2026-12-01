@@ -1,39 +1,39 @@
 # Tools the agent gets
 
-**What MCP tools does Karto expose to the agent?**
+The agent sees each mapped upstream read tool under its server prefix, such as `kubernetes_pods_get`. Karto refuses write tools. Karto also adds the nine tools below. `new_session` and `draft_mapping` exist only in `karto serve`.
 
-Alongside the read-only tools forwarded from your mapped upstream servers, Karto adds nine graph, evidence and handoff tools. (`new_session` and `draft_mapping` are available in `karto serve` only.)
-
-## Investigation and graph tools
+## Graph tools
 
 | Tool | What it does |
 | --- | --- |
-| `graph_path` | Finds a shortest path between two records with source-call citations, time order and a Mermaid diagram, or returns a partial chain and hints on what is missing. Equal-hop ties prefer running-image lineage; `alternatives` lists other end keys at the same shortest depth. |
-| `graph_neighbours` | Explores links around a record to depth two, with source-call citations and Mermaid, excluding `OBSERVED` provenance edges. |
-| `graph_query` | Runs one guarded read-only Cypher statement in a timeout-bounded worker (at most 200 rows), or takes `view="..."` to run one of the four named views and return its Cypher text alongside the rows. |
-| `past_routes` | Suggests up to five past route shapes and their frequencies from saved ledgers, without exposing old record keys or reviving stale state. |
-| `evidence_query` | Searches across digest-verified past runs by record key, or with `text="..."` runs a BM25 full-text search over saved summaries, hints and handoff briefs. Results are dated observations, never current state. |
-| `new_session` | Resets the working graph for an unrelated incident while keeping saved evidence and active upstream settings. |
+| `graph_path` | Finds the shortest path between two records. Returns each link's source call, the source times and a Mermaid diagram. When no full path exists, it returns the part it found and hints about the missing reads. When several paths have the same length, it prefers the one through the running image, and `alternatives` lists the other end records. |
+| `graph_neighbours` | Lists the records up to two links away from one record, with source calls and a Mermaid diagram. It skips `OBSERVED` links, which only connect a call to its records. |
+| `graph_query` | Runs one read-only Cypher statement and returns at most 200 rows. With `view="..."`, it runs a named view and returns the view's Cypher next to the rows. |
+| `past_routes` | Lists up to five path shapes from earlier runs, with how often each occurred. It never returns old record keys. |
+| `evidence_query` | Searches the digest-verified paths of earlier runs by record key. With `text="..."`, it runs a full-text search over saved summaries, hints and handoff briefs. Results are dated observations, not current state. |
+| `new_session` | Starts a new, empty session graph for an unrelated incident. The evidence ledger and the upstream settings stay. |
 
-## Named views (`graph_query(view=...)`)
+## Named views
 
-Four saved read-only Cypher views answer common inspection questions across the MCP tool, `karto views` CLI, live viewer and static replay:
+Pass one of these names to `graph_query(view=...)`. The same views run with `karto views <name>`, in the viewer's **View** menu and in the static replay.
 
-- `cross-server-links`: edges created by cross-call join rules, with their end nodes.
-- `what-each-call-saw`: each tool call grouped with the records it observed.
-- `unlinked-records`: records with no edge other than `OBSERVED` (the data gaps).
-- `change-chain`: change-lineage records (`ImageTag`, `Commit`, `PullRequest`, `Freight`, `Stage`, `Application`) and the edges among them.
+| View | What it returns |
+| --- | --- |
+| `cross-server-links` | Links that join rules created, with the records at both ends. |
+| `what-each-call-saw` | Each tool call with the records it produced. |
+| `unlinked-records` | Records whose only link is `OBSERVED`. These are the gaps. |
+| `change-chain` | `ImageTag`, `Commit`, `PullRequest`, `Freight`, `Stage` and `Application` records and the links between them. |
 
 ## Handoff and mapping tools
 
 | Tool | What it does |
 | --- | --- |
-| `fix_scope` | Freezes or re-checks a 30-minute scope around the latest digest-verified answer path, narrowing allowed proposal reads without granting any writes. |
-| `handoff_bundle` | Packages an active scope's `brief.md`, verified `path_NNNN.rl`, read-only Relate `mcp.json` and SHA-256 `manifest.json` locally. |
-| `draft_mapping` | Returns redacted session samples and read schemas for a server, or validates an inactive YAML mapping draft for a person to review and approve in Connections. |
+| `fix_scope` | Freezes the latest verified answer path for 30 minutes, or checks the frozen scope again. While the scope is active, Karto allows only reads of the path's records. It never allows a write. |
+| `handoff_bundle` | Writes the active scope's `brief.md`, the verified `path_NNNN.rl`, a read-only Relate `mcp.json` and a SHA-256 `manifest.json` to a local folder. |
+| `draft_mapping` | Returns redacted samples and input schemas for a server. With `yaml_text`, it checks a draft mapping for a person to approve. |
 
-## Limits and what it costs
+## Limits
 
-- **Read-only enforcement.** `graph_query` runs `EXPLAIN` first and refuses any statement whose plan is not a pure read, along with multi-statement inputs, admin/metadata calls, `LOAD CSV` and unlisted `CALL` procedures.
-- **200-row cap.** Live MCP, CLI and viewer queries return at most 200 rows and mark truncated results explicitly (`truncated: true` in MCP, partial warning in CLI/viewer). Static replay views are precomputed without this cap.
-- **Prompt budget.** Exposing proxy tools and initialize instructions adds to the prompt token budget compared with calling upstream servers directly.
+- **`graph_query` is read-only.** Karto runs `EXPLAIN` first and refuses any statement whose plan writes. It also refuses multiple statements, admin and metadata calls, `LOAD CSV` and `CALL` procedures that aren't on its list.
+- **At most 200 rows.** MCP, CLI and viewer queries stop at 200 rows. MCP marks a cut-off result with `truncated: true`, and the CLI and viewer show a warning. The static replay computes its views ahead of time, without this limit.
+- **More context.** Karto's tools and connection instructions add to the agent's prompt, compared with calling the upstream servers directly.

@@ -28,12 +28,12 @@ FREIGHT = "mcgp/04653c5b4f93543318ca34e29f4a55efd84674bc"
 
 
 @pytest.mark.parametrize("argv, expected", [
-    (["--help"], ["three-question replay regression"]),
+    (["--help"], ["replay three scripted questions through the proxy"]),
     (["demo", "--help"], [
-        "three questions share one session",
+        "Replay three scripted questions through the real proxy",
         "after question 3",
-        "synthetic fixtures by default",
-        "--scenario homelab replays redacted live homelab captures",
+        "the upstreams are synthetic fixtures",
+        "--scenario homelab replays redacted captures from a real cluster",
     ]),
 ])
 def test_cli_help_describes_current_demo(argv, expected, capsys):

@@ -1,93 +1,101 @@
 # Quickstart
 
-**How do I run Karto and connect it to my agent?**
+In this tutorial you run Karto's demo, watch it build a graph, and then connect Karto to Claude Code. You need [uv](https://docs.astral.sh/uv/). You don't need a cluster or an API key.
 
-Start by watching a replay in your browser, then run the local demo (`karto demo`), then add Karto as an MCP server to Claude Code or another MCP client.
-
-## 1. Watch a replay
-
-Open the [scenario gallery](https://karto.im/scenarios.html) or [scenario 01 in the player](https://karto.im/replay.html) to see how Karto links alerts, pods, images, commits and pull requests without installing anything.
-
-## 2. Run the local demo
-
-With `uv` installed, run the read-only scripted demo with no cluster and no API key:
+## 1. Run the demo
 
 ```sh
 uvx --from git+https://github.com/alterminder/karto karto demo
 ```
 
-Or from a local checkout:
+The demo sends three scripted questions through the real proxy. Bundled fixtures stand in for GitHub, Kubernetes and Grafana MCP servers. When the third question is answered, the terminal prints this line:
 
-```sh
-uv run karto demo
+```text
+DEMO OK: all three questions answered from one session graph.
 ```
 
-The demo runs three questions against bundled Kubernetes, GitHub and Grafana fixture stubs, serves the live session viewer on port 8765, and saves verified `.rl` path files under `./evidence/<run_id>/`.
+The demo keeps running so that you can look at the result. Press Ctrl+C when you're done.
 
-If you prefer Docker:
+## 2. Look at the graph
 
-```sh
-docker build -t karto:dev . && docker run --rm -p 8765:8765 -v karto-evidence:/app/evidence karto:dev
+Open the viewer at <http://127.0.0.1:8765>.
+
+The viewer shows the latest answer path:
+
+```text
+Alert -> Pod -> ImageTag -> Commit -> PullRequest
 ```
 
-### Full investigate-to-fix loop (`--fixer`)
+Each record shows the time from its source system. Hover over a link to see the tool call that produced it. Turn off **Answer only** to see every record that the three questions read.
 
-Runs the investigation, `fix_scope`, `handoff_bundle`, a signed `issue-token` and `agentgateway` + `scope-check` enforcement against a local stub writer. No cluster needed:
+The demo also saved each answer path in `./evidence/<run_id>/`. Every path file there has a SHA-256 digest in `answers.jsonl`.
 
-```sh
-uv run karto demo --fixer
-# Or in Docker (runs non-root, no runtime download):
-docker build -t karto:dev . && docker run --rm -p 127.0.0.1:8765:8765 karto:dev demo --fixer
-```
+## 3. Connect Karto to Claude Code
 
-On `uv`/`uvx`, `--fixer` downloads and SHA-256-verifies `agentgateway` v1.7.0 into `~/.cache/mcgp/agentgateway/v1.7.0/`. Set `AGENTGATEWAY_BINARY=/path/to/agentgateway` to use your own binary.
-
-### Open the static replay
-
-Export a self-contained HTML replay that works offline from `file://` or GitHub Pages:
-
-```sh
-uv run karto export-static --out dist/static-replay
-python3 -m http.server -d dist/static-replay 8766
-```
-
-With the optional `relate-viz` extra (`uv sync --extra relate-viz`, GPL-3.0) the export also includes Relate graph viewer pages.
-
-## 3. Add Karto to your agent
-
-Karto runs over **stdio** (launched by the client) or **Streamable HTTP** (already running with `karto serve --http`).
-
-### Claude Code over stdio
-
-From a checkout (`examples/claude/.mcp.json`):
-
-```sh
-claude mcp add karto -- uv run --directory /path/to/karto karto serve --stdio
-```
-
-Or without cloning the repo:
+Add Karto as an MCP server. Claude Code then starts Karto over stdio with the same demo fixtures:
 
 ```sh
 claude mcp add karto -- uvx --from git+https://github.com/alterminder/karto karto serve --stdio
 ```
 
-### Claude Code over HTTP
+From a local checkout, use this command instead:
 
-Start the proxy server first, then register the HTTP endpoint (`examples/claude/mcp.http.json`):
+```sh
+claude mcp add karto -- uv run --directory /path/to/karto karto serve --stdio
+```
+
+To run Karto as a long-lived HTTP server, start it first and then register its URL:
 
 ```sh
 uv run karto serve --http --port 8000
 claude mcp add --transport http karto http://127.0.0.1:8000/mcp
 ```
 
-At initialize, Karto sends the MCP client short operating instructions so no prompt engineering is required. Ask your agent to investigate an alert or check whether a pull request is live.
+Start Claude Code and ask: "Which change is behind the CheckoutHigh5xx alert?"
 
-## 4. Connect your own servers
+Claude reads from the fixture servers through Karto, calls `graph_path`, and answers with a Mermaid diagram of the path. Karto sends short instructions to the agent when it connects, so you don't need a special prompt.
 
-Use the interactive [Try it path picker](https://karto.im/try.html) to generate step-by-step commands for Docker, `uv`, your Kubernetes cluster, Grafana, GitHub, or an `agentgateway` sidecar. To map tools from a custom MCP server, read [Mappings](mappings.md).
+## Next steps
 
-## Limits and what it costs
+- To point Karto at your own servers, follow [Run Karto against your cluster](run-on-your-cluster.md).
+- To connect a client other than Claude Code, follow [Connect Karto to your agent](connect-your-agent.md).
+- To learn what happens to each call, read [How it works](how-it-works.md).
+- To pick the commands for your setup, open the [Try it path picker](https://karto.im/try.html).
 
-- One Karto process holds one active session graph in memory. In HTTP mode, clients share that session until `new_session` resets it, which is why there is no public shared MCP endpoint.
-- The demo uses bundled fixture stubs and needs no upstream tokens. Against real servers, reads pass through unchanged and writes are always refused.
-- Agents using Karto typically take more tokens than direct MCP calls on small tasks, while trading tokens for verified links and fewer made-up edges on larger graphs. See [Evaluation results](evaluation.md).
+## Other ways to run the demo
+
+### Run the demo in Docker
+
+```sh
+docker build -t karto:dev .
+docker run --rm -p 8765:8765 -v karto-evidence:/app/evidence karto:dev
+```
+
+The container runs as a non-root user and keeps the evidence ledger in the `karto-evidence` volume.
+
+### Run the full investigate-to-fix loop
+
+Add `--fixer` to run the investigation, `fix_scope`, `handoff_bundle`, a signed `issue-token` and the `scope-check` enforcement in front of a local stub writer:
+
+```sh
+uv run karto demo --fixer
+```
+
+In Docker, the image already contains agentgateway:
+
+```sh
+docker build -t karto:dev . && docker run --rm -p 127.0.0.1:8765:8765 karto:dev demo --fixer
+```
+
+With `uv`, the first `--fixer` run downloads agentgateway v1.7.0 and checks its SHA-256. To use your own binary, set `AGENTGATEWAY_BINARY=/path/to/agentgateway`.
+
+### Open the static replay
+
+Export a replay that works offline from `file://` or GitHub Pages:
+
+```sh
+uv run karto export-static --out dist/static-replay
+python3 -m http.server -d dist/static-replay 8766
+```
+
+Then open <http://127.0.0.1:8766>. If you install the optional `relate-viz` extra with `uv sync --extra relate-viz`, the export also includes Relate graph viewer pages. That extra is GPL-3.0.

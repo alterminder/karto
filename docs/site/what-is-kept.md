@@ -1,35 +1,38 @@
 # What is kept and what is deleted
 
-**What does Karto save on disk after an investigation, and what does it throw away?**
+Karto drops the session graph when a session resets or the process exits. It never writes raw tool results or chat text to disk. Each run keeps only redacted answer paths, counts, join statistics and refusal records, in `<evidence_root>/<run_uuid>/`.
 
-Karto discards the full in-memory working graph when a session resets or exits, and never writes raw tool payloads or chat transcripts. It keeps only redacted answer paths, join statistics, refusal metadata, and dated `.rl` path subgraphs.
+## What Karto keeps
 
-## Kept vs deleted
-
-| Data | Lifetime | Why |
+| Data | Where | Why Karto keeps it |
 | --- | --- | --- |
-| Full working graph (`Pod`, `Alert`, everything mapped) | Discarded on `new_session` or process exit | Avoids stale cluster state masquerading as current truth |
-| Raw upstream tool results and chat wording | Never written to disk | Reduces secret exposure and storage growth |
-| Answer paths and call citations (`answers.jsonl`, `path_000N.rl`) | Kept per run in `evidence_root/<run_uuid>/` | Preserves dated, digest-verified evidence for review and handoff |
-| Hints encountered, including unanswered questions | Kept in redacted `answers.jsonl` | Shows missing links and gaps honestly |
-| Checked record and tool-call counts (`checked.json`) | Kept per run (no record keys or payloads) | Summarizes coverage without retaining sensitive data |
-| Join statistics per rule (`join_stats.jsonl`) | Kept per run | Tracks which mapping rules matched |
-| Refused requests and scope events (`policy.jsonl`) | Kept per run (tool name and reason; never arguments or URIs) | Audits policy enforcement |
+| Answer paths and the calls behind each link | `answers.jsonl` and `path_NNNN.rl` | A person or a fixing agent can check the evidence later. |
+| Hints, including questions that found no path | `answers.jsonl`, redacted | The gaps stay visible. |
+| Counts of checked records and tool calls | `checked.json`, without keys or payloads | It shows coverage without keeping sensitive data. |
+| How often each join rule matched | `join_stats.jsonl` | It shows which mapping rules work. |
+| Refused calls and scope events | `policy.jsonl`, with the tool name and the reason, never the arguments | It records what the read-only policy blocked. |
 
-## Observations, not current state
+## What Karto deletes
 
-The working graph is not a live inventory. Pods restart, alerts clear, and pull requests change state. Every `ToolCall` records `called_at`, and mapped records keep source timestamps such as pod start time or PR merge time. A missing source timestamp stays unknown rather than being guessed from the call time.
+| Data | When |
+| --- | --- |
+| The session graph: every mapped `Pod`, `Alert` and other record | On `new_session` or when the process exits. An old graph would pass stale cluster state off as current. |
+| Raw tool results and chat text | Never written to disk, which limits secret exposure and disk use. |
 
-When `evidence_query` searches across past runs, it reads a derived local index built from digest-verified path exports. Those results are always dated observations ("linked in run X on date Y"), never a claim about what is running right now.
+## A path is an observation, not current state
 
-## Secrets and log redaction
+Pods restart, alerts clear and pull requests change. Each `ToolCall` record keeps its `called_at` time, and each mapped record keeps its source time, such as a pod's start time or a pull request's merge time. When the source has no time, the time stays unknown. Karto doesn't fill it in from the call time.
 
-- Kubernetes `Secret` objects are never mapped, regardless of any mapping file.
-- Log reads (`pods_log`, `query_loki_logs`, `query_loki_patterns`) are line-bounded, redacted before reaching the agent, and never written to the graph or ledger; only metadata (`PodLog`, `LokiLog` with hashed LogQL) enters the graph.
-- All retained evidence passes through the proxy's redactor before writing.
+`evidence_query` searches past runs through a local index of digest-verified paths. Its results are dated observations, such as "linked in run X on date Y". They never describe what is running now.
 
-## Limits and what it costs
+## Secrets and logs
 
-- **Disk footprint stays small.** History reads are bounded (up to 100 runs, 200 records per JSONL file, 20 path files per run, max 1,000 nodes and 5,000 edges per path subgraph).
-- **Retained evidence is still sensitive.** Redaction removes known secret patterns and high-entropy tokens, not every internal identifier; keep `evidence_root` private until reviewed.
-- **No automatic whole-session `.rl` merge yet.** Each answer path is saved as its own `path_NNNN.rl` file; merging a full session into one closed `evidence.rl` remains planned future work.
+- Karto never maps a Kubernetes `Secret`, whatever a mapping file says.
+- Karto cuts log reads (`pods_log`, `query_loki_logs` and `query_loki_patterns`) to a line limit and redacts them before the agent sees them. Log lines never reach the graph or the ledger. Only metadata does: `PodLog` and `LokiLog` records with a hash of the query.
+- Everything that Karto keeps passes through its redactor first.
+
+## Limits
+
+- **Disk use stays small.** History reads are capped at 100 runs, 200 records per JSONL file, 20 path files per run, and 1,000 records and 5,000 links per path.
+- **Kept evidence can still be sensitive.** Redaction removes known secret patterns and long random-looking strings. It doesn't remove every internal name. Keep `evidence_root` private until someone reviews it.
+- **Each answer path is its own file.** Karto doesn't merge a whole session into one `.rl` file yet.

@@ -1,37 +1,51 @@
 # Karto documentation
 
-Start with the [project README](../README.md). The user guide in `site/` is also published at [karto.im/docs](https://karto.im/docs/index.html).
+Start with the [project README](../README.md). The user guide in `site/` is also published on the [Karto website](https://karto.im/docs/index.html).
 
-## User guide (`site/`)
+## Get started
 
-| Page | What it answers |
+- [Quickstart](site/quickstart.md): run the demo and connect Karto to Claude Code.
+
+## Guides
+
+| Guide | Use it to |
 | --- | --- |
-| [Quickstart](site/quickstart.md) | How do I run the demo and connect Karto to my agent? |
-| [How it works](site/how-it-works.md) | What happens to each tool call? |
-| [Where Karto fits](site/where-karto-fits.md) | When should I use Karto, and when something else? |
-| [What is kept and deleted](site/what-is-kept.md) | What stays on disk after an investigation? |
-| [Handing off a fix](site/handoff.md) | How does a separate agent fix something with limited access? |
-| [Integrations](site/integrations.md) | Which clients, gateways and runtimes does it work with? |
-| [Tools](site/tools.md) | Which MCP tools does the agent get? |
-| [Mappings](site/mappings.md) | How do I map a new MCP server? |
-| [Read-only policy](site/read-only-policy.md) | Which calls pass and which are refused? |
-| [Evaluation results](site/evaluation.md) | Does it help, and what does it cost? |
+| [Connect Karto to your agent](site/connect-your-agent.md) | Add Karto to any MCP client over stdio or HTTP. |
+| [Run Karto against your cluster](site/run-on-your-cluster.md) | Point Karto at Kubernetes, GitHub and Grafana. |
+| [Put Karto behind agentgateway](site/behind-agentgateway.md) | Keep upstream credentials in the gateway. |
+| [Manage connections and credentials](site/connections-and-credentials.md) | Change servers on the Connections page and encrypt stored tokens. |
+| [Map a new MCP server](site/map-a-new-server.md) | Have your agent draft a mapping, then approve it. |
+| [Hand off a fix with limited access](site/handoff.md) | Give a separate agent one approved action. |
 
-## Operating Karto
+## Reference
 
-- [Live cluster setup](live-setup.md): local Kubernetes profile, `karto serve`, agentgateway, RBAC, Connections page, credentials and encryption.
-- [`try-it.html`](try-it.html): pick your setup and get the exact commands.
+- [Tools the agent gets](site/tools.md)
+- [CLI reference](site/cli.md), generated from the CLI
+- [Configuration](site/configuration.md): every `proxy.yaml` setting
+- [Mappings](site/mappings.md): the mapping file format
+- [Read-only policy](site/read-only-policy.md)
+- [`try-it.html`](try-it.html): pick your setup and get the exact commands
 
-## Design (`design/`)
+## Concepts
 
-- [Specification](design/spec.md): the full system spec.
-- [Decisions](design/decisions.md): the architecture decision log.
-- [What the proxy keeps and deletes](design/what-is-kept-decision.md): the reasoning behind the retention rules.
-- [Concept and roadmap](design/concept-and-roadmap.md): the problem, the value and what comes next.
-- [Credential brokering](design/credential-brokering.md): how the agent never holds upstream credentials.
-- [Graph-scoped gateway access](design/graph-scoped-gateway-access.md): scope tokens and the `scope-check` sidecar.
+- [How it works](site/how-it-works.md)
+- [Where Karto fits](site/where-karto-fits.md)
+- [What is kept and what is deleted](site/what-is-kept.md)
+- [How Karto fits with other tools](site/integrations.md)
+- [Evaluation results](site/evaluation.md)
+
+## Design notes (`design/`)
+
+These are the working notes behind Karto. They record decisions and history, so some details may be older than the code.
+
+- [Specification](design/spec.md)
+- [Decisions](design/decisions.md)
+- [What the proxy keeps and deletes](design/what-is-kept-decision.md)
+- [Concept and roadmap](design/concept-and-roadmap.md)
+- [Credential brokering](design/credential-brokering.md)
+- [Graph-scoped gateway access](design/graph-scoped-gateway-access.md)
 
 ## Research (`research/`)
 
-- [Evaluation log](research/evaluation-log.md): full method and raw results for every round.
+- [Evaluation log](research/evaluation-log.md): the full method and raw results for every round.
 - [Round 3 overview](research/eval-round3-overview.md): the Gemini round in short.
