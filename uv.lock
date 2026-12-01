@@ -663,7 +663,6 @@ source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
     { name = "fastmcp" },
-    { name = "markdown-it-py" },
     { name = "pyjwt" },
     { name = "pyyaml" },
     { name = "relate-db" },
@@ -676,14 +675,17 @@ relate-viz = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "markdown-it-py" },
     { name = "pytest" },
+]
+website = [
+    { name = "markdown-it-py" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "fastmcp", specifier = "==4.2.6" },
-    { name = "markdown-it-py", specifier = "==4.3.0" },
     { name = "neo4j-viz", marker = "extra == 'relate-viz'", specifier = "==1.14.0" },
     { name = "pyjwt", specifier = "==2.15.1" },
     { name = "pyyaml", specifier = "==6.0.4" },
@@ -692,7 +694,11 @@ requires-dist = [
 provides-extras = ["relate-viz"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8.4" }]
+dev = [
+    { name = "markdown-it-py", specifier = "==4.3.0" },
+    { name = "pytest", specifier = ">=8.4" },
+]
+website = [{ name = "markdown-it-py", specifier = "==4.3.0" }]
 
 [[package]]
 name = "markdown-it-py"

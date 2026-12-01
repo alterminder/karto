@@ -28,7 +28,6 @@ COPY mappings ./mappings
 COPY fixtures ./fixtures
 COPY samples ./samples
 COPY examples/scoped-gateway/scope-rules.yaml ./examples/scoped-gateway/scope-rules.yaml
-COPY docs/site ./docs/site
 COPY proxy.yaml proxy.live.example.yaml ./
 COPY compose/proxy.k8s.yaml ./compose/proxy.k8s.yaml
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev

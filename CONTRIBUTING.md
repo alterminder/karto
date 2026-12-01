@@ -42,7 +42,7 @@ uv run python scripts/gen_cli_reference.py
 
 ## Change the docs
 
-- The user guide lives in `docs/site/`. `karto export-static` also renders it into the website. Add a new page to `DOCS_NAV` in `src/karto/site_docs.py`.
+- The user guide lives in `docs/site/`. The website build, `uv run python website/build.py --out dist/static-replay`, renders it into the website. Add a new page to `DOCS_NAV` in `website/site_docs.py`.
 - Link to other guide pages with their `.md` file name. The website build rewrites the links.
 - The website export rejects external URLs, private IP addresses and cluster-internal hostnames. Use `example.com` hosts and `127.0.0.1` in examples.
 

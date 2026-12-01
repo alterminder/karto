@@ -11,7 +11,6 @@ dependencies = [
     "pyyaml==6.0.4",
     "pyjwt==2.15.1",
     "cryptography==50.0.2",
-    "markdown-it-py==4.3.0",
 ]
 
 [project.optional-dependencies]
@@ -23,6 +22,11 @@ karto = "karto.cli:main"
 [dependency-groups]
 dev = [
     "pytest>=8.4",
+    { include-group = "website" },
+]
+# The karto.im website build (website/build.py), not the karto package.
+website = [
+    "markdown-it-py==4.3.0",
 ]
 
 [build-system]
@@ -39,8 +43,9 @@ packages = ["src/karto"]
 "mappings" = "karto/_resources/mappings"
 "fixtures" = "karto/_resources/fixtures"
 "examples/scoped-gateway/scope-rules.yaml" = "karto/_resources/scope-rules.yaml"
-"docs/site" = "karto/_resources/docs_site"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The website build modules (website/build.py imports them as top-level modules).
+pythonpath = ["website"]
 addopts = "-ra"
