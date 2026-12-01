@@ -17,7 +17,7 @@ path's Kubernetes records plus the action targets, each ``{kind, api_version,
 namespace, name}``) and ``actions`` (approved actions only: manual mode
 intersects target actions with explicit target/action selections; auto mode
 keeps only allowlisted actions, and an empty allowlist signs an empty list —
-reads only). With ``agent_id`` (CB-11, ``--agent-id``) the token also carries
+reads only). With ``agent_id`` (``--agent-id``) the token also carries
 ``cnf: {"x5t#S256": <thumbprint>}``: the RFC 8705 §3.1 certificate-bound
 confirmation claim, the base64url SHA-256 of the DER of the agent's client
 certificate (given as ``--agent-cert`` PEM). agentgateway forwards the
@@ -210,7 +210,7 @@ def scope_lists(
     target provenance; an approved ``revert_pr`` without one is dropped. An
     approved ``revert_pr`` also carries the trusted ``base_branch`` (the path
     PullRequest's ``base_ref``) and the manifest's ``approved_paths`` when
-    present, for the GitHub checker (CB-7)."""
+    present, for the GitHub checker."""
     targets = manifest["action_targets"]
     resources = path_resources(nodes)
     actions = []
@@ -397,7 +397,7 @@ def issue(
 ) -> tuple[str | None, dict[str, Any], dict[str, Any]]:
     """Verify the bundle, apply the policy, sign on approval. With
     ``agent_id`` (a SPIFFE ID) and the matching ``agent_cert`` PEM, the
-    token is certificate-bound (CB-11): ``cnf.x5t#S256`` is the RFC 8705
+    token is certificate-bound: ``cnf.x5t#S256`` is the RFC 8705
     thumbprint of that certificate, whose first SPIFFE URI SAN must equal
     ``agent_id``. Returns
     ``(token or None, audit record, claims)``; the audit record is written
@@ -462,7 +462,7 @@ def issue(
     }
     if agent_id is not None:
         # RFC 8705 certificate binding; the checker compares it against the
-        # client certificate the gateway verified over mTLS (CB-11).
+        # client certificate the gateway verified over mTLS.
         claims["cnf"] = {"x5t#S256": cert_thumbprint_s256(parsed_cert)}
     reasons = decide(policy, manifest, resources, approve)
     if policy["mode"] == "manual":

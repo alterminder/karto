@@ -1,4 +1,4 @@
-"""The fixer issuer: RFC 8693 token exchange for GitHub behind agentgateway (CB-6).
+"""The fixer issuer: RFC 8693 token exchange for GitHub behind agentgateway.
 
 ``POST /token`` is the credential broker of [credential brokering](../../docs/design/credential-brokering.md):
 the fixing agent holds only a scope JWT, agentgateway exchanges that JWT here
@@ -517,7 +517,7 @@ def serve(issuer: FixerIssuer, host: str = "127.0.0.1", port: int = 0) -> Thread
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Fixer issuer: RFC 8693 GitHub token exchange (CB-6)")
+    ap = argparse.ArgumentParser(description="Fixer issuer: RFC 8693 GitHub token exchange")
     ap.add_argument("--jwks", required=True, help="scope issuer JWKS file (jwks.json)")
     ap.add_argument("--gateway-key", required=True, help="the gateway's PUBLIC key PEM (private_key_jwt)")
     ap.add_argument("--client-id", default="agentgateway-fixer")

@@ -1,9 +1,9 @@
-"""CB-11 certificate-binding helpers shared by the issuer and the checker.
+"""Certificate-binding (RFC 8705 ``cnf.x5t#S256``) helpers shared by the issuer and the checker.
 
 Stdlib plus cryptography only: the scope checker imports this module at
 startup so the first certificate-bound request never cold-imports
 fastmcp/mcp through scope_issuer -> handoff_bundle inside the request
-thread (the homelab sidecar's 2 s extAuthz timeout).
+thread (a deployed sidecar can have a 2 s extAuthz timeout).
 """
 
 from __future__ import annotations

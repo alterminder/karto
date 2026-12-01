@@ -1,4 +1,4 @@
-"""CB-13: the proxy's GitHub upstream needs no GitHub credential.
+"""GitHub reads behind the gateway: the proxy's GitHub upstream needs no GitHub credential.
 
 A stub gateway stands in for agentgateway's /github-read/mcp route: it
 records every incoming header (so a leaked credential in ANY header is
@@ -7,7 +7,7 @@ read-only GitHub credential itself, and forwards to the real GitHub fixture
 stub over HTTP. The proxy is configured with the gateway URL only — no
 GitHub token in the YAML, the Connections store, or the environment — and
 the fixture proves the injected credential (not the caller token) arrived
-upstream. calls.jsonl assertions cover both CB-1 fingerprint cases: the
+upstream. calls.jsonl assertions cover both credential fingerprint cases: the
 strict route fingerprints the gateway CALLER token (a caller credential,
 never a GitHub credential); a route without a caller token records 'none'.
 """
@@ -236,7 +236,7 @@ def test_credential_free_github_upstream_gets_the_injected_read_token(tmp_path, 
                 pr = await client.call_tool("github_pull_request_read", {
                     "method": "get", "owner": "demo", "repo": "shop", "pullNumber": 42})
                 # The repository pin refuses a foreign repository before any
-                # upstream call (the allowlist half of CB-13).
+                # upstream call (the allowlist half of the /github-read/mcp route).
                 foreign = await client.call_tool(
                     "github_get_commit",
                     {"owner": "someone", "repo": "else", "sha": SHA},
@@ -257,7 +257,7 @@ def test_credential_free_github_upstream_gets_the_injected_read_token(tmp_path, 
         finally:
             runtime.close()
         _assert_only_read_token_upstream(log, gateway_log, caller=True)
-        # CB-1 on the strict route: the receipt fingerprints the gateway
+        # On the strict route the receipt fingerprints the gateway
         # CALLER token (a caller credential), never a GitHub credential.
         receipts = _github_receipts(tmp_path / "evidence")
         assert receipts, "no GitHub call receipt recorded"
@@ -273,7 +273,7 @@ def test_connections_github_tile_without_a_token_reaches_the_gateway(tmp_path, m
     credential-free gateway URL, Remove token clears the stored secret, and
     reads work with auth_type none (the route needs no caller token here).
     The stub gateway records what the proxy sent: no credential header may
-    arrive at all, and CB-1 records fingerprint 'none'."""
+    arrive at all, and calls.jsonl records fingerprint 'none'."""
     monkeypatch.delenv("GITHUB_PERSONAL_ACCESS_TOKEN", raising=False)
     with stub_gateway(require_caller_token=False) as (url, log, gateway_log):
         settings = replace(_settings(tmp_path, url, github_headers=False), upstreams=())
@@ -303,7 +303,7 @@ def test_connections_github_tile_without_a_token_reaches_the_gateway(tmp_path, m
             commit = asyncio_run(scenario())
             assert commit.content[0].text
             _assert_only_read_token_upstream(log, gateway_log, caller=False)
-            # CB-1 with no caller token: the proxy attached no credential.
+            # With no caller token the proxy attached no credential.
             receipts = _github_receipts(tmp_path / "evidence")
             assert receipts, "no GitHub call receipt recorded"
             for record in receipts:

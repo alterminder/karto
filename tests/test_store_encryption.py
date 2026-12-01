@@ -1,4 +1,4 @@
-"""CB-12: encryption at rest for stored upstream secrets in karto.db."""
+"""Encryption at rest for stored upstream secrets in karto.db."""
 
 from __future__ import annotations
 
@@ -311,7 +311,7 @@ def test_wrong_key_and_missing_key_fail_closed_never_fallback(tmp_path, monkeypa
 
 def test_mixed_legacy_plaintext_rows_and_migration_cli(tmp_path, monkeypatch, capsys):
     data = tmp_path / "data"
-    # Phase 1: create legacy plaintext rows with no key.
+    # Step 1: create legacy plaintext rows with no key.
     monkeypatch.delenv(DB_KEY_ENV, raising=False)
     monkeypatch.delenv(DB_KEY_FILE_ENV, raising=False)
     store = open_store(data)
@@ -340,7 +340,7 @@ def test_mixed_legacy_plaintext_rows_and_migration_cli(tmp_path, monkeypatch, ca
     finally:
         store.close()
 
-    # Phase 2: enable key; old plaintext rows still read, new writes encrypt.
+    # Step 2: enable key; old plaintext rows still read, new writes encrypt.
     key_str = _make_key_b64()
     monkeypatch.setenv(DB_KEY_ENV, key_str)
     store = open_store(data)
@@ -379,7 +379,7 @@ def test_mixed_legacy_plaintext_rows_and_migration_cli(tmp_path, monkeypatch, ca
     rc = cli_main(["config", "encrypt-secrets", "--data-dir", str(missing_dir)])
     assert rc == 2 and not (missing_dir / DB_NAME).exists()
 
-    # Phase 3: run one-shot migration with the right key.
+    # Step 3: run one-shot migration with the right key.
     rc = cli_main(["config", "encrypt-secrets", "--data-dir", str(data)])
     captured = capsys.readouterr()
     assert rc == 0
@@ -478,7 +478,7 @@ def test_migration_cannot_overwrite_a_concurrent_save(tmp_path, monkeypatch):
         proxy.close()
 
 
-# -- Connections Test & CB-1 HMAC fingerprint invariance ----------------------
+# -- Connections Test & HMAC credential fingerprint invariance ---------------
 
 
 def test_encrypted_store_works_with_connections_test_and_preserves_cb1_fingerprint(
@@ -532,7 +532,7 @@ def test_encrypted_store_works_with_connections_test_and_preserves_cb1_fingerpri
     key_str = _make_key_b64()
     fp_enc, snap_enc = run_once(key_str)
 
-    # CB-1 HMAC fingerprint is computed over the sent plaintext credential and
+    # The HMAC credential fingerprint is computed over the sent plaintext credential and
     # must not change when the store encrypts secrets at rest.
     fp_key = (data / "credential-fingerprint.key").read_bytes()
     expected_fp = hmac.new(fp_key, SECRET_A.encode("utf-8"), hashlib.sha256).hexdigest()[:12]

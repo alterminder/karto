@@ -160,7 +160,7 @@ def build_scoped_gateway_config(
     route_prefix: str = "/scoped/mcp",
     coarse_rule: str = COARSE_RULE,
 ) -> dict[str, Any]:
-    """Homelab #314 split-route agentgateway v1.7.0 config on loopback only.
+    """Split-route agentgateway v1.7.0 config on loopback only.
 
     POST gets ``x-scope-check-mode: metadata`` + fail-closed ``directResponse``
     so refused ``tools/call`` requests answer HTTP 200 JSON-RPC ``-32001``

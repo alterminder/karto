@@ -1,4 +1,4 @@
-"""CB-11: binding the scope JWT to the fixing agent's mTLS identity.
+"""Certificate-bound scope tokens: binding the scope JWT to the fixing agent's mTLS identity.
 
 Issuer side: --agent-id/--agent-cert signs the RFC 8705 §3.1 cnf.x5t#S256
 thumbprint; the certificate's first SPIFFE URI SAN must equal --agent-id.
@@ -6,7 +6,7 @@ Checker side: a bound token needs the gateway-set x-agent-spiffe-id and
 x-agent-client-cert headers, the forwarded certificate's SPIFFE SAN must
 equal the forwarded ID, and its thumbprint must equal the signed claim.
 Unbound tokens behave exactly as before. All certs are throwaway test PKI
-(tests/cb11_pki.py); no SPIRE, no real identity."""
+(tests/pki_helpers.py); no SPIRE, no real identity."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 
-import cb11_pki
+import pki_helpers
 from karto import scope_issuer
 from karto.cli import main
 from karto.scope_check import (
@@ -42,17 +42,17 @@ OTHER_ID = "spiffe://alter.lab/ns/mcgp-demo/sa/other-agent"
 
 @pytest.fixture(scope="module")
 def pki(tmp_path_factory):
-    directory = tmp_path_factory.mktemp("cb11-pki")
-    ca_key, ca_cert = cb11_pki.make_ca(directory)
-    agent_cert, agent_key = cb11_pki.make_client_cert(directory, ca_key, ca_cert, AGENT_ID)
-    other_cert, other_key = cb11_pki.make_client_cert(
+    directory = tmp_path_factory.mktemp("binding-pki")
+    ca_key, ca_cert = pki_helpers.make_ca(directory)
+    agent_cert, agent_key = pki_helpers.make_client_cert(directory, ca_key, ca_cert, AGENT_ID)
+    other_cert, other_key = pki_helpers.make_client_cert(
         directory, ca_key, ca_cert, OTHER_ID, stem="other")
     return {"dir": directory, "agent_cert": agent_cert, "other_cert": other_cert}
 
 
 @pytest.fixture(scope="module")
 def keys(tmp_path_factory):
-    return scope_issuer.keygen(tmp_path_factory.mktemp("cb11-keys"))
+    return scope_issuer.keygen(tmp_path_factory.mktemp("binding-keys"))
 
 
 @pytest.fixture
@@ -224,13 +224,13 @@ def test_invalid_first_spiffe_san_never_skipped(pki, tmp_path):
     from cryptography import x509
 
     bad_first = "spiffe://td/../evil"
-    cert_path, _ = cb11_pki.make_client_cert(
+    cert_path, _ = pki_helpers.make_client_cert(
         pki["dir"], *_ca(pki), bad_first, stem="bad-first", extra_uri_sans=[AGENT_ID])
     parsed = scope_issuer.parse_agent_cert(cert_path.read_bytes())
     with pytest.raises(ValueError, match="first SPIFFE URI SAN is malformed"):
         scope_issuer.cert_spiffe_id(parsed)
     # A valid first SAN followed by another SPIFFE SAN selects the first.
-    ok_path, _ = cb11_pki.make_client_cert(
+    ok_path, _ = pki_helpers.make_client_cert(
         pki["dir"], *_ca(pki), AGENT_ID, stem="two-sans", extra_uri_sans=[OTHER_ID])
     assert scope_issuer.cert_spiffe_id(
         scope_issuer.parse_agent_cert(ok_path.read_bytes())) == AGENT_ID
@@ -239,7 +239,7 @@ def test_invalid_first_spiffe_san_never_skipped(pki, tmp_path):
 def _ca(pki):
     # A fresh CA for extra test certs: make_ca does not keep the key, and
     # these certs are parsed directly, never verified against a trust root.
-    return cb11_pki.make_ca(pki["dir"] / "extra-ca")
+    return pki_helpers.make_ca(pki["dir"] / "extra-ca")
 
 
 def test_cli_agent_binding(tmp_path, keys, pki, bundle, capsys):
@@ -340,7 +340,7 @@ def test_forwarded_cert_with_invalid_first_san_denied(bundle, keys, pki, tmp_pat
     """PR #97 P1 (checker side): a forwarded certificate whose FIRST
     spiffe:// SAN is invalid denies even when a later SAN matches."""
     token, _, _ = _bound_token(bundle, keys, pki, tmp_path)
-    cert_path, _ = cb11_pki.make_client_cert(
+    cert_path, _ = pki_helpers.make_client_cert(
         pki["dir"], *_ca(pki), "spiffe://td/../evil", stem="chk-bad-first",
         extra_uri_sans=[AGENT_ID])
     bad_b64 = base64.b64encode(cert_path.read_bytes()).decode()
@@ -535,7 +535,7 @@ def test_http_metadata_mode_bound_safe_methods(server, keys, pki, bundle, tmp_pa
         assert status == 403, method
 
 
-# -- CB-11 option 1: routes that require a certificate-bound token ------------
+# -- routes that require a certificate-bound token ----------------------------
 
 
 def _unbound_token(bundle, keys, tmp_path):

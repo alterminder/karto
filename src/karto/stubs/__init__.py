@@ -1,1 +1,1 @@
-"""Local stdio MCP stubs used by the phase-1 spike (no real services)."""
+"""Local stdio MCP stubs that return fixture data (no real services)."""

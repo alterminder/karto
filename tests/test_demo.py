@@ -1,4 +1,4 @@
-"""Section 4: ``karto demo`` and the Phase 3 snapshot hook."""
+"""``karto demo`` and the session snapshot hook."""
 
 from __future__ import annotations
 

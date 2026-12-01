@@ -428,7 +428,7 @@ def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
                 "action_targets": getattr(scope, "action_targets", []) or [],
                 # The PR file set the frozen scope learned from structured
                 # get_files records: approved-path metadata a later issuer
-                # signs for the GitHub checker (CB-6/CB-7).
+                # signs for the GitHub checker.
                 "approved_paths": sorted(getattr(scope, "files", []) or []),
                 "files": [
                     {"name": name, "sha256": _digest_at(staging_fd, name)}

@@ -1,4 +1,4 @@
-"""CB-13 end-to-end with the pinned agentgateway v1.7.0 binary: the proxy's
+"""GitHub reads behind the gateway, end-to-end with the pinned agentgateway v1.7.0 binary: the proxy's
 GitHub tile is credential-free, the gateway's /github-read/mcp route checks
 the caller token, hides/refuses write tools via mcpAuthorization, and injects
 the read-only GitHub credential from a file (backendAuth.key). The route

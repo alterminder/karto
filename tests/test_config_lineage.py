@@ -1,4 +1,4 @@
-"""Config-change lineage (docs/config-lineage-design.md) end to end.
+"""Config-change lineage end to end.
 
 Repository-qualified identities (Commit "owner/repo@sha", PullRequest
 "owner/repo#number"), the Application.sync_revision -> config Commit ->

@@ -1,4 +1,4 @@
-# CB-11 example: agentgateway v1.7.0 scoped route with downstream mTLS and
+# Certificate-bound scope tokens: agentgateway v1.7.0 scoped route with downstream mTLS and
 # the verified agent identity forwarded to scope-check. Deployment-shaped
 # (homelab hosts and paths); the runnable, runtime-tested variant is built in
 # tests/test_scope_binding_e2e.py against the pinned binary with throwaway
@@ -42,7 +42,7 @@ config:
   statsAddr: "off"
   readinessAddr: "off"
   # Set a session key: without one v1.7.0 generates a key and rewrites this
-  # file, and the delayed reload can drop session state mid-run (CB-5).
+  # file, and the delayed reload can drop session state mid-run.
   session:
     key: "<openssl rand -hex 32>"
 
@@ -57,8 +57,8 @@ gateways:
                                        # -> the listener REQUIRES mTLS
 
 routes:
-  # POST route: metadata mode keeps refusals inside the MCP session (the
-  # homelab #312 repair). GET/DELETE take the plain fail-closed route below.
+  # POST route: metadata mode keeps refusals inside the MCP session.
+  # GET/DELETE take the plain fail-closed route below.
   - gateways: [karto]
     matches:
       - path: {pathPrefix: /scoped/mcp}
@@ -72,7 +72,7 @@ routes:
       mcpAuthorization:
         rules:
           - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "pods_list_in_namespace", "events_list", "pods_delete"]'
-      # CB-11: the checker's identity comes ONLY from the extAuthz
+      # The checker's identity comes ONLY from the extAuthz
       # addRequestHeaders below: extAuthz builds a separate authorization
       # request and computes/overwrites the identity headers from
       # source.tls, so a client-supplied copy cannot reach scope-check even
@@ -91,12 +91,11 @@ routes:
             addRequestHeaders:
               x-scope-token: 'jwt.rawToken.unredacted()'
               x-scope-check-mode: '"metadata"'
-              # CB-11 option 1: this listener's boundary is mTLS + a bound
+              # Require binding: this listener's boundary is mTLS + a bound
               # token — scope-check refuses any token without a valid cnf
               # claim here. Gateway-set (overwrites client copies); the
-              # header can only make checks stricter. A client copy on the
-              # old 8084 routes never reaches the checker anyway: HTTP
-              # extAuthz forwards only Authorization + these headers.
+              # header can only make checks stricter. HTTP extAuthz forwards
+              # only Authorization and these headers to the checker.
               x-scope-check-require-binding: '"true"'
               # Computed from source.tls on the incoming request and
               # OVERWRITING any client copy (OverwriteIfExistsOrAdd in
@@ -122,7 +121,7 @@ routes:
       - backend: scoped-mcp
 
   # GET (SSE stream) / DELETE (session end): no metadata expressions, so the
-  # response is never buffered (homelab #312). Same identity forwarding.
+  # response is never buffered. Same identity forwarding.
   - gateways: [karto]
     matches:
       - path: {pathPrefix: /scoped/mcp}

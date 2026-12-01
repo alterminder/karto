@@ -1,4 +1,4 @@
-"""CB-5: the pinned agentgateway v1.7.0 exchanges the scope JWT (RFC 8693)
+"""Token-exchange spike: the pinned agentgateway v1.7.0 exchanges the scope JWT (RFC 8693)
 at a stub /token issuer and injects only the exchanged token upstream.
 Runs examples/scoped-gateway/token_exchange_spike.py; skipped unless
 AGENTGATEWAY_BINARY points at the pinned v1.7.0 binary, like the other

@@ -8,7 +8,7 @@ Runs after the investigation scenario completes:
    one restart of the Deployment on the path.
 3. Starts on loopback only: ``scope-check``, the shared stub writer MCP server
    (``karto.stubs.scoped_writer``), and agentgateway v1.7.0
-   with the homelab #314 POST-only metadata + plain non-POST route split.
+   with the POST-only metadata + plain non-POST route split.
 4. Drives ONE MCP session through agentgateway executing the 4 steps:
    (a) allowed restart of the path pod,
    (b) out-of-scope pod delete -> JSON-RPC -32001 refusal (session stays open),

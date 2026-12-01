@@ -2,8 +2,8 @@
 ``graph_neighbours``.
 
 ``graph_path`` answers a question as a shortest path over the session graph,
-in both directions and never through ``OBSERVED`` edges, reusing the Phase 1
-query; every answer is written to the evidence ledger by the proxy.
+in both directions and never through ``OBSERVED`` edges, reusing
+``graph.bounded_shortest_path``; every answer is written to the evidence ledger by the proxy.
 ``graph_neighbours`` lists the links around one record. Both only read: each
 statement is planned and rejected unless Relate reports it as a read, and the
 proxy never fetches anything itself.
@@ -1031,8 +1031,8 @@ GRAPH_PATH_ARGS_ERROR = (
 def register_graph_path(proxy: Any, tool: GraphPathTool) -> Any:
     """Register ``graph_path`` as a local tool.
 
-    It carries no upstream prefix, so the Phase 1 recorder bypass treats it as
-    local and never records it as an upstream call.
+    It carries no upstream prefix, so ``CallRecorder`` treats it as local and
+    never records it as an upstream call.
     """
 
     @proxy.tool(
@@ -1324,8 +1324,8 @@ def _link_rank(
 def register_graph_neighbours(proxy: Any, tool: GraphNeighboursTool) -> Any:
     """Register ``graph_neighbours`` as a local tool.
 
-    It carries no upstream prefix, so the Phase 1 recorder bypass treats it as
-    local and never records it as an upstream call; the write policy exempts
+    It carries no upstream prefix, so ``CallRecorder`` treats it as local and
+    never records it as an upstream call; the write policy exempts
     it only as this function object.
     """
 

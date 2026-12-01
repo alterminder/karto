@@ -1,4 +1,4 @@
-"""Phase-1 spike checks: Relate path queries, file store, proxy middleware, latency."""
+"""``karto spike`` checks: Relate path queries, file store, proxy middleware, latency."""
 
 from __future__ import annotations
 

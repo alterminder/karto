@@ -1,6 +1,6 @@
-"""Phase 3 hook: export the current session graph as JSON.
+"""Export the current session graph as JSON.
 
-The session viewer (Phase 3) will render this. It returns every node and edge
+The session viewer serves this on ``GET /api/graph``. It returns every node and edge
 with its provenance, plus the most recent ``graph_path`` answer, so a viewer can
 show the graph and the last answer side by side. It reads only already-redacted
 graph properties; raw tool results never appear here.

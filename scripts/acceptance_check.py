@@ -9,7 +9,7 @@ Each ``<out-dir>/qN`` holds one headless Claude run: ``question.txt``,
 The checks are mechanical. The cause check is a heuristic over causal
 clauses; it catches plain claims ("PR #42 caused the 500s", "PR #42 is
 responsible") and allows explicit negations ("not a proven cause"). It cannot
-judge meaning, so a semantic read of each answer is still needed.
+assess meaning, so a semantic read of each answer is still needed.
 """
 
 from __future__ import annotations

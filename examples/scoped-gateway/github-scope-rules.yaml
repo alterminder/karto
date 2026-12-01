@@ -1,5 +1,5 @@
-# Tool rules for the credential-brokering GitHub route (`/scoped/github`,
-# CB-7), paired with `karto scope-check --rules .../github-scope-rules.yaml
+# Tool rules for the credential-brokering GitHub route (`/scoped/github`),
+# paired with `karto scope-check --rules .../github-scope-rules.yaml
 # --github-state-file ...`. Argument names match the pinned
 # github-mcp-server v2.2.0 schemas (docs/design/credential-brokering.md table).
 #

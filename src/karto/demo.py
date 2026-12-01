@@ -371,7 +371,7 @@ class Demo:
         if snapshot is not None:
             last = snapshot["last_answer"]
             print(
-                f"\nSession snapshot (Phase 3 hook): "
+                f"\nSession snapshot: "
                 f"{snapshot['node_count']} nodes, {snapshot['edge_count']} edges, "
                 f"last answer found={bool(last and last['found'])}"
             )
@@ -400,9 +400,8 @@ def run_demo(
     exit_after: bool = True,
     fixer: bool = False,
 ) -> int:
-    """Run the replay. Programmatic defaults keep the pre-viewer behavior
-    (no viewer, no pacing, exit at the end); the CLI passes the judge-facing
-    defaults: viewer on, 1.5 s between steps, serve until Ctrl+C."""
+    """Run the replay. Programmatic defaults run headless (no viewer, no
+    pacing, exit at the end); the CLI passes the interactive defaults: viewer on, 1.5 s between steps, serve until Ctrl+C."""
     from .redact import install_log_scrubber
 
     install_log_scrubber()

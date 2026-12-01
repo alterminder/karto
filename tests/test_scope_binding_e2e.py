@@ -1,11 +1,11 @@
-"""CB-11 end-to-end against the pinned agentgateway v1.7.0: downstream mTLS
+"""Certificate-bound scope tokens end-to-end against the pinned agentgateway v1.7.0: downstream mTLS
 on the scoped route, the gateway forwards the VERIFIED client identity from
 source.tls (x-agent-spiffe-id + x-agent-client-cert), and scope-check
-enforces the RFC 8705 cnf binding. Throwaway test PKI (tests/cb11_pki.py);
+enforces the RFC 8705 cnf binding. Throwaway test PKI (tests/pki_helpers.py);
 no SPIRE, no homelab. Skipped unless AGENTGATEWAY_BINARY points at the
 pinned v1.7.0 binary, like the other runtime tests.
 
-Proves at runtime what the CB-14 recheck found by source inspection:
+Proves at runtime what an earlier source inspection found:
 source.tls (flattened into the CEL root as source.spiffeId /
 source.certificate) carries the downstream caller's identity, and
 extAuthz's addRequestHeaders OVERWRITES any client-spoofed identity header
@@ -37,7 +37,7 @@ import pytest
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
-import cb11_pki
+import pki_helpers
 from karto import scope_issuer
 from karto.scope_check import ScopeChecker, load_rules, make_server
 
@@ -123,7 +123,7 @@ def _mtls_stack(binary, work, jwks_path, checker, pki):
                      "includeRequestBody": {"maxRequestBytes": 65536},
                      "failureMode": "deny"},
     }
-    # CB-11 option 1: a second pair of routes on /bound/mcp whose extAuthz
+    # A second pair of routes on /bound/mcp whose extAuthz
     # also sets x-scope-check-require-binding — the same sidecar serves the
     # bearer routes (/mcp) and the bound-only routes (/bound/mcp).
     def _require(policy):
@@ -263,7 +263,7 @@ def _initialize_raw(url, token, pki, client="agent"):
     try:
         init = {"jsonrpc": "2.0", "id": 0, "method": "initialize",
                 "params": {"protocolVersion": "2025-03-26", "capabilities": {},
-                           "clientInfo": {"name": "cb11-probe", "version": "0"}}}
+                           "clientInfo": {"name": "binding-probe", "version": "0"}}}
         conn.request("POST", "/" + path, body=json.dumps(init).encode(), headers=headers)
         resp = conn.getresponse()
         resp.read()
@@ -304,11 +304,11 @@ def test_mtls_scope_binding_end_to_end(tmp_path):
     version = json.loads(subprocess.check_output([binary, "--version"], text=True))
     assert version["version"] == "1.7.0", version
 
-    work = Path(tempfile.mkdtemp(prefix="karto-cb11-e2e-"))
-    ca_key, ca_cert = cb11_pki.make_ca(work)
-    server_cert, server_key = cb11_pki.make_server_cert(work, ca_key, ca_cert)
-    agent_cert, agent_key = cb11_pki.make_client_cert(work, ca_key, ca_cert, AGENT_ID)
-    other_cert, other_key = cb11_pki.make_client_cert(work, ca_key, ca_cert, OTHER_ID, stem="other")
+    work = Path(tempfile.mkdtemp(prefix="karto-binding-e2e-"))
+    ca_key, ca_cert = pki_helpers.make_ca(work)
+    server_cert, server_key = pki_helpers.make_server_cert(work, ca_key, ca_cert)
+    agent_cert, agent_key = pki_helpers.make_client_cert(work, ca_key, ca_cert, AGENT_ID)
+    other_cert, other_key = pki_helpers.make_client_cert(work, ca_key, ca_cert, OTHER_ID, stem="other")
     pki = {"ca": work / "ca.pem", "server_cert": server_cert, "server_key": server_key,
            "agent_cert": agent_cert, "agent_key": agent_key,
            "other_cert": other_cert, "other_key": other_key}
@@ -438,7 +438,7 @@ def _run_mtls_cases(binary, work, jwks_path, checker, pki, tmp_path, bound, unbo
         assert got == "REFUSED", (detail, agw_tail())
         assert any("deny" in line and "not in scope" in line
                    for line in capture.since(mark)), capture.since(mark)
-        # 9. CB-11 option 1 — the bound-only routes (/bound/mcp) send
+        # 9. The bound-only routes (/bound/mcp) send
         #    x-scope-check-require-binding: an unbound token with a VALID
         #    client cert is refused there (the checker's own deny reason),
         #    while the same token on /mcp still works (step 4 above).

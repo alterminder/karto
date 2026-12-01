@@ -1,4 +1,4 @@
-"""CB-7: the scope-check GitHub rules for the credential-brokering route
+"""The scope-check GitHub rules for the credential-brokering route
 (docs/design/credential-brokering.md, "Checker rules for GitHub tools"). One refusal
 test per refused case plus the allowed create_branch -> push_files ->
 create_pull_request sequence. Deterministic and with real validation logic:
@@ -638,7 +638,7 @@ def test_empty_files_list_refused(keys, tmp_path):
     assert not allow and "non-empty" in reason
 
 
-# -- refused: push_files would reset a file mode (CB-9 follow-up) -------------------------
+# -- refused: push_files would reset a file mode -----------------------------------------
 #
 # github-mcp-server v2.2.0 builds its Git tree with a hard-coded 100644 mode on
 # every entry (pkg/github/repositories.go:1729), so a push onto an existing

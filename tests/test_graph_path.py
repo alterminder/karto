@@ -775,7 +775,7 @@ def _seed_drill_tie(graph, *, config_first: bool = True):
 
 @pytest.mark.parametrize("config_first", [True, False])
 def test_equal_hop_tie_prefers_running_image_over_config_lineage(config_first):
-    """Drill bug #3: with equal 3-hop paths to alterminder/homelab#311 (config)
+    """Regression: with equal 3-hop paths to alterminder/homelab#311 (config)
     and alterminder/mcgp-demo#5 (running image), prefer the running image path
     and expose the tied config end key in alternatives."""
     with SessionGraph() as graph:

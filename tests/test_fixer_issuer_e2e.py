@@ -1,9 +1,9 @@
-"""CB-6 end-to-end: the pinned agentgateway v1.7.0 exchanges a scope JWT at
+"""Fixer issuer token exchange end-to-end: the pinned agentgateway v1.7.0 exchanges a scope JWT at
 the real fixer issuer (contrib/fixer-issuer/server.py, RFC 8693 +
 privateKeyJwt) and the stub GitHub upstream sees ONLY the minted installation
 token — never the scope JWT. The GitHub boundary is a stub, so no real GitHub
 calls are made. Skipped unless AGENTGATEWAY_BINARY points at the pinned v1.7.0
-binary, like the other runtime tests. Reuses the CB-5 spike's recording proxy
+binary, like the other runtime tests. Reuses the token-exchange spike's recording proxy
 and process stack so containment is measured at the HTTP boundary."""
 
 from __future__ import annotations

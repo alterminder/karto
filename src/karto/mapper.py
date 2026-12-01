@@ -525,7 +525,7 @@ def _certificate_condition(record: Any, field: str) -> str | None:
             return out if isinstance(out, str) else None
     return None
 
-# Repository-qualified identities (docs/config-lineage-design.md): the
+# Repository-qualified identities: the
 # GitHub node types are keyed "owner/repo@sha" (Commit) and "owner/repo#number"
 # (PullRequest); the owner/repo comes from the tool call arguments, never from
 # the record. A record whose call names no safe owner/repo gets no qualified
@@ -1738,7 +1738,7 @@ class Mapper:
     def _join_repo_gate(
         self, rule: JoinRule, label: str, props: Mapping[str, Any]
     ) -> bool:
-        """Repository-role gates (docs/config-lineage-design.md). SYNCED_FROM
+        """Repository-role gates. SYNCED_FROM
         (Application.sync_revision -> Commit) matches only repositories with
         the configured "config" role and only an exact full SHA (40 hex,
         case-normalised) on both sides; the ImageTag -> Commit SHA join matches

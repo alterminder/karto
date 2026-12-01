@@ -1,4 +1,4 @@
-"""Phase 2b review regressions.
+"""Review regressions.
 
 One test per review blocker, each reproducing the failing case the reviewer
 demonstrated and asserting the fixed behaviour over the real runtime path.
@@ -197,7 +197,7 @@ def test_edge_whitespace_header_never_reaches_the_http_transport(tmp_path, plant
                             "prefix": "github",
                             "url": f"http://127.0.0.1:{port}/mcp",
                             # From the environment: a literal credential in
-                            # proxy.yaml is refused even earlier (Phase 3b).
+                            # proxy.yaml is refused even earlier.
                             "headers": {"Authorization": "${KARTO_HEADER_PROBE}"},
                         }
                     },

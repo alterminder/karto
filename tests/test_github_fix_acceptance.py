@@ -1,4 +1,4 @@
-"""Offline unit tests for scripts/cb9-acceptance.py (Codex PR #89 P2 regressions)."""
+"""Offline unit tests for scripts/github-fix-acceptance.py."""
 
 from __future__ import annotations
 
@@ -13,9 +13,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location("cb9_acceptance", ROOT / "scripts" / "cb9-acceptance.py")
-cb9 = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(cb9)
+URL = "https://scoped.example.com:8443/scoped/github"
+_spec = importlib.util.spec_from_file_location("github_fix_acceptance", ROOT / "scripts" / "github-fix-acceptance.py")
+acceptance = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(acceptance)
 
 
 def _fake_jwt(claims: dict, sig: str = "sig_placeholder_1234567890") -> str:
@@ -69,7 +70,7 @@ def test_missing_cap_jwt_marks_skipped_and_fails(tmp_path, monkeypatch):
             return {
                 "http_status": 200,
                 "content_type": "application/json",
-                "body": {"result": {"tools": [{"name": n} for n in cb9.EXPECTED_TOOLS]}},
+                "body": {"result": {"tools": [{"name": n} for n in acceptance.EXPECTED_TOOLS]}},
             }
 
         def call_tool(self, name, arguments):
@@ -95,8 +96,8 @@ def test_missing_cap_jwt_marks_skipped_and_fails(tmp_path, monkeypatch):
         def close(self):
             return 202
 
-    monkeypatch.setattr(cb9, "McpClient", FakeClient)
-    rc = cb9.main([str(jwt_path), "--out", str(out_path)])
+    monkeypatch.setattr(acceptance, "McpClient", FakeClient)
+    rc = acceptance.main(["--url", URL, str(jwt_path), "--out", str(out_path)])
     assert rc == 1
     data = json.loads(out_path.read_text())
     cap = next(r for r in data if r["case"] == "cumulative_over_20_files")
@@ -105,7 +106,7 @@ def test_missing_cap_jwt_marks_skipped_and_fails(tmp_path, monkeypatch):
 
 # P2 #2: merge_pull_request rejects HTTP 500 and upstream isError; accepts -32001 or 400 unknown resource
 def test_merge_pull_request_rejects_generic_errors():
-    redactor = cb9.Redactor()
+    redactor = acceptance.Redactor()
     for bad in (
         {"http_status": 500, "body": "internal server error"},
         {"http_status": 503, "body": "no healthy upstream"},
@@ -113,7 +114,7 @@ def test_merge_pull_request_rejects_generic_errors():
         {"http_status": 200, "body": {"error": {"code": -32601, "message": "some other error"}}},
     ):
         res = []
-        cb9._check_merge_refusal(res, bad, redactor=redactor)
+        acceptance._check_merge_refusal(res, bad, redactor=redactor)
         assert res[0]["pass"] is False, bad
 
     for good in (
@@ -124,13 +125,13 @@ def test_merge_pull_request_rejects_generic_errors():
         {"http_status": 400, "body": "unknown resource"},
     ):
         res = []
-        cb9._check_merge_refusal(res, good, redactor=redactor)
+        acceptance._check_merge_refusal(res, good, redactor=redactor)
         assert res[0]["pass"] is True, good
 
 
 # P2 #3: expiry checks require exact status/message and reject stale --expired-jwt input
 def test_expiry_checks_strict_and_reject_stale_input(tmp_path, monkeypatch):
-    redactor = cb9.Redactor()
+    redactor = acceptance.Redactor()
     # Immediate must be 403 empty/forbidden inside window (rejects 401 and 500)
     for bad in (
         {"http_status": 401, "body": "authentication failed"},
@@ -138,10 +139,10 @@ def test_expiry_checks_strict_and_reject_stale_input(tmp_path, monkeypatch):
         {"http_status": 403, "body": "unrelated upstream error"},
     ):
         res = []
-        cb9._check_expired_immediate_refusal(res, bad, elapsed_sec=2.0, redactor=redactor)
+        acceptance._check_expired_immediate_refusal(res, bad, elapsed_sec=2.0, redactor=redactor)
         assert res[0]["pass"] is False, bad
     res = []
-    cb9._check_expired_immediate_refusal(res, {"http_status": 403, "body": None}, elapsed_sec=2.0, redactor=redactor)
+    acceptance._check_expired_immediate_refusal(res, {"http_status": 403, "body": None}, elapsed_sec=2.0, redactor=redactor)
     assert res[0]["pass"] is True
 
     # Post-leeway must be 401 authentication failed (rejects 403 and 500)
@@ -151,10 +152,10 @@ def test_expiry_checks_strict_and_reject_stale_input(tmp_path, monkeypatch):
         {"http_status": 401, "body": "some other text"},
     ):
         res = []
-        cb9._check_expired_post_leeway_refusal(res, bad, redactor=redactor)
+        acceptance._check_expired_post_leeway_refusal(res, bad, redactor=redactor)
         assert res[0]["pass"] is False, bad
     res = []
-    cb9._check_expired_post_leeway_refusal(res, {"http_status": 401, "body": "authentication failed"}, redactor=redactor)
+    acceptance._check_expired_post_leeway_refusal(res, {"http_status": 401, "body": "authentication failed"}, redactor=redactor)
     assert res[0]["pass"] is True
 
     # Stale --expired-jwt (already exp+100s) is refused as input before HTTP call
@@ -175,15 +176,15 @@ def test_expiry_checks_strict_and_reject_stale_input(tmp_path, monkeypatch):
         def close(self):
             return None
 
-    monkeypatch.setattr(cb9, "McpClient", FailInitClient)
-    rc = cb9.main([str(p_jwt), "--expired-jwt", str(e_jwt), "--expired-wait-leeway", "0", "--out", str(out_path)])
+    monkeypatch.setattr(acceptance, "McpClient", FailInitClient)
+    rc = acceptance.main(["--url", URL, str(p_jwt), "--expired-jwt", str(e_jwt), "--expired-wait-leeway", "0", "--out", str(out_path)])
     assert rc == 1
     data = json.loads(out_path.read_text())
     imm = next(r for r in data if r["case"] == "expired_token_immediate")
     assert imm["pass"] is False and "stale --expired-jwt" in imm["note"]
 
 
-# P2 #3b (Codex re-review): negative control — a live token denied for a
+# Negative control — a live token denied for a
 # non-expiry reason (e.g. missing bundle_digest -> 403 before exp) MUST NOT
 # pass expired_token_immediate, whereas a token that passes pre-exp positive
 # control (initialize + allowed read) and then gets 403 after exp DOES pass.
@@ -207,8 +208,8 @@ def test_expiry_positive_and_negative_control(tmp_path, monkeypatch):
         def close(self):
             return None
 
-    monkeypatch.setattr(cb9, "McpClient", Always403Client)
-    rc = cb9.main([str(live_jwt), "--expiry-only", "--expired-wait-leeway", "65", "--out", str(out_bad)])
+    monkeypatch.setattr(acceptance, "McpClient", Always403Client)
+    rc = acceptance.main(["--url", URL, str(live_jwt), "--expiry-only", "--expired-wait-leeway", "65", "--out", str(out_bad)])
     assert rc == 1
     neg_data = json.loads(out_bad.read_text())
     imm = next(r for r in neg_data if r["case"] == "expired_token_immediate")
@@ -235,8 +236,8 @@ def test_expiry_positive_and_negative_control(tmp_path, monkeypatch):
             return 202
 
     out_bad_read = tmp_path / "neg-read-out.json"
-    monkeypatch.setattr(cb9, "McpClient", InitOkReadDeniedClient)
-    rc2 = cb9.main([str(live_jwt), "--expiry-only", "--expired-wait-leeway", "0", "--out", str(out_bad_read)])
+    monkeypatch.setattr(acceptance, "McpClient", InitOkReadDeniedClient)
+    rc2 = acceptance.main(["--url", URL, str(live_jwt), "--expiry-only", "--expired-wait-leeway", "0", "--out", str(out_bad_read)])
     assert rc2 == 1
     imm2 = json.loads(out_bad_read.read_text())[0]
     assert imm2["pass"] is False and "non-expiry reason" in imm2["note"]
@@ -273,10 +274,10 @@ def test_expiry_positive_and_negative_control(tmp_path, monkeypatch):
     def fake_sleep(sec):
         fake_now[0] += sec
 
-    monkeypatch.setattr(cb9, "McpClient", RealisticClockClient)
-    monkeypatch.setattr(cb9.time, "time", lambda: fake_now[0])
-    monkeypatch.setattr(cb9.time, "sleep", fake_sleep)
-    rc3 = cb9.main([str(live_ok_jwt), "--expiry-only", "--expired-wait-leeway", "65", "--out", str(out_ok)])
+    monkeypatch.setattr(acceptance, "McpClient", RealisticClockClient)
+    monkeypatch.setattr(acceptance.time, "time", lambda: fake_now[0])
+    monkeypatch.setattr(acceptance.time, "sleep", fake_sleep)
+    rc3 = acceptance.main(["--url", URL, str(live_ok_jwt), "--expiry-only", "--expired-wait-leeway", "65", "--out", str(out_ok)])
     assert rc3 == 0
     ok_data = json.loads(out_ok.read_text())
     assert [r["pass"] for r in ok_data] == [True, True]
@@ -290,29 +291,29 @@ def test_reissued_jwt_validation():
     t1 = _fake_jwt(c1, sig="sig1")
     c_ok = _base_claims(jti="22222222222222222222222222222222")
     t_ok = _fake_jwt(c_ok, sig="sig2")
-    assert cb9._validate_reissued_jwt(t1, c1, t_ok, c_ok) is None
-    assert cb9._validate_reissued_jwt(t1, c1, t1, c1) is not None  # identical token
-    assert cb9._validate_reissued_jwt(t1, c1, _fake_jwt(c1, sig="sig2"), c1) is not None  # same jti
+    assert acceptance._validate_reissued_jwt(t1, c1, t_ok, c_ok) is None
+    assert acceptance._validate_reissued_jwt(t1, c1, t1, c1) is not None  # identical token
+    assert acceptance._validate_reissued_jwt(t1, c1, _fake_jwt(c1, sig="sig2"), c1) is not None  # same jti
     for field, bad_val in [("run_id", "other-run"), ("scope_id", "other-scope"), ("generation", 2)]:
         c_bad = _base_claims(jti="3333" * 8, **{field: bad_val})
-        assert cb9._validate_reissued_jwt(t1, c1, _fake_jwt(c_bad, sig="sig3"), c_bad) is not None
+        assert acceptance._validate_reissued_jwt(t1, c1, _fake_jwt(c_bad, sig="sig3"), c_bad) is not None
     c_bad_repo = _base_claims(
         jti="4444" * 8,
         actions=[{"kind": "PullRequest", "name": "5", "actions": ["revert_pr"], "repo": "other/repo"}],
     )
-    assert cb9._validate_reissued_jwt(t1, c1, _fake_jwt(c_bad_repo, sig="sig4"), c_bad_repo) is not None
+    assert acceptance._validate_reissued_jwt(t1, c1, _fake_jwt(c_bad_repo, sig="sig4"), c_bad_repo) is not None
 
 
 # P2 #5: redaction scrubs loaded bearer values and token-shaped strings everywhere (incl. unexpected allow)
 def test_redactor_scrubs_bearer_jwt_and_github_tokens(capsys):
-    redactor = cb9.Redactor()
+    redactor = acceptance.Redactor()
     bearer = _fake_jwt(_base_claims(), sig="secret_sig_xyz987654321")
     redactor.register(bearer)
     gh_inst = "ghs_1234567890abcdef1234567890abcdef"
     gh_pat = "github_pat_11ABCDEF0123456789_xyz987654321"
     other_jwt = _fake_jwt({"sub": "other"}, sig="other_sig_987654321")
     results = []
-    cb9._record(
+    acceptance._record(
         results,
         "leak_probe",
         False,
@@ -331,11 +332,7 @@ def test_redactor_scrubs_bearer_jwt_and_github_tokens(capsys):
     assert "<REDACTED>" in printed and "<REDACTED>" in dumped
 
 
-# --- default URL + certificate-bound tokens (homelab #332 cutover) ---
-
-
-def test_default_url_is_the_8443_mtls_listener():
-    assert cb9.DEFAULT_URL == "https://scoped.alter.lab:8443/scoped/github"
+# --- certificate-bound tokens ---
 
 
 def test_unbound_token_fails_closed_on_8443(tmp_path, monkeypatch):
@@ -355,24 +352,24 @@ def test_unbound_token_fails_closed_on_8443(tmp_path, monkeypatch):
         def close(self):
             return None
 
-    monkeypatch.setattr(cb9, "McpClient", Unbound403Client)
-    rc = cb9.main([str(jwt), "--out", str(out)])
+    monkeypatch.setattr(acceptance, "McpClient", Unbound403Client)
+    rc = acceptance.main(["--url", URL, str(jwt), "--out", str(out)])
     assert rc == 1
     data = json.loads(out.read_text())
     init = next(r for r in data if r["case"] == "initialize")
     assert init["pass"] is False and init["http_status"] == 403
 
 
-# --- --client-cert / --client-key (CB-11 cutover prerequisite) ---
+# --- --client-cert / --client-key for certificate-bound tokens ---
 
 
 def _client_pki(tmp_path):
-    """Throwaway CA + fixer-style client leaf, like tests/cb11_pki.py."""
-    import cb11_pki
+    """Throwaway CA + fixer-style client leaf, like tests/pki_helpers.py."""
+    import pki_helpers
 
-    ca_key, ca_cert = cb11_pki.make_ca(tmp_path)
-    cert, key = cb11_pki.make_client_cert(
-        tmp_path, ca_key, ca_cert, "spiffe://alter.lab/mcgp/fixer-mac"
+    ca_key, ca_cert = pki_helpers.make_ca(tmp_path)
+    cert, key = pki_helpers.make_client_cert(
+        tmp_path, ca_key, ca_cert, "spiffe://example.org/fixer"
     )
     key.chmod(0o600)
     return ca_key, ca_cert, cert, key
@@ -382,18 +379,18 @@ def test_client_cert_pair_required(tmp_path):
     _, _, cert, key = _client_pki(tmp_path)
     for kwargs in ({"client_cert": str(cert)}, {"client_key": str(key)}):
         with pytest.raises(ValueError, match="must be given together"):
-            cb9._build_ssl_context(**kwargs)
+            acceptance._build_ssl_context(**kwargs)
 
 
 def test_client_key_refuses_permissive_or_missing(tmp_path):
     _, _, cert, key = _client_pki(tmp_path)
     key.chmod(0o644)
     with pytest.raises(ValueError, match="0600"):
-        cb9._build_ssl_context(client_cert=str(cert), client_key=str(key))
+        acceptance._build_ssl_context(client_cert=str(cert), client_key=str(key))
     key.chmod(0o600)
     key.unlink()
     with pytest.raises(ValueError, match="not found"):
-        cb9._build_ssl_context(client_cert=str(cert), client_key=str(key))
+        acceptance._build_ssl_context(client_cert=str(cert), client_key=str(key))
 
 
 def test_client_cert_loads_into_context(tmp_path, monkeypatch):
@@ -406,7 +403,7 @@ def test_client_cert_loads_into_context(tmp_path, monkeypatch):
         return original(self, certfile, keyfile, password)
 
     monkeypatch.setattr(ssl.SSLContext, "load_cert_chain", spy)
-    ctx = cb9._build_ssl_context(client_cert=str(cert), client_key=str(key))
+    ctx = acceptance._build_ssl_context(client_cert=str(cert), client_key=str(key))
     assert isinstance(ctx, ssl.SSLContext)
     assert calls == [(str(cert), str(key))]
 
@@ -416,14 +413,14 @@ def test_main_client_cert_errors_exit_cleanly(tmp_path, capsys):
     jwt = tmp_path / "primary.jwt"
     jwt.write_text(_fake_jwt(_base_claims()))
     with pytest.raises(SystemExit) as exc:
-        cb9.main([str(jwt), "--client-cert", str(cert)])
+        acceptance.main(["--url", URL, str(jwt), "--client-cert", str(cert)])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "must be given together" in err
     assert key.read_text() not in err
     key.chmod(0o644)
     with pytest.raises(SystemExit) as exc:
-        cb9.main([str(jwt), "--client-cert", str(cert), "--client-key", str(key)])
+        acceptance.main(["--url", URL, str(jwt), "--client-cert", str(cert), "--client-key", str(key)])
     assert exc.value.code == 2
     assert "0600" in capsys.readouterr().err
 
@@ -436,13 +433,13 @@ def test_mtls_server_accepts_client_with_flag_and_refuses_without(tmp_path):
     import socket
     import threading
 
-    import cb11_pki
+    import pki_helpers
 
-    ca_key, ca_cert = cb11_pki.make_ca(tmp_path)
-    server_cert, server_key = cb11_pki.make_server_cert(tmp_path, ca_key, ca_cert)
+    ca_key, ca_cert = pki_helpers.make_ca(tmp_path)
+    server_cert, server_key = pki_helpers.make_server_cert(tmp_path, ca_key, ca_cert)
     server_key.chmod(0o600)
-    cert, key = cb11_pki.make_client_cert(
-        tmp_path, ca_key, ca_cert, "spiffe://alter.lab/mcgp/fixer-mac"
+    cert, key = pki_helpers.make_client_cert(
+        tmp_path, ca_key, ca_cert, "spiffe://example.org/fixer"
     )
     key.chmod(0o600)
     ca_path = tmp_path / "ca.pem"
@@ -476,17 +473,17 @@ def test_mtls_server_accepts_client_with_flag_and_refuses_without(tmp_path):
     url = f"https://localhost:{httpd.server_port}/scoped/github"
     token = _fake_jwt(_base_claims())
     try:
-        ctx = cb9._build_ssl_context(str(ca_path), str(cert), str(key))
+        ctx = acceptance._build_ssl_context(str(ca_path), str(cert), str(key))
         # Enforce the strict X.509 checks Python 3.13+ enables by default, so
         # the test PKI's SKI/AKI are exercised on 3.12 too.
         ctx.verify_flags |= ssl.VERIFY_X509_STRICT
-        client = cb9.McpClient(url, token, timeout=10, ssl_context=ctx)
+        client = acceptance.McpClient(url, token, timeout=10, ssl_context=ctx)
         resp = client.initialize()
         assert resp["http_status"] == 200
         assert resp["body"]["result"] == {"ok": True}
         # Without the flags the same server refuses the handshake.
-        plain_ctx = cb9._build_ssl_context(str(ca_path))
-        plain_client = cb9.McpClient(url, token, timeout=10, ssl_context=plain_ctx)
+        plain_ctx = acceptance._build_ssl_context(str(ca_path))
+        plain_client = acceptance.McpClient(url, token, timeout=10, ssl_context=plain_ctx)
         with pytest.raises((ssl.SSLError, urllib.error.URLError, ConnectionError, OSError)):
             plain_client.initialize()
     finally:

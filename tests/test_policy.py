@@ -567,7 +567,7 @@ def test_a_request_type_the_proxy_does_not_forward_is_refused():
     assert [(r.kind, r.reason) for r in refused] == [("request", METHOD_DENIED)]
 
 
-# -- CB-10: opt-in writes: hide ---------------------------------------------
+# -- opt-in writes: hide ---------------------------------------------------
 
 
 def test_writes_hide_removes_writes_from_tool_list_and_still_refuses_calls(

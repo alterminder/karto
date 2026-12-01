@@ -189,7 +189,7 @@ def test_homelab_example_loads_with_url_upstreams():
     assert all(upstream.url for upstream in settings.upstreams)
     assert all(upstream.command is None for upstream in settings.upstreams)
     by_name = {upstream.name: upstream for upstream in settings.upstreams}
-    # CB-13: the GitHub tile is credential-free of GitHub — it carries only
+    # The GitHub tile is credential-free of GitHub — it carries only
     # the gateway route's caller token; the gateway injects the read token.
     assert by_name["github"].url == "https://gateway.example.com/github-read/mcp"
     assert by_name["github"].headers == (

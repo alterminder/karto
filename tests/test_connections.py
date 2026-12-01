@@ -1,4 +1,4 @@
-"""Phase 3b: the Connections page backend, store, Test, Apply and write routes.
+"""The Connections page backend, store, Test, Apply and write routes.
 
 The owner event loop runs on the test's main thread (as in serve); HTTP
 requests go out from worker threads with ``asyncio.to_thread`` so the viewer
@@ -882,7 +882,7 @@ def test_serve_http_page_add_test_apply_then_agent_sees_tools(tmp_path):
     assert (tmp_path / "evidence" / new / "join_stats.jsonl").is_file()
 
 
-# -- Phase 3b review regressions -------------------------------------------------
+# -- Connections review regressions ---------------------------------------------
 
 REVIEW_KEY = "R3viewKey!"
 
@@ -1188,7 +1188,7 @@ def test_review5_missing_header_variable_tests_as_unauthorized(tmp_path, monkeyp
     assert json.loads(body)["test"] == {"ok": False, "error": "unauthorized"}
 
 
-# -- Phase 3b check 2 regressions ------------------------------------------------
+# -- Connections regressions: upstream request counting -------------------------
 
 
 @contextlib.contextmanager
@@ -1360,7 +1360,7 @@ def test_check2_apply_keeps_the_session_when_the_old_ledger_is_unwritable(tmp_pa
         assert server.reader.runtime is live.runtime
 
 
-# -- Phase 3b check 3 regressions ------------------------------------------------
+# -- Connections regressions: header validation ---------------------------------
 
 
 @pytest.mark.parametrize("header,value", [
@@ -1414,7 +1414,7 @@ def test_check3_non_credential_headers_have_no_minimum(tmp_path, monkeypatch):
     assert scrub_known("Accept */* from karto lab") == "Accept */* from karto lab"
 
 
-# -- Phase 3b check 4 regression -------------------------------------------------
+# -- Connections regression: basic auth -----------------------------------------
 
 
 def _basic(user_password: str) -> str:

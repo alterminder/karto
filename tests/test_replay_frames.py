@@ -544,7 +544,7 @@ RECORDED_SCENARIOS = ROOT / "replay" / "scenarios"
 @pytest.mark.skipif(not RECORDED_SCENARIOS.is_dir(), reason="replay/scenarios not present")
 def test_export_static_with_recorded_scenarios_keeps_outcomes_and_refused_secret_request(tmp_path):
     """R2 findings 1 and 2 against the real recordings: export-static exits 0 with
-    scenario 08's refused Secret get (request kind preserved for judges), and every
+    scenario 08's refused Secret get (request kind preserved for reviewers), and every
     structured recorded_outcome (including the Alert endpoints of 01 and 04) is
     exported verbatim."""
     scen_root = tmp_path / "scenarios"

@@ -358,7 +358,7 @@ def test_reviewed_metric_names_are_the_mapped_series():
     assert REVIEWED_METRIC_NAMES == set(_CONTAINER_METRIC_UNITS)
 
 
-# Drill bug #2 (19 Nov 2026 live OOMKill drill, brief.md lines 34, 37, 42, 54-57):
+# Regression found in a live OOMKill drill:
 # Before this fix, redact_text() replaced the proxy's own 32-hex scope_id/run_id,
 # Prometheus metric names in free text, and multi-segment repo file paths with
 # [REDACTED].

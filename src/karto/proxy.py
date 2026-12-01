@@ -1,4 +1,4 @@
-"""FastMCP proxy wiring and the call-capture middleware for the spike.
+"""FastMCP proxy wiring and the call-capture middleware.
 
 FastMCP exposes proxied tools as ``{server}_{tool}``. The middleware runs on
 the proxy's server side, so it sees the exposed name, the arguments and the

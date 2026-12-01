@@ -496,7 +496,7 @@ def _sanitize_call_arguments(
 
     Resource-kind metadata such as ``kind="Secret"`` on a refused
     ``kubernetes_resources_get`` is request context, not Secret contents, and
-    is kept so judges can see that a Secret read was refused;
+    is kept so the replay shows that a Secret read was refused;
     ``assert_export_safe`` allows only scalar reference dicts and still
     rejects actual Secret payloads. Workload-identity keys and non-controller
     usernames are redacted in place, and excerpts matching returned pod/Loki

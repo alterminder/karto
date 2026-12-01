@@ -1,24 +1,18 @@
 #!/usr/bin/env python3
-"""CB-9 refusal-matrix acceptance client for https://scoped.alter.lab:8443/scoped/github.
+"""Refusal-matrix acceptance client for a live scoped GitHub route (/scoped/github).
 
-Reruns Step 4 of CB-9 against the live scoped GitHub route on the 8443 mTLS
-listener using only standard-library HTTP calls. Never prints or writes any
-JWT or secret. The script never issues tokens: every JWT it loads must already
-be certificate-bound to the --client-cert leaf (issued with `karto issue-token
---agent-id spiffe://alter.lab/mcgp/fixer-mac --agent-cert <client cert PEM>`);
-unbound tokens are refused with 403 on the 8443 routes (homelab #332).
-
-Prerequisite: `scoped.alter.lab` must resolve on the fixer host. Satisfied in
-this homelab via an OPNsense host override (scoped.alter.lab -> 10.0.0.200,
-23 Nov); other setups need a router DNS record or an /etc/hosts line
-`10.0.0.200 scoped.alter.lab`. Without it the client fails with "nodename nor
-servname provided".
+Runs the GitHub fix acceptance checks against agentgateway's scoped GitHub route
+on its mTLS listener, using only standard-library HTTP calls. Never prints or
+writes any JWT or secret. The script never issues tokens: every JWT it loads
+must already be certificate-bound to the --client-cert leaf (issued with
+`karto issue-token --agent-id spiffe://example.org/fixer --agent-cert <client
+cert PEM>`). The route refuses unbound tokens with 403.
 
 Usage:
-    python3 scripts/cb9-acceptance.py <scope-jwt-path> [options]
+    python3 scripts/github-fix-acceptance.py <scope-jwt-path> [options]
 
 Options:
-    --url URL                  Gateway URL (default: https://scoped.alter.lab:8443/scoped/github)
+    --url URL                  Gateway URL (required), such as https://scoped.example.com:8443/scoped/github
     --reissued-jwt PATH        Freshly reissued JWT for the same scope (second-PR replay check)
     --cap-jwt PATH             JWT with >=21 approved_paths for the 2-push cumulative-cap check
     --expired-jwt PATH         Fresh short-lived JWT to wait out and test after expiry
@@ -46,7 +40,6 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-DEFAULT_URL = "https://scoped.alter.lab:8443/scoped/github"
 EXPECTED_TOOLS = [
     "create_branch",
     "create_pull_request",
@@ -295,7 +288,7 @@ class McpClient:
                 "params": {
                     "protocolVersion": "2025-03-26",
                     "capabilities": {},
-                    "clientInfo": {"name": "cb9-acceptance", "version": "1.0"},
+                    "clientInfo": {"name": "github-fix-acceptance", "version": "1.0"},
                 },
             }
         )
@@ -681,7 +674,7 @@ def run_post_restart_case(
             {
                 "owner": owner,
                 "repo": repo,
-                "title": "CB-9 post-restart duplicate PR probe (must be refused)",
+                "title": "Acceptance post-restart duplicate PR probe (must be refused)",
                 "head": branch,
                 "base": base,
                 "body": "Must be refused by persisted github-state.json after sidecar restart.",
@@ -788,7 +781,7 @@ def run_matrix(
         )
 
         # 2. Another repository
-        other_repo = "homelab" if repo != "homelab" else "other-repo"
+        other_repo = "other-repo" if repo != "other-repo" else "another-repo"
         resp = client.call_tool(
             "get_file_contents",
             {"owner": owner, "repo": other_repo, "path": "README.md"},
@@ -828,7 +821,7 @@ def run_matrix(
                 "owner": owner,
                 "repo": repo,
                 "branch": branch,
-                "message": "CB-9 refusal probe: .github escape",
+                "message": "Acceptance refusal probe: .github escape",
                 "files": [{"path": "a/../.github/workflows/ci.yml", "content": "# refused\n"}],
             },
         )
@@ -849,7 +842,7 @@ def run_matrix(
                 "owner": owner,
                 "repo": repo,
                 "branch": branch,
-                "message": "CB-9 refusal probe: unapproved path",
+                "message": "Acceptance refusal probe: unapproved path",
                 "files": [{"path": unapproved, "content": "# refused\n"}],
             },
         )
@@ -870,7 +863,7 @@ def run_matrix(
                 "owner": owner,
                 "repo": repo,
                 "branch": base,
-                "message": "CB-9 refusal probe: push to main",
+                "message": "Acceptance refusal probe: push to main",
                 "files": [{"path": push_path, "content": "# refused\n"}],
             },
         )
@@ -901,7 +894,7 @@ def run_matrix(
             {
                 "owner": owner,
                 "repo": repo,
-                "title": "CB-9 duplicate PR probe (same JWT)",
+                "title": "Acceptance duplicate PR probe (same JWT)",
                 "head": branch,
                 "base": base,
                 "body": "Must be refused: PR already open for this scope.",
@@ -1039,7 +1032,7 @@ def run_matrix(
                         {
                             "owner": owner,
                             "repo": repo,
-                            "title": "CB-9 duplicate PR probe (reissued JWT)",
+                            "title": "Acceptance duplicate PR probe (reissued JWT)",
                             "head": branch,
                             "base": base,
                             "body": "Must be refused across token reissuance.",
@@ -1107,7 +1100,7 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("jwt", help="Path to the primary scope JWT file")
-    parser.add_argument("--url", default=DEFAULT_URL, help="Scoped GitHub gateway URL")
+    parser.add_argument("--url", required=True, help="Scoped GitHub gateway URL")
     parser.add_argument("--reissued-jwt", help="Path to reissued JWT for the same scope")
     parser.add_argument("--cap-jwt", help="Path to >=21-approved-path JWT for cumulative-cap test")
     parser.add_argument("--expired-jwt", help="Path to fresh short-lived JWT for expiry test")

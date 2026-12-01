@@ -1,4 +1,4 @@
-# CB-13: the proxy's own GitHub reads behind agentgateway (Model A).
+# The proxy's own GitHub reads behind agentgateway (Model A).
 # Field names follow the pinned agentgateway v1.7.0 schema
 # (https://github.com/agentgateway/agentgateway/blob/v1.7.0/schema/config.json).
 #
@@ -9,12 +9,11 @@
 #       3. backendAuth       injects the read-only GitHub credential
 #     --Bearer read-only GitHub token--> github-mcp-server (http mode, no PAT)
 #
-# The credential lives ONLY in the file backendAuth reads (Infisical-synced
-# Secret in the homelab; a 0600 file here). karto holds no GitHub credential:
+# The credential lives ONLY in the file backendAuth reads (a synced
+# Secret in a cluster deployment; a 0600 file here). karto holds no GitHub credential:
 # its GitHub tile is a plain URL upstream pointed at this route, carrying only
-# the caller token above. The homelab deployment version of this route (with
-# the read tool list matching the live github-mcp-server --tools flag and the
-# projected Secret volume) is examples/homelab/cb13-github-read-route.patch.
+# the caller token above. In a cluster, start github-mcp-server with --tools
+# set to the same five read tools that mcpAuthorization allows below.
 #
 # The repository allowlist is two layers:
 #   - the credential itself is repository-scoped (a fine-grained read-only
@@ -26,7 +25,7 @@
 # mcpAuthorization cannot check arguments in v1.7.0 (identity-only CEL
 # context), so the allowlist is never a tool-name rule.
 #
-# A fixed session key (CB-5): without one, v1.7.0 generates a key and rewrites
+# A fixed session key: without one, v1.7.0 generates a key and rewrites
 # this file, and the delayed reload disturbs live sessions.
 config:
   adminAddr: "off"

@@ -1,4 +1,4 @@
-"""CB-6: the fixer issuer RFC 8693 /token exchange, driven directly with a
+"""The fixer issuer RFC 8693 /token exchange, driven directly with a
 stub GitHub client (no real GitHub calls). Covers the scoped mint and its
 fingerprint-only issuance ledger, revocation at expiry, and refusal on bad
 audience, expired token, wrong client assertion and a repository outside the

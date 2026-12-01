@@ -1,5 +1,5 @@
-"""The agentgateway ``extAuthz`` scope checker (graph-scoped gateway access,
-steps 2-3), run as a sidecar on localhost: ``karto scope-check``.
+"""The agentgateway ``extAuthz`` scope checker (docs/design/graph-scoped-gateway-access.md),
+run as a sidecar on localhost: ``karto scope-check``.
 
 agentgateway's ``jwtAuth`` verifies the token and strips ``Authorization``;
 the gateway forwards the raw token in ``x-scope-token`` and the JSON-RPC body
@@ -7,7 +7,7 @@ the gateway forwards the raw token in ``x-scope-token`` and the JSON-RPC body
 scope claims required) and allows a ``tools/call`` only when its arguments
 name a resource in the token's ``resources`` claim, per the rules file.
 
-CB-11 sender binding: a token issued with ``--agent-id``/``--agent-cert``
+Sender binding: a token issued with ``--agent-id``/``--agent-cert``
 carries ``cnf: {"x5t#S256": …}`` (RFC 8705 §3.1). For such a token the
 gateway must forward the VERIFIED downstream identity in two headers it
 sets itself from ``source.tls`` (overwriting any client-supplied copy):
@@ -18,7 +18,7 @@ the forwarded certificate's first SPIFFE URI SAN must equal it, and the
 certificate's SHA-256 thumbprint must equal the signed ``cnf`` claim.
 A missing header, no client certificate, a mismatch, or a malformed ``cnf``
 claim denies every request, protocol verbs included (fail closed). Tokens
-without ``cnf`` behave exactly as before — unless the route requires
+without ``cnf`` skip this check — unless the route requires
 binding: the gateway-set header ``x-scope-check-require-binding: true``
 (set via extAuthz addRequestHeaders on the mTLS routes only) denies any
 token without a valid ``cnf`` claim, the same deny path and logging as
@@ -30,7 +30,7 @@ only Authorization plus the configured addRequestHeaders, so a client
 copy never even reaches the checker there.
 ``scope-check --require-binding`` makes the sidecar always require it.
 
-Fail closed, exactly as the spike established: one JSON-RPC object per
+Fail closed: one JSON-RPC object per
 request (no batches), a missing, truncated or oversized body is a refusal,
 only ``initialize``, ``ping``, ``tools/list``, ``server/discover`` and
 ``notifications/*`` pass without a resource check, any other method is
@@ -43,7 +43,7 @@ server-to-client SSE stream) and a DELETE (session end) with a valid token
 and no body are allowed; any body on them, and every other HTTP method, is
 refused. A POST without a body stays refused.
 
-A write rule (``action`` + ``target_kind``, step 3) allows the call only when
+A write rule (``action`` + ``target_kind``) allows the call only when
 the token's ``actions`` claim has an entry of that kind in the same namespace
 with the action approved and the named pod in the entry's ``pods``. Each
 allowed write consumes the token: its ``jti`` is recorded and any further
@@ -67,7 +67,8 @@ forwarding to the upstream writer. Non-``tools/call`` refusals (missing or bad
 token, malformed body, batches, non-``tools/call`` methods, missing/invalid
 ``id``) and requests without the opt-in header stay HTTP 403.
 
-GitHub rules (credential brokering CB-7, ``github: <verb>`` in the rules file)
+GitHub rules (credential brokering for ``/scoped/github``, ``github: <verb>``
+in the rules file)
 enforce the signed scope over the four ``github-mcp-server`` tools the
 brokering route allows. Every GitHub write additionally requires a positive
 integer ``generation`` claim and a nonempty ``base_branch`` on the grant. The
@@ -142,7 +143,7 @@ from .cert_binding import cert_spiffe_id, cert_thumbprint_s256, parse_agent_cert
 MAX_BODY = 65536  # the gateway's includeRequestBody maxRequestBytes
 MODE_HEADER = "x-scope-check-mode"
 METADATA_MODE = "metadata"
-# CB-11: gateway-set headers carrying the verified downstream mTLS identity
+# Sender binding: gateway-set headers carrying the verified downstream mTLS identity
 # (from source.tls); the example gateway config overwrites client-supplied copies.
 SPIFFE_HEADER = "x-agent-spiffe-id"
 CLIENT_CERT_HEADER = "x-agent-client-cert"
@@ -235,7 +236,7 @@ def load_rules(path: str | Path) -> dict[str, dict[str, str]]:
     ``namespace_arg`` and an optional ``name_arg`` (absent = namespace-wide
     read). A write rule carries ``action`` and ``target_kind`` instead of
     kind/kind_arg, and requires ``name_arg``. ``api_version`` is documentation:
-    matching is on (kind, namespace, name). A GitHub rule (CB-7) carries only
+    matching is on (kind, namespace, name). A GitHub rule carries only
     ``github: <verb>`` with a verb in GITHUB_VERBS and must not carry any
     Kubernetes rule field."""
     data = yaml.safe_load(Path(path).read_text())
@@ -283,7 +284,7 @@ def load_rules(path: str | Path) -> dict[str, dict[str, str]]:
 
 
 class GithubState:
-    """Durable per-scope GitHub write state (CB-7): for each
+    """Durable per-scope GitHub write state: for each
     ``(run_id, scope_id)`` the bound generation, the cumulative set of unique
     pushed files, and whether the scope's single pull request was opened. The
     generation is what makes the doc's ``(run_id, scope_id, generation)``
@@ -429,7 +430,7 @@ def _validated_tree_entry(entry: Any, treeish: str) -> dict[str, Any]:
 class GithubApiReader:
     """The repository-read boundary for GitHub diff/ancestry validation:
     read-only GETs against the GitHub REST API with a deployment-supplied
-    token (credential and route delivery stay CB-8). Tests inject fixture
+    token (the deployment delivers the production credential). Tests inject fixture
     repos through the same four-method protocol (default_branch,
     branch_head, compare, path_modes); the validator never learns which
     one it got."""
@@ -542,7 +543,7 @@ class GithubApiReader:
 
 
 class GithubDiffValidator:
-    """CB-7 live diff/ancestry validation over the repository-read client
+    """Live diff/ancestry validation over the repository-read client
     (GithubApiReader in production, a fixture repo in tests). Every method
     returns None when the check passes or a refusal reason. Anything
     unproven — a missing branch, a branch not rooted at the trusted base, a
@@ -695,15 +696,15 @@ class ScopeChecker:
         self.audience = audience
         self.rules = rules
         self.require_binding = require_binding
-        # GitHub (CB-7): durable per-scope write state plus the live
+        # GitHub: durable per-scope write state plus the live
         # diff/ancestry validator (GithubDiffValidator over an injectable
         # repository-read client). create_branch with an omitted from_branch,
         # every push_files and every create_pull_request require it; without
         # one those calls are refused, fail closed. run_scope_check always
         # wires the real reader (public repos read anonymously; the CLI
         # token env --github-token-env, default KARTO_GITHUB_READ_TOKEN,
-        # covers private ones); supplying the production credential itself
-        # stays CB-8.
+        # covers private ones); the deployment supplies the production
+        # credential.
         self._github_state = GithubState(github_state_file) if github_state_file is not None else None
         self.github_validator = github_validator
         # Single-use writes: jtis already consumed by an allowed write. One
@@ -739,7 +740,7 @@ class ScopeChecker:
         self, claims: dict[str, Any], spiffe_id: str | None, client_cert_b64: str | None,
         require_binding: bool = False,
     ) -> str | None:
-        """CB-11: None when the token's sender binding holds, else a deny
+        """None when the token's sender binding holds, else a deny
         reason. An unbound token (no ``cnf``) passes unless binding is
         required for this request (the route header or --require-binding),
         in which case it is refused — fail closed. A bound token needs both gateway-set
@@ -795,7 +796,7 @@ class ScopeChecker:
     ) -> tuple[bool, str, str, str]:
         """(allow, reason, jti, tool) for one extAuthz POST. ``body`` is
         None when it was missing, truncated or oversized. ``spiffe_id`` and
-        ``client_cert_b64`` are the gateway-set CB-11 identity headers;
+        ``client_cert_b64`` are the gateway-set sender-binding identity headers;
         ``require_binding`` refuses unbound tokens on this request."""
         allow, reason, jti, tool, _ = self._decide_post(
             token, body, spiffe_id, client_cert_b64, require_binding)
@@ -870,7 +871,7 @@ class ScopeChecker:
         require_binding: bool = False,
     ) -> tuple[bool, str, str, str]:
         """(allow, reason, jti, tool) for a non-POST request. The token is
-        verified exactly as for POST, the CB-11 sender binding included.
+        verified exactly as for POST, the sender binding included.
         GET (the server-to-client SSE stream) and DELETE (session end) pass
         only without a body; every other HTTP method is refused."""
         claims, error = self._verify(token)
@@ -892,7 +893,7 @@ class ScopeChecker:
     def _decide_write(
         self, claims: dict[str, Any], rule: dict[str, str], args: dict[str, Any], jti: str, tool: str
     ) -> tuple[bool, str, str, str]:
-        """One write action (step 3): the token must carry an approved action
+        """One write action: the token must carry an approved action
         entry of the rule's target_kind in the same namespace whose ``pods``
         list the named pod, and the token's jti must not have been used for a
         write before. An allowed write consumes the jti."""
@@ -953,7 +954,7 @@ class ScopeChecker:
     def _decide_github(
         self, claims: dict[str, Any], verb: str, args: dict[str, Any]
     ) -> tuple[bool, str]:
-        """CB-7: the GitHub rules table (docs/design/credential-brokering.md). The
+        """The GitHub rules table (docs/design/credential-brokering.md). The
         approved repository comes only from an approved revert_pr action
         entry with a nonempty repo; branch and file arguments are checked
         against the signed scope, never trusted on their own. GitHub writes
@@ -1305,7 +1306,7 @@ def make_server(checker: ScopeChecker, host: str = "127.0.0.1", port: int = 8080
         def _handle(self, http_method: str) -> None:
             body, present = self._body()
             token = self.headers.get("x-scope-token")
-            # CB-11 identity headers: exactly one value each; a duplicated
+            # Sender-binding identity headers: exactly one value each; a duplicated
             # header (possible if a client copy survived a misconfigured
             # strip) is treated as missing, fail closed.
             spiffe_values = self.headers.get_all(SPIFFE_HEADER)
@@ -1352,7 +1353,7 @@ def run_scope_check(
     github_read_token: str | None = None, log_level: str = "INFO",
     require_binding: bool = False,
 ) -> int:
-    # CB-7 ships wired: every GitHub write that needs live evidence goes
+    # Every GitHub write that needs live evidence goes
     # through GithubDiffValidator over the repository-read client. The token
     # is optional (public repos read anonymously); private repos need
     # KARTO_GITHUB_READ_TOKEN. Unreachable API or malformed responses fail

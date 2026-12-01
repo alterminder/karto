@@ -1,4 +1,4 @@
-"""Spike CB-5: agentgateway v1.7.0 backendAuth.oauthTokenExchange (RFC 8693).
+"""Runtime check of agentgateway v1.7.0 backendAuth.oauthTokenExchange (RFC 8693).
 
 Runs the pinned gateway with jwtAuth -> extAuthz -> mcpAuthorization ->
 backendAuth (the observed v1.7.0 order) against a stub /token issuer and a

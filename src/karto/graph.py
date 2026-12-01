@@ -1,4 +1,4 @@
-"""Relate operations the proxy needs, verified by the phase-1 spike.
+"""Relate operations the proxy needs.
 
 Node identity is ``(label, key)`` everywhere: upserts, relationship endpoints
 and path start/end. A natural key is only unique within its node type, so a

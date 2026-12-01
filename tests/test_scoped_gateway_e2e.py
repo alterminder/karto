@@ -161,7 +161,7 @@ def _gateway_stack(binary, jwks_path, checker=None, *, metadata_mode=True, authz
         # carrying them buffers the whole upstream response before sending
         # headers (httpproxy maybe_buffer_response_body). A POST response ends
         # and flushes; the open GET SSE stream never ends, so the client hung
-        # with no status at all (homelab #312, rolled back in #313). Keep the
+        # with no status at all. Keep the
         # metadata route POST-only; GET/DELETE take a plain fail-closed
         # extAuthz route where the checker decides the protocol verbs.
         protocol_policies = {
@@ -381,12 +381,12 @@ def test_scoped_gateway_restart_end_to_end(tmp_path):
 
 @pytest.mark.parametrize("client_mode", ["legacy", "auto"])
 def test_scoped_gateway_refusal_keeps_session_alive(tmp_path, client_mode):
-    """Drill bug #1: in ONE MCP session, an allowed delete, then an
+    """Regression: in ONE MCP session, an allowed delete, then an
     out-of-scope delete refused with HTTP 200 and a readable reason, then a
     replay delete with the same token refused and logged by scope-check, then
     a read — all without killing the session, and the writer sees only the one
     allowed delete. First the GET SSE stream must answer headers within ~2 s
-    (homelab #312: the metadata-mode route hung body-less GETs)."""
+    (the metadata-mode route once hung body-less GETs)."""
     binary = os.environ.get("AGENTGATEWAY_BINARY")
     if not binary:
         pytest.skip("agentgateway v1.7.0 unavailable; set AGENTGATEWAY_BINARY to the official binary")
@@ -454,7 +454,7 @@ def test_scoped_gateway_refusal_keeps_session_alive(tmp_path, client_mode):
 
     try:
         with _gateway_stack(binary, jwks_path, checker) as (url, work):
-            # Homelab #312 regression: a Streamable-HTTP client that opens the
+            # Regression: a Streamable-HTTP client that opens the
             # GET SSE stream on connect (agy) hung at "still connecting"
             # because the metadata-mode route never answered the GET. The
             # headers must arrive within ~2 s, before the one-session flow.

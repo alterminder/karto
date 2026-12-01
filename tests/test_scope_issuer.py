@@ -476,7 +476,7 @@ def test_auto_listed_revert_pr_is_still_not_granted(tmp_path, keys):
     assert decoded["actions"][1]["actions"] == []
 
 
-# -- the GitHub action schema (CB-6) -----------------------------------------
+# -- the GitHub action schema -----------------------------------------------
 
 
 def _github_manifest(repo="demo/shop", kind="PullRequest", name="42", from_keys=None, approved_paths=None):

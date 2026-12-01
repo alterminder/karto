@@ -1,4 +1,4 @@
-"""Throwaway test PKI for the CB-11 mTLS binding tests: a CA, a gateway
+"""Throwaway test PKI for the certificate-bound scope token tests: a CA, a gateway
 server certificate (localhost SANs) and SPIFFE client certificates (URI
 SAN), all generated with cryptography — no SPIRE, no real identities.
 
@@ -29,7 +29,7 @@ def _pem_key(key) -> bytes:
     )
 
 
-def make_ca(directory: Path, name: str = "cb11-test-ca"):
+def make_ca(directory: Path, name: str = "binding-test-ca"):
     key = _key()
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
     now = datetime.datetime.now(datetime.timezone.utc)
