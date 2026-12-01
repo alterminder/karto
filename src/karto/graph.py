@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Callable, Mapping
 
 import relate
@@ -57,6 +58,9 @@ class PathEdge:
     to_label: str
     to_key: str
     call_ids: list[str] = field(default_factory=list)
+    # Epoch seconds of the newest call that saw this edge; 0.0 when unknown.
+    # Derived from call_ids, so it is not part of the edge's identity.
+    observed_at: float = field(default=0.0, compare=False)
 
 
 @dataclass(frozen=True)
@@ -75,7 +79,7 @@ class PathResult:
 
 def path_tie_rank(
     path: PathResult,
-) -> tuple[int, str, list[tuple[str, str]], list[tuple[str, ...]]]:
+) -> tuple[int, list[float], str, list[tuple[str, str]], list[tuple[str, ...]]]:
     """Tie-break key for equal-hop shortest paths (smaller wins).
 
     1. Lineage tier:
@@ -83,8 +87,10 @@ def path_tie_rank(
          not config lineage)
        - 1: other paths (neither running-image nor config lineage)
        - 2: config lineage (through ``Application`` or ``SYNCED_FROM``)
-    2. Lexicographically smallest end key.
-    3. Full node sequence and stored-edge sequence so the choice never
+    2. Newest observation: edge by edge from the start, the edge seen most
+       recently wins, so a re-read record's current link beats its old one.
+    3. Lexicographically smallest end key.
+    4. Full node sequence and stored-edge sequence so the choice never
        depends on database or fetch order.
     """
     labels = set(path.node_labels)
@@ -103,7 +109,8 @@ def path_tie_rank(
         (edge.type, edge.from_label, edge.from_key, edge.to_label, edge.to_key)
         for edge in path.edges
     ]
-    return (tier, end_key, nodes, edges)
+    recency = [-edge.observed_at for edge in path.edges]
+    return (tier, recency, end_key, nodes, edges)
 
 
 class ReadOnlyViolation(RuntimeError):
@@ -303,6 +310,7 @@ def node_neighbors(
         + (f" LIMIT {int(cap)}" if cap is not None else ""),
         {"key": key},
     )
+    times = _call_times(db, {call for row in rows for call in row["call_ids"]})
     return [
         (
             (row["label"], row["key"]),
@@ -313,10 +321,29 @@ def node_neighbors(
                 to_label=row["to_label"],
                 to_key=row["to_key"],
                 call_ids=list(row["call_ids"]),
+                observed_at=max((times.get(c, 0.0) for c in row["call_ids"]), default=0.0),
             ),
         )
         for row in rows
     ]
+
+
+def _call_times(db: relate.Connection, call_ids: set[str]) -> dict[str, float]:
+    """Epoch seconds of each ToolCall's called_at; unparseable times are left out."""
+    if not call_ids:
+        return {}
+    rows = read_only_rows(
+        db,
+        "MATCH (c:ToolCall) WHERE c.key IN $ids RETURN c.key AS id, c.called_at AS at",
+        {"ids": sorted(call_ids)},
+    )
+    times = {}
+    for row in rows:
+        try:
+            times[row["id"]] = datetime.fromisoformat(row["at"]).timestamp()
+        except (TypeError, ValueError):
+            pass
+    return times
 
 
 def _reconstruct_path(
