@@ -8,7 +8,7 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/karto-logo-dark.svg">
-    <img src="docs/assets/karto-logo-light.svg" alt="" width="40" height="40" align="center">
+    <img src="docs/assets/karto-logo-light.svg" alt="" width="23" height="23">
   </picture>
   Karto
 </h1>
