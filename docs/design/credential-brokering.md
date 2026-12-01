@@ -63,7 +63,7 @@ fixing agent --scope JWT--> agentgateway /scoped/github
 `POST /token` (reachable only from the gateway pod):
 
 1. Authenticates `private_key_jwt` (`iss = sub = clientId`, `aud = token_url`), consuming `(client_id, jti)` through `exp + leeway` to block assertion replay.
-2. Verifies `subject_token` against the scope JWKS (`iss=karto-scope-issuer`, `aud=agentgateway`, `revert_pr` action with nonempty `repo`, `generation`, `base_branch`, and `approved_paths` from verified `manifest.json` — never from tool arguments or OAuth `resource`).
+2. Verifies `subject_token` against the scope JWKS (`iss=karto-scope-issuer`, `aud=agentgateway`, leeway 0). The scope must approve `revert_pr` on exactly one nonempty `repo`. The repository comes from the signed scope, never from tool arguments or OAuth `resource`. `scope-check` enforces the signed `base_branch` and `approved_paths`, not the issuer.
 3. Mints a GitHub App installation token scoped to `[repo]` with `{contents: write, pull_requests: write}`.
 4. Returns an RFC 8693 response (`Cache-Control: no-store`, `expires_in` capped at scope JWT `exp`), appends a fingerprint-only record to `issuance.jsonl` (`0600`), and durably tracks scheduled `DELETE /installation/token` revocation in `<issuance-stem>-revocations.json` (`0600`).
 

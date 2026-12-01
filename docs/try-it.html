@@ -1422,7 +1422,7 @@
       id: 'C',
       name: 'Behind your agentgateway (read-only)',
       timeEstimate: '15 min',
-      summary: 'Route Kubernetes, Grafana, and Hubble through agentgateway v1.7.0 into karto serve in Gateway mode; GitHub reads can go through the gateway\'s /github-read/mcp read route (CB-13) or stay direct.',
+      summary: 'Route Kubernetes, Grafana, and Hubble through agentgateway v1.7.0 into karto serve in Gateway mode; GitHub reads can go through the gateway\'s /github-read/mcp read route or stay direct.',
       build(state, env) {
         const steps = [
           {
@@ -1458,7 +1458,7 @@
           detail: 'Open `http://127.0.0.1:8765/#connections`' +
             (state.docker ? ' (paste the one-time admin token printed on container stderr)' : '') +
             '. Switch Connection mode to `Gateway (e.g. agentgateway)`, enter your gateway URL and bearer token, click `Save`, click `Test` to confirm `kubernetes_` / `grafana_` / `hubble_` routes, then click `Apply & restart session`.' +
-            (state.github ? ' For credential-free GitHub reads (CB-13), point the GitHub tile at your gateway\'s `/github-read/mcp` route with only its caller token — the gateway injects the read-only GitHub credential (`examples/github-read/`). Otherwise leave the direct GitHub tile enabled with your PAT.' : ''),
+            (state.github ? ' For credential-free GitHub reads, point the GitHub tile at your gateway\'s `/github-read/mcp` route with only its caller token — the gateway injects the read-only GitHub credential (`examples/github-read/`). Otherwise leave the direct GitHub tile enabled with your PAT.' : ''),
           commands: [],
         });
 
@@ -1514,7 +1514,7 @@
 
         steps.push({
           title: 'Pin your app repository and start karto serve behind agentgateway (Path C)',
-          detail: '`fix_scope` requires an `app` repository pin (`repository: owner/repo`) in the proxy YAML and verified GitHub provenance on the answer path; Connections edits upstreams, not the repository pin. Copy `proxy.yaml` to `proxy.scoped.yaml`, uncomment and set `repository: owner/repo`, start `karto serve`, configure Gateway mode (`prefixMode: always`, targets `kubernetes`/`grafana`/`hubble`) plus the GitHub tile (your PAT, or the gateway\'s `/github-read/mcp` read route with only its caller token — CB-13) on `http://127.0.0.1:8765/#connections`, investigate a pod issue in your agent, say "fix it" to freeze `fix_scope`, and call `handoff_bundle`.',
+          detail: '`fix_scope` requires an `app` repository pin (`repository: owner/repo`) in the proxy YAML and verified GitHub provenance on the answer path; Connections edits upstreams, not the repository pin. Copy `proxy.yaml` to `proxy.scoped.yaml`, uncomment and set `repository: owner/repo`, start `karto serve`, configure Gateway mode (`prefixMode: always`, targets `kubernetes`/`grafana`/`hubble`) plus the GitHub tile (your PAT, or the gateway\'s `/github-read/mcp` read route with only its caller token) on `http://127.0.0.1:8765/#connections`, investigate a pod issue in your agent, say "fix it" to freeze `fix_scope`, and call `handoff_bundle`.',
           commands: useHostUv
             ? [
                 {

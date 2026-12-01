@@ -1,6 +1,6 @@
 # Tools the agent gets
 
-The agent sees each mapped upstream read tool under its server prefix, such as `kubernetes_pods_get`. Karto refuses write tools. Karto also adds the nine tools below. `new_session` and `draft_mapping` exist only in `karto serve`.
+The agent sees each mapped upstream read tool under its server prefix, such as `kubernetes_pods_get`. Karto refuses write tools. Karto also adds the ten tools below. `new_session` and `draft_mapping` exist only in `karto serve`.
 
 ## Graph tools
 
@@ -29,6 +29,7 @@ Pass one of these names to `graph_query(view=...)`. The same views run with `kar
 | Tool | What it does |
 | --- | --- |
 | `fix_scope` | Freezes the latest verified answer path for 30 minutes, or checks the frozen scope again. While the scope is active, Karto allows only reads of the path's records. It never allows a write. |
+| `action_check` | After a fixing agent restarts a Deployment, checks with reads only that a new pod of that Deployment is ready, has not restarted, and has no new `OOMKilled`, `BackOff` or `CrashLoopBackOff` events. It works only while a `fix_scope` with a restart target is active. |
 | `handoff_bundle` | Writes the active scope's `brief.md`, the verified `path_NNNN.rl`, a read-only Relate `mcp.json` and a SHA-256 `manifest.json` to a local folder. |
 | `draft_mapping` | Returns redacted samples and input schemas for a server. With `yaml_text`, it checks a draft mapping for a person to approve. |
 

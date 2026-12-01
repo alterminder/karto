@@ -75,11 +75,11 @@ Defined in `src/karto/scope_issuer.py`:
 | `iss`, `aud`, `sub` | Issuer, audience, and operator-supplied subject label |
 | `iat`, `exp` | Issued-at and expiration timestamps (lifetime capped at 900 s) |
 | `jti` | Random UUIDv4 per token (consumed on single-use write) |
-| `scope_id`, `run_id` | Frozen scope and investigation run IDs from verified `manifest.json` |
+| `scope_id`, `run_id`, `generation` | Frozen scope ID, investigation run ID and scope generation from the verified bundle |
 | `bundle_digest` | SHA-256 of `manifest.json` bytes |
 | `mode` | `manual` or `auto` |
 | `resources` | Deduplicated `{kind, api_version, namespace, name}` list readable by the token |
-| `actions` | Approved `{kind, api_version, namespace, name, actions: [...]}` targets only; Deployment `restart` entries carry `pods` (`namespace/name` path Pods eligible for delete) |
+| `actions` | Approved `{kind, api_version, namespace, name, actions: [...]}` targets only. Deployment `restart` entries carry `pods` (`namespace/name` path Pods eligible for delete). `Commit` and `PullRequest` entries carry `repo`, and an approved `revert_pr` also carries `base_branch` and `approved_paths` |
 | `cnf` | Optional `--agent-id` + `--agent-cert` binding: `{"x5t#S256": base64url(sha256(DER))}` requiring first SPIFFE URI SAN match |
 
 The `kid` header is the RFC 7638 JWK thumbprint so the issuer and JWKS agree without shared state.

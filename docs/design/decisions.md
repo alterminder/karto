@@ -70,9 +70,9 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
 12. **Shipped tools and planned storage**
 
-    Decision: document only implemented tools and distinguish verified per-run path history from whole-graph storage. Nine local tools ship; merged per-session `evidence.rl` and whole-graph retention remain deferred.
+    Decision: document only implemented tools and distinguish verified per-run path history from whole-graph storage. Ten local tools ship. `new_session` and `draft_mapping` exist only in `karto serve`. Merged per-session `evidence.rl` and whole-graph retention remain deferred.
     Reason: documented capabilities must match actual registered tools.
-    Implemented: `graph_tools.py`, `graph_query.py`, `evidence.py`, `routes.py`, `connections.py`, `drafts.py`, `fix_scope.py`, `handoff_bundle.py`.
+    Implemented: `graph_tools.py`, `graph_query.py`, `evidence.py`, `routes.py`, `connections.py`, `drafts.py`, `fix_scope.py`, `handoff_bundle.py`, `action_check.py`.
 
 13. **Replay versus live demo**
 
@@ -127,7 +127,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 20. **Demo workload separation**
 
     Decision: keep live sample identities and recorded capture fixtures separate from default synthetic replay entities (`demo/shop`, PR `#42`).
-    Reason: deterministic tests and walkthroughs should not depend on external private repos.
+    Reason: deterministic tests and walkthroughs should not depend on external repositories.
     Implemented: `fixtures/`, `samples/`, and `replay/`.
 
 21. **Replay Secret reads**

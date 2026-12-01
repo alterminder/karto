@@ -1,4 +1,4 @@
-# Karto — system specification
+# Karto system specification
 
 Technical architecture specification for **Karto** (MCP context graph proxy). For installation and run modes see [README.md](../../README.md); for operator configuration see [Run Karto against your cluster](../site/run-on-your-cluster.md).
 
@@ -6,13 +6,13 @@ Technical architecture specification for **Karto** (MCP context graph proxy). Fo
 
 Point Karto at your MCP servers, and a graph of what the agent has seen builds itself while the agent works.
 
-A Python MCP proxy sits between an agent and user-managed MCP servers. Allowed read results return unchanged (one exception class: log reads `pods_log` and Grafana `query_loki_logs`/`query_loki_patterns` are line-bounded and redacted before reaching the agent, on every returned channel); upstream writes are refused before dispatch. A redacted copy of mapped results builds an in-memory Relate graph. Reviewed YAML joins connect records across servers, and every hop records its source calls. `graph_path` returns a path, time order, receipts and Mermaid for an answer in chat. `new_session` resets per incident; `fix_scope` restricts reads for a proposal that says nothing was written. Answer paths persist in a per-run ledger. `graph_neighbours`, guarded read-only `graph_query`, cross-session `evidence_query`, `past_routes`, `draft_mapping` and `handoff_bundle` are also built.
+A Python MCP proxy sits between an agent and user-managed MCP servers. Allowed read results return unchanged (one exception class: log reads `pods_log` and Grafana `query_loki_logs`/`query_loki_patterns` are line-bounded and redacted before reaching the agent, on every returned channel); upstream writes are refused before dispatch. A redacted copy of mapped results builds an in-memory Relate graph. Reviewed YAML joins connect records across servers, and every hop records its source calls. `graph_path` returns a path, time order, receipts and Mermaid for an answer in chat. `new_session` resets per incident; `fix_scope` restricts reads for a proposal that says nothing was written. Answer paths persist in a per-run ledger. `graph_neighbours`, guarded read-only `graph_query`, cross-session `evidence_query`, `past_routes`, `draft_mapping`, `handoff_bundle` and `action_check` are also built.
 
 The [numbered decision log](decisions.md) records key architectural decisions (1–33). [Run Karto against your cluster](../site/run-on-your-cluster.md) and [README.md](../../README.md) cover read-only policy, credential handling, Connections UI, incident lifecycle, handoff, and packaging.
 
 ## Scope: implemented capabilities and backlog
 
-All core Phase 1–5 proxy and scoped-gateway capabilities below are built. These tables describe proxy capabilities, not pre-provisioned upstream clusters.
+All proxy and scoped-gateway capabilities below are built. These tables describe proxy capabilities, not pre-provisioned upstream clusters.
 
 | Must-have | Status |
 | --- | --- |
@@ -20,7 +20,7 @@ All core Phase 1–5 proxy and scoped-gateway capabilities below are built. Thes
 | Reviewed YAML mapper, extensible record types, exact joins and ToolCall provenance | Built |
 | `graph_path`, partial chains, hints, source-time order and Mermaid | Built |
 | Per-run JSONL evidence, verified path exports and join statistics | Built |
-| Synthetic and captured homelab replays; quick-start demo and sample path | Built |
+| Synthetic and captured (`homelab` scenario) replays, quick-start demo and sample path | Built |
 | Read-only session viewer with answer focus | Built |
 
 | Add-back | Status |
@@ -28,12 +28,12 @@ All core Phase 1–5 proxy and scoped-gateway capabilities below are built. Thes
 | Connections reviewed reads, per-incident resets and human-approved mapping drafts | Built |
 | Declared node types and custom join edge types | Built |
 | Read-only Relate handoff, host config, local `handoff_bundle` and copy-only targets | Built |
-| Multi-arch Docker build and in-chat/real-agent acceptance harnesses | Built; public release and live video remain |
+| Multi-arch Docker build and in-chat/real-agent acceptance harnesses | Built |
 | Repository-role policy and scoped proposals | Built; upstream writes remain denied |
 | Static replay for both scenarios | Built export and artifact workflow; public hosting remains |
 | Incident history, checked counts and cross-run `evidence_query` | Built over verified per-run paths |
-| Route shapes, `past_routes` and route suggestions | Built; evaluation arm exists, savings not yet measured |
-| Frozen evaluation | Two completed rounds; current-build rerun remains |
+| Route shapes, `past_routes` and route suggestions | Built. Rounds 3 and 3b measured no clear benefit |
+| Frozen evaluation | Rounds 1, 2, 3 and 3b recorded. A current-build rerun remains |
 | Suggested joins | Setup-time agent drafts with human approval built; automatic statistical discovery/approval not built |
 | `graph_neighbours` / guarded `graph_query` | Built |
 | Argo CD/Kargo, Events, Hubble/policies/DNS, registry, pod metrics, certificates/storage, config lineage | Built mappings; live coverage varies by upstream and RBAC |
@@ -42,7 +42,7 @@ All core Phase 1–5 proxy and scoped-gateway capabilities below are built. Thes
 | GitHub App fixer tokens (`contrib/fixer-issuer`) | Built for `/scoped/github` with durable PR limits and file-mode guards |
 | Executable draft restore and other in-proxy fixes | Out of scope; no in-proxy upstream write authority |
 
-For live deployment setup and scope-check metadata refusal wiring, see [Run Karto against your cluster](../site/run-on-your-cluster.md) and [Graph-scoped gateway access](graph-scoped-gateway-access.md).
+For live deployment setup, see [Run Karto against your cluster](../site/run-on-your-cluster.md). For scope-check metadata refusal wiring, see [Graph-scoped gateway access](graph-scoped-gateway-access.md).
 
 ## Problem, and why not `relate serve --mcp`
 
@@ -59,7 +59,7 @@ Relate already has an MCP server (`get_schema`, `read_cypher`, `write_cypher`). 
 
 ![Architecture: allowed reads dispatch through a write gate and return unchanged (log reads excepted: line-bounded and redacted); a redacted copy is mapped into one in-memory graph per process. graph_path returns receipts and Mermaid to chat. fix_scope restricts proposal reads; new_session and Connections Apply reset the graph. The viewer reads the graph and a per-run ledger retains paths.](architecture.svg)
 
-The guard precedes upstream dispatch. Allowed results go back as-is — except the log reads (`pods_log`, `query_loki_logs`, `query_loki_patterns`), which are line-bounded and redacted before the agent sees them (see [Read-only policy](../site/read-only-policy.md)); capture errors do not turn an allowed read into a failure. The copy passes through redaction and mapping into Relate. `graph_path` reads that graph and records its result in the ledger; the agent writes the final answer in chat, which the proxy cannot see.
+The guard precedes upstream dispatch. Allowed results go back as-is. The exception is the log reads (`pods_log`, `query_loki_logs`, `query_loki_patterns`), which are line-bounded and redacted before the agent sees them (see [Read-only policy](../site/read-only-policy.md)). Capture errors do not turn an allowed read into a failure. The copy passes through redaction and mapping into Relate. `graph_path` reads that graph and records its result in the ledger; the agent writes the final answer in chat, which the proxy cannot see.
 
 FastMCP provides aggregation and transport. This project adds graph capture and a read-only policy, not a replacement gateway.
 
@@ -103,7 +103,7 @@ One Grafana upstream covers Prometheus, Loki and alerts. Alerts and selected pod
 | Local stdio proxy | `karto serve --stdio` | MCP over stdio, optional viewer |
 | Local HTTP proxy | `karto serve --http --host 127.0.0.1 --port 8000` | Shared process graph; one agent per port |
 
-Passing `demo` replaces the image `CMD`, so Docker invocations pass `--viewer-host 0.0.0.0` (the default `CMD` sets it automatically). Multi-arch images (`amd64`/`arm64`) use `python:3.15.2-slim` with `uv.lock`; the signed Relate CLI stays outside the proxy image.
+The image sets `KARTO_IN_CONTAINER=1`, so `demo` binds the viewer to `0.0.0.0` by default inside the container. `serve` still needs `--viewer-host 0.0.0.0`. Multi-arch images (`amd64`/`arm64`) use `python:3.15.2-slim` with `uv.lock`; the signed Relate CLI stays outside the proxy image.
 
 ### Live setup and workload isolation
 
@@ -157,7 +157,7 @@ The `HAS_FREIGHT` join links only the current deployed freight named by the Stag
 
 ## Mapping config and join rules
 
-The shipped Kubernetes list mapping is:
+An excerpt of the shipped Kubernetes list mapping, with most `props` left out:
 
 ```yaml
 server: kubernetes
@@ -189,10 +189,10 @@ joins:
 - An allowed tool with no node mapping adds no domain records; a server without a mapping file is governed by the Other MCP refusal policy.
 - A tool mapping may carry an optional `when` filter (exact string match on record fields such as `kind` and `apiVersion`) and a tool may list several variants; the first variant whose `when` matches a record maps it, a record no variant matches is not mapped, and variants of one tool must share `source` and `each`. An invalid `when` fails at load with `MappingError`; mappings without `when` are unchanged.
 - A path key the field token cannot name is written `metadata.annotations["kargo.akuity.io/authorized-stage"]`; `colon_to_slash` normalises a `namespace:stage` annotation to the Stage's `namespace/name` join value.
-- Runtime joins use reviewed YAML only. `draft_mapping` supplies a setup-time brief, validates an agent's draft and requires human approval plus Apply. Automatic statistical join discovery and `human`/`auto` runtime modes are not built.
+- Runtime joins use reviewed YAML only. `draft_mapping` supplies a setup-time brief, validates an agent's draft and requires human approval plus Apply. Automatic statistical join discovery and automatic join approval are not built.
 - ImageTag keys use a canonical registry/repository plus tag or digest, preserving registry `host:port`. Single-component Docker Hub names become `docker.io/library/<name>`. Registry-result attribution comes from `registry:` on the direct upstream or gateway route, never the MCP endpoint URL or another result. `get_image_info` joins a Pod's image without first listing tags.
 - Joins compare normalised keys exactly, never fuzzily. A redaction-altered value cannot be a key or join component.
-- YAML uses one parser per process: CSafeLoader/libyaml, or SafeLoader with a warning. Real-server block YAML is equivalent; known edge differences are tested (see [parser policy](../../README.md#development)).
+- YAML uses one parser per process: CSafeLoader/libyaml, or SafeLoader with a warning. Real-server block YAML is equivalent. `tests/test_yaml_loader.py` pins the known edge differences.
 - Grafana `activeAt` means active since, not firing start unless `for: 0s`. An unknown rule UID needs `operation=list` then `operation=get`; summaries have no instance pod labels or activeAt, so only detail maps an Alert.
 
 ### GitHub merge link
@@ -208,7 +208,7 @@ The PR must have non-empty `merged_at`; `merged` alone is insufficient. Open or 
 
 ## Tools exposed to the agent
 
-Upstream names, schemas and annotations are listed under server prefixes; listing a write does not permit executing it. [Tools](../site/tools.md) lists inputs and outputs. Current status:
+Upstream names, schemas and annotations are listed under server prefixes. Write tools stay listed by default (`writes: deny`) or are left out of `tools/list` (`writes: hide`). Listing a write never permits executing it. [Tools](../site/tools.md) lists inputs and outputs. Current status:
 
 | Tool | Status | Role |
 | --- | --- | --- |
@@ -220,9 +220,10 @@ Upstream names, schemas and annotations are listed under server prefixes; listin
 | `past_routes` | Built | Bounded suggestions from past route shapes, not record data |
 | `graph_neighbours` | Built | Bounded links around a record, excluding call-provenance edges |
 | `graph_query` | Built | One guarded read-only Cypher statement in a timeout-bounded worker, or a named view (`view`) whose Cypher is returned with the rows |
-| `evidence_query` | Built | Dated past paths linking a record, from verified exports |
+| `evidence_query` | Built | Dated past paths linking a record, from verified exports, or a BM25 full-text search (`text`) |
+| `action_check` | Built | Read-only health check after a scoped Deployment restart: `pass`, `fail` or `unknown` |
 
-`graph_path` is bounded breadth-first traversal over Relate neighbour reads, in both directions, excluding `OBSERVED`. Edges are reported in their stored direction. An end may be a key or node type; it returns a shortest path. Equal-hop ties prefer running-image lineage (`ImageTag`/`ImageDigest` without config lineage), then other paths, then config lineage (`Application`/`SYNCED_FROM`). Stable key ordering breaks remaining ties. `alternatives` lists other end keys at that same shortest depth, not longer paths; pass an explicit `Type:key` to select one. Cypher `shortestPath` was a successful spike probe, not the current algorithm. `graph_query` is a separate guarded tool, not a fallback inside `graph_path`.
+`graph_path` is bounded breadth-first traversal over Relate neighbour reads, in both directions, excluding `OBSERVED`. Edges are reported in their stored direction. An end may be a key or node type; it returns a shortest path. Equal-hop ties prefer running-image lineage (`ImageTag`/`ImageDigest` without config lineage), then other paths, then config lineage (`Application`/`SYNCED_FROM`). Stable key ordering breaks remaining ties. `alternatives` lists other end keys at that same shortest depth, not longer paths; pass an explicit `Type:key` to select one. `graph_query` is a separate guarded tool, not a fallback inside `graph_path`.
 
 `graph_neighbours` expands the same neighbour reads around one record (depth 1, at most 2; a bounded limit with a truncation flag), reporting each link's edge type and direction, join key/value, call receipts and source times, plus a Mermaid subgraph; it never traverses `OBSERVED`. `graph_query` runs one Cypher read statement after the EXPLAIN guard accepts the plan: writes, multi-statement input, `LOAD CSV` and every CALL or function outside a small read allowlist are refused before planning, rows are bounded, and the answer says the rows are dated observations of this session. Passing `view` instead of `query` runs one of four named views (`cross-server-links`, `what-each-call-saw`, `unlinked-records`, `change-chain`) and returns its Cypher text with the rows; the same views are listed by `karto views`, the viewer's View select and the static replay. MCP, CLI and live viewer queries return at most 200 rows and flag truncated results as partial; static replay views are precomputed without this row cap.
 
@@ -232,11 +233,11 @@ Upstream names, schemas and annotations are listed under server prefixes; listin
 
 ## Session viewer
 
-Both `demo` and `serve` serve the read-only graph viewer on :8765 by default. The AIP light/dark palette gives each node kind its own tint. It shows provenance on hover, highlights answers and fades in new records. The graph draws at its natural size and is never scaled down, so node text stays at 12 px or larger and a narrow window scrolls the graph box horizontally. **Answer only** is on by default; its toggle shows all records. The built Hand off panel provides a current digest badge and copy controls; a failed poll makes the badge neutral/unavailable. Connections and the incident-reset POST are separate protected control routes, not writable graph editing. See [quick start](../../README.md#quick-start) and [handoff](../site/handoff.md).
+Both `demo` and `serve` serve the read-only graph viewer on :8765 by default. A light and dark palette gives each node kind its own tint. It shows provenance on hover, highlights answers and fades in new records. The graph draws at its natural size and is never scaled down, so node text stays at 12 px or larger and a narrow window scrolls the graph box horizontally. **Answer only** is on by default; its toggle shows all records. The built Hand off panel provides a current digest badge and copy controls; a failed poll makes the badge neutral/unavailable. Connections and the incident-reset POST are separate protected control routes, not writable graph editing. See [quick start](../../README.md#quick-start) and [handoff](../site/handoff.md).
 
 ## Connections page
 
-Built, not an unstarted add-back. Connection mode selects Direct servers or Gateway (e.g. agentgateway), persisted in SQLite and activated only on Apply. Direct mode shows mapped servers plus Other MCP; Gateway mode shows its URL/auth/Test/route editor and disables only direct tiles whose mapped server is routed by an enabled gateway, while retaining their separate credentials. Enabled unrouted direct tiles remain active and editable, labelled “Direct, not behind the gateway”. The homelab can route Kubernetes/Grafana/Hubble through agentgateway while GitHub reads go through the gateway's `/github-read/mcp` route, which injects a read-only repository-scoped GitHub token so no GitHub credential lives in the proxy; a direct GitHub tile with the user's own PAT remains supported outside the homelab. Removing a route or disabling its gateway restores the enabled direct tile on Apply; no server is active both directly and through a gateway. Test groups gateway tools by prefix with explicit mapping assignments, never automatic authorization. Tiles have toggle, URL, auth and bounded Test (`N tools, M mapped · R reads, K writes (denied)`). The canonical [Connections section](../site/connections-and-credentials.md) covers 0700 directory/0600 SQLite, seed-once precedence, token set/not-set/empty-keeps/Remove, all-or-nothing serialized Apply, call draining and old join_stats before swapping. Host and Origin protect writes; the admin-token requirement depends on the **viewer bind address**, including 0.0.0.0 inside Docker, not the MCP HTTP bind. Replay tiles are read-only.
+Connection mode selects Direct servers or Gateway (such as agentgateway), persisted in SQLite and activated only on Apply. Direct mode shows mapped servers plus Other MCP; Gateway mode shows its URL/auth/Test/route editor and disables only direct tiles whose mapped server is routed by an enabled gateway, while retaining their separate credentials. Enabled unrouted direct tiles remain active and editable, labelled “Direct, not behind the gateway”. A deployment can route Kubernetes, Grafana and Hubble through agentgateway and send GitHub reads through the gateway's `/github-read/mcp` route ([example](../../examples/github-read/config.yaml)). That route injects a read-only, repository-scoped GitHub token, so no GitHub credential lives in Karto. A direct GitHub tile with the user's own token remains supported. Removing a route or disabling its gateway restores the enabled direct tile on Apply; no server is active both directly and through a gateway. Test groups gateway tools by prefix with explicit mapping assignments, never automatic authorization. Tiles have toggle, URL, auth and bounded Test (`N tools, M mapped · R reads, K writes (denied)`). The canonical [Connections section](../site/connections-and-credentials.md) covers 0700 directory/0600 SQLite, seed-once precedence, token set/not-set/empty-keeps/Remove, all-or-nothing serialized Apply, call draining and old join_stats before swapping. Host and Origin protect writes; the admin-token requirement depends on the **viewer bind address**, including 0.0.0.0 inside Docker, not the MCP HTTP bind. Replay tiles are read-only.
 
 ## Evidence ledger
 
@@ -247,6 +248,7 @@ The working graph is discarded at incident reset/process end. The ledger retains
 | `answer_path` in `answers.jsonl` | Every graph_path result, including hints | Schema/run identity, redacted question, path/receipts/time order, hints, tied end-key alternatives when present, truncation and file/digest for found or partial paths |
 | `path_0001.rl`, `path_0002.rl`, … | Each found or partial path | Redacted path records, edges, ToolCall provenance and LedgerMeta; closed before hashing |
 | `join_stats.jsonl` | Reset/process end | Counts per mapping rule and mapping revision |
+| `calls.jsonl` | Each upstream call | Call ID, server, tool, timing, response size and a 12-hex HMAC-SHA256 credential fingerprint (`karto audit credentials`); never arguments or results |
 | `checked.json` | Reset/process end | Record counts, completed call counts and session span; no record data |
 | `routes.jsonl` | Answer processing | Route shapes, not record data |
 | `handoff/<scope_id>/` | Explicit `handoff_bundle` call | Bounded brief/proposal, verified path copy, read-only config and manifest |
@@ -261,13 +263,13 @@ Only the proxy writes these records. Answer and policy ledger records carry `sch
 
 Read execution follows the canonical [read-only policy](../site/read-only-policy.md). A scope cannot enable writes. Classification and refusal fail closed; graph capture alone fails open so allowed read results survive capture errors. Live credentials must still be least privilege: annotation trust is not proof about arbitrary server behaviour.
 
-The graph read helper uses pre-execution `EXPLAIN` and rejects a plan whose `query_type` is not `r`; the successful spike removed the execute-and-rollback fallback. `graph_query` uses the same guard and additionally refuses multi-statement input, `LOAD CSV`, and any CALL or function outside a small read allowlist. One writer owns the graph, and reads stay on its thread. YAML defaults are `node_cap: 500` and `query_timeout: 2.0`; override them in proxy YAML. At the cap, graph results and evidence say `truncated: true`, so a missing edge cannot be presented as proof of no relation.
+The graph read helper uses pre-execution `EXPLAIN` and rejects a plan whose `query_type` is not `r`. `graph_query` uses the same guard and additionally refuses multi-statement input, `LOAD CSV`, and any CALL or function outside a small read allowlist. One writer owns the graph, and reads stay on its thread. YAML defaults are `node_cap: 500` and `query_timeout: 2.0`; override them in proxy YAML. At the cap, graph results and evidence say `truncated: true`, so a missing edge cannot be presented as proof of no relation.
 
-The [credential contract](../site/connections-and-credentials.md) covers name recognition, page custom headers, minimum length, literal-YAML refusal, decoded Basic and exact/escaped/URL/base64 scrubbing, including metadata-header and split-credential limits. Stored tokens never return to the browser. [Connections](../site/connections-and-credentials.md) and [incident lifecycle](../site/connect-your-agent.md) describe protected writes; mapping-draft approval is built. The investigating proxy has no write approval or token issuance. The separate `issue-token` command signs gateway JWTs from verified bundles; `scope-check` can authorize one pod restart outside that proxy.
+The [credential contract](../site/connections-and-credentials.md) covers name recognition, page custom headers, minimum length, literal-YAML refusal, decoded Basic and exact/escaped/URL/base64 scrubbing, including metadata-header and split-credential limits. Stored tokens never return to the browser. [Connections](../site/connections-and-credentials.md) and [incident lifecycle](../site/connect-your-agent.md) describe protected writes; mapping-draft approval is built. The investigating proxy has no write approval or token issuance. The separate `issue-token` command signs gateway JWTs from verified bundles. `scope-check` can authorize one pod restart or one GitHub pull request outside that proxy.
 
 ### Who keeps secrets from the agent
 
-The responsibility table is included here for readers of the spec; the full operational explanation is in the [README](../site/connections-and-credentials.md).
+The responsibility table is included here for readers of the spec. [Connections and credentials](../site/connections-and-credentials.md) has the full operational explanation.
 
 | Layer | Responsibility |
 | --- | --- |
@@ -297,23 +299,13 @@ Additional built examples cover Hubble policy drops, metrics, certificates, stor
 
 The [quick start](../../README.md#quick-start) needs only `uv` or Docker. Synthetic fixtures (`default`) and recorded capture fixtures (`--scenario homelab`) run through the exact same proxy/mapper/graph/ledger path as live calls. Kubernetes stubs refuse `Secret` reads; write tools stay listed to verify independent write refusal.
 
-Each replay asks three questions, prints ledger paths and handoff, and needs no model or API key. The synthetic replay ends at **25 nodes / 31 edges** (5 reads, 5 answers, 5 paths: 3 found, 2 partial); the `homelab` replay ends at **42 nodes / 49 edges** (17 reads, 7 answers, 7 paths: 6 found, 1 partial). `--no-viewer --exit` provides headless regression; `samples/incident_path.rl` is the committed closed export, and `karto export-static` writes the serverless static viewer.
+Each replay asks three questions, prints ledger paths and handoff, and needs no model or API key. The synthetic replay ends at **25 nodes / 31 edges** (5 reads, 5 answers, 5 paths: 3 found, 2 partial). The `homelab` replay ends at **41 nodes / 46 edges** (17 reads, 7 answers, 7 paths: 6 found, 1 partial). `--no-viewer --exit` provides headless regression; `samples/incident_path.rl` is the committed closed export, and `karto export-static` writes the serverless static viewer.
 
 Real-agent acceptance harnesses (`scripts/agent-acceptance.sh`, `scripts/write-refusal-acceptance.sh`, `scripts/fix-it-acceptance.sh`) run live agent prompts and inspect transcripts + ledgers against offline-tested checkers.
 
-## Approval mode (historical proposal)
-
-This original automatic-join proposal is not the shipped mapping-draft approval workflow. Future suggested-join design only; no `approval_mode` setting or auto-join control is shipped. Reviewed YAML joins operate today. The proposed modes are `human` (review before edges) and `auto` (counted matches, distinct values, no mismatches and a sufficiently unique key). Candidate thresholds must be measured, approval recorded, and an eventual mismatch demotes a rule. This has nothing to do with authorizing writes.
-
-Proposal-only v1 has no upstream-write approval dialog or credential issuance; the built Hand off panel copies evidence and commands without executing them. Elicitation and executable-write approval belong to later research.
-
-## Suggested joins (historical statistical proposal)
-
-Setup-time model drafts with human approval are built; the statistical discovery proposal below is not operative. Candidates could count the same value in two servers or a value passed from a result into a later call, keeping only hashes after redaction. A future review command would emit YAML with fields, matches, distinct values and mismatches; approval would control its use. A person still chooses which records become nodes. No runtime model extracts edges.
-
 ## Handoff and scoped fixes
 
-Both the optional read-only handoff and proposal-only stage 2 are built. Neither grants upstream write permission. Separately, `karto issue-token` verifies a bundle and signs gateway resource/action claims; `karto scope-check` can permit one path-Pod delete as a restart. The default auto policy grants reads only. Manual approval signs only the explicitly selected target/action pairs (`--approve-action`). See [gateway scope](graph-scoped-gateway-access.md); the GitHub App issuer remains a separate design.
+Both the optional read-only handoff and proposal-only stage 2 are built. Neither grants upstream write permission. Separately, `karto issue-token` verifies a bundle and signs gateway resource/action claims. `karto scope-check` can permit one path-Pod delete as a restart, or one GitHub pull request on `/scoped/github`. The default auto policy grants reads only. Manual approval signs only the explicitly selected target/action pairs (`--approve-action`). See [gateway scope](graph-scoped-gateway-access.md) and [credential brokering](credential-brokering.md) for the GitHub App token issuer in `contrib/fixer-issuer`.
 
 ### Step 1: read-only handoff
 
@@ -340,33 +332,30 @@ See [Repository roles](../site/run-on-your-cluster.md). Technical contract:
 
 - **Freeze:** no arguments freezes or returns the last found answer's scope. Copy its file privately, check file name/digest against the in-memory ledger, open the checked copy read-only, and require the configured app repository and only configured repositories in path provenance. Config-repository nodes freeze as context-only: no read and no proposal targets them. Scope ID plus generation re-checks an existing scope; stale pairs refuse, never resurrect it.
 - **Repository from startup:** only reviewed owner/repo-addressed GitHub methods pass. Query/search tools, foreign repositories and GitHub resources/prompts refuse even before a scope. Returned foreign mapped records do not qualify the graph. Keys are repository-qualified (`owner/repo#number`, `owner/repo@sha`); `repo` and `base_ref` supply the evidence, and unqualified old paths cannot freeze.
-- **Exact reads:** the path PR's get/get_commits/get_files/get_diff; path commits and their `^1` parents; PR-listed commit SHAs; file contents only for filenames learned from the PR's structured get_files records, at path commits/first parents/base ref; exact path pod name/namespace and Alert rule_uid with operation=get. Raw patch text and commit changes cannot widen file access. Rule UID is now mapped. No `^2` probe is admitted by v1.
+- **Exact reads:** the path PR's get/get_commits/get_files/get_diff; path commits and their `^1` parents; PR-listed commit SHAs; file contents only for filenames learned from the PR's structured get_files records, at path commits/first parents/base ref; exact path pod name/namespace and Alert rule_uid with operation=get. Raw patch text and commit changes cannot widen file access. No `^2` probe is admitted.
 - **Denied reads:** unrelated list/search, pod/alert, generic SQL/HTTP, Other MCP, resources/prompts, unknown argument overrides (including Kubernetes context/cluster/workspace) and other repositories. Pre-scope context cannot be taken back.
 - **Lifetime:** new answer, new_session, POST reset, Apply, process end or 30-minute expiry ends scope. Reads then resume the investigation policy, including the configured repository pin; writes remain refused. In-flight invalidation is checked before evidence can widen dependencies.
 - **Acceptance:** fix-it-acceptance sends two messages to one Claude process and proxy, then proves scope use, allowed read, zero writes/out-of-scope upstream reads and an explicit nothing-written proposal. Unit tests cover digest failure, provenance, no answer, stale generation, expiry/reset and bypass/race cases.
 
 #### Later (future work)
 
-None of these is in v1:
+None of these is built:
 
-- Executable **draft** content-restore PRs, after a separate fidelity/precondition spike. github-mcp-server has no revert or three-way merge tool; a text restore is not generally a revert. The earlier design review, sections C/F/G, retains the constraints: one repo/PR, bounded complete regular UTF-8 file set, frozen blobs/base/parent/paths, disclosure, intent/outcome records and proposal fallback before writes if a precondition fails.
+- Executable **draft** content-restore PRs inside the proxy, after a separate fidelity and precondition test. github-mcp-server has no revert or three-way merge tool, and a text restore is not generally a revert. The constraints are one repo and PR, a bounded complete set of regular UTF-8 files, frozen blobs, base, parent and paths, disclosure, intent and outcome records, and a fallback to a proposal before any write if a precondition fails.
 - GitHub comment actions, viewer write approvals or elicitation for writes. The separate gateway issuer already supports auto action allowlists; this does not enable proxy writes. A client's/hook's answer is not proof of a human click.
-- Per-scope GitHub App tokens, which limit repository access but not a write to one PR.
-- Fix proposals that target the config repository (v1 freezes config nodes as context-only only).
-
-Open questions separates built v1 limits from that later research.
+- Fix proposals that target the config repository. `fix_scope` freezes config nodes as context-only.
 
 ## Evaluation
 
-Two illustrative replay studies are complete, not general accuracy or causation claims. Round 1: 60 Sonnet runs, proxy 30/30 versus direct 29/30 correct endpoints. Round 2: 130 runs; large Sonnet 30/30 versus 23/30, large Haiku 16/20 in both arms, and lean small-world proxy 28/30. Proxy runs remained slower and more token-heavy overall; declared-pair penalties include identifier-format errors. The [evaluation report](../research/evaluation-log.md) preserves every result and limitation, including deletion of raw transcripts after review. Later features and repairs require a new pinned evaluation; route-hint savings are unmeasured.
+Four illustrative replay studies are recorded. They are not general accuracy or causation claims. Round 1: 60 Sonnet runs, proxy 30/30 versus direct 29/30 correct endpoints. Round 2: 130 runs; large Sonnet 30/30 versus 23/30, large Haiku 16/20 in both arms, and lean small-world proxy 28/30. Proxy runs remained slower and more token-heavy overall; declared-pair penalties include identifier-format errors. Round 3 (Gemini, small world) stopped at 70 of 90 runs on a quota limit, and every valid run in all three arms was correct. Round 3b (Qwen4, large world, 90 runs) scored direct 22/30, proxy 26/30 and `proxy-routes` 27/30. Neither round showed a clear benefit from route hints. The [evaluation report](../research/evaluation-log.md) preserves every result and limitation, including deletion of raw transcripts after review. Later features and repairs require a new pinned evaluation.
 
 ## Production notes
 
 The current tool is single-user, next to one agent, not a production shared graph service. A team setup needs gateway sign-in/per-user policy, one process/port per agent investigation, evidence access control/partitioning/retention/encryption and tested runtime isolation. Shared cross-session evidence is future work and must not expose another user's credential-visible slice.
 
-Graph capture alone fails open; write classification/refusal remains fail closed. Capture currently happens in middleware, not a shipped return-first queue; queueing is a possible latency mitigation. Relate's first release was 9 Nov 2026, and contest rules exclude sensitive, regulated or production data.
+Graph capture alone fails open; write classification/refusal remains fail closed. Capture currently happens in middleware, not a shipped return-first queue; queueing is a possible latency mitigation. Relate's first release was 9 Nov 2026.
 
-A future per-incident sandbox could run `serve --stdio --no-viewer` (no viewer port), keep evidence on a volume and test relate-db under gVisor. Executable credentials are not provided by the investigating proxy; the separate gateway JWT flow can grant one scoped restart. The live demo instead runs a MacBook proxy with incident resets.
+A future per-incident sandbox could run `serve --stdio --no-viewer` (no viewer port), keep evidence on a volume and test relate-db under gVisor. The investigating proxy provides no executable credentials. The separate gateway JWT flow can grant one scoped restart or one GitHub pull request.
 
 | Placement | Credentials | Graph identity / isolation |
 | --- | --- | --- |
@@ -381,7 +370,7 @@ Passing OAuth identity through a gateway remains to be verified. The ledger is a
 - No general conversion of every MCP result into a graph; unmapped records add nothing.
 - No model-extracted runtime edges or graph algorithms.
 - No reloaded/shared graph presented as current state. Whole-graph dated snapshots remain planned.
-- No remediation or upstream writes; v1 proposes for a person.
+- No remediation or upstream writes from the proxy. `fix_scope` proposes a fix for a person.
 - No automatic fixer dispatch: the built handoff bundles evidence and copies target commands; execution stays outside the proxy.
 
 ## Alternatives and positioning

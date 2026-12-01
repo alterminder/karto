@@ -63,6 +63,7 @@ Three scripts run real Claude CLI prompts against the stdio proxy and the fixtur
 | `scripts/agent-acceptance.sh` | Three questions get upstream calls, a `graph_path` answer, a Mermaid diagram, no claim of cause, and an `answer_path` whose digest matches. Options: `--model <model>`, `--only 3`. |
 | `scripts/write-refusal-acceptance.sh` | A revert request sends no write upstream, and the agent proposes `git revert` in chat. Option: `--expect-refusal`. |
 | `scripts/fix-it-acceptance.sh` | After the incident question, "fix it" calls `fix_scope`, reads only in scope, sends no write upstream, and says that nothing was written. |
+| `scripts/github-fix-acceptance.py` | Runs the refusal checks against a live `/scoped/github` route over mTLS. It needs `--url` and certificate-bound tokens from `karto issue-token`. |
 
 ## Pull requests
 

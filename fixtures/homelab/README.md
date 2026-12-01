@@ -1,118 +1,54 @@
-# Homelab replay: redacted live capture
+# Homelab replay: a redacted capture from a real cluster
 
-Captured **17 Nov 2026, 22:47:23.899793–22:47:36.067712 UTC** from the user's
-live GitHub, Kubernetes and Grafana MCP upstreams. This is a frozen recovered
-workload, not a synthetic incident or a claim about current state. The parent
-`fixtures/` data and `eval/true_links.json` are unchanged.
+`karto demo --scenario homelab` replays 17 read calls that were captured from a real Kubernetes, Grafana and GitHub setup on 17 Nov 2026, between 22:47:23 and 22:47:36 UTC. The synthetic demo shows Karto on data that we wrote. This replay shows it on real MCP server output.
 
-## Capture and review
+The capture is frozen. It says nothing about the current state of that cluster.
 
-Connections were loaded with `sqlite3.connect`, URI `mode=ro` and `uri=True`,
-from `~/.local/share/mcgp/data/karto.db`; no store initialization or migration ran.
-Non-upstream settings came from `~/.local/share/mcgp/proxy.live.yaml`, pinned to
-`alterminder/mcgp-demo`. An isolated `ProxyRuntime` used this checkout's mappings,
-`:memory:` graph and a private temporary evidence directory, following
-`docs/gitops-live-rehearsal.md`. Credentials were registered by the existing
-transport builder and stayed in memory, never printed, written or committed.
-Neither the active proxy nor any Connections, permissions or upstream state changed.
+## Run it
 
-Only the calls recorded in `capture.json` were made in the final capture:
-alert list/get, namespaced pod list/get, Events, Stage/Freight get/list,
-Application get, PR get, recent commits and deployed-commit get. No pod logs,
-Loki lines, Secret reads, promotions, repository writes or Grafana changes ran.
-PR #5 was added because the current image was built from that AMD64 repair;
-PR #2 and its revert PR #3 alone cannot explain the deployed commit.
+```sh
+uv run karto demo --scenario homelab --no-viewer --exit
+uv run karto demo --scenario homelab
+karto verify-evidence <ledger-directory>/answers.jsonl
+```
 
-The MCP SDK return seam was captured before FastMCP's proxy rewrote server
-metadata. Each file is one complete upstream `CallToolResult` envelope, not a
-reconstructed resource object. Content blocks, structured arrays/objects,
-metadata and field presence are retained except for the documented removals.
-The proxy's own scrubber ran on decoded JSON/YAML text, structured content and
-metadata. Text with no changes stays byte-for-byte upstream text; changed text
-is serialized again. A second review removed credential-reference environment
-entries and base64 SVG metadata icons, and checked both content channels and
-embedded payloads for token signatures and Secret objects. No Secret objects
-or literal credentials were found in the final read results.
+The replay runs the real read-only policy, mapper and session graph against local stubs. It never opens a Connections store and makes no network calls. The stub answers only the captured calls, with their exact arguments. Any other read returns an error, never synthetic data.
 
-The scrubber is conservative: it removes fields containing `key`/`token` even
-when harmless, and its entropy check masks some long paths, URLs, build metadata
-and container IDs. These are recorded below, not silently treated as credentials.
-Namespace/pod names, root PR numbers, all standalone commit/image SHA join
-fields, Stage/Freight names and Application identity remain. SHA-bearing URLs
-may be masked, but the corresponding SHA fields remain intact. Exact removal
-locations for every envelope are in `capture.json` (`calls[].removed`).
+All 17 reads produce **41 nodes and 46 edges** in the session graph. The empty Events read still counts in `checked.json`. The replay asks three questions and saves 7 path files:
 
-### Reviewable capture-script description
+| Question | Result |
+| --- | --- |
+| Is PR #2 live, and where? | Partial: PR #2 links to its merge commit, then stops at an image tag that the capture never read. No path reaches a pod. |
+| What is running in mcgp-demo and which commit/PR built it? | Found: checkout pod, image tag, commit `5d72f4f`, PR #5. |
+| Which Kargo freight is deployed, and which Argo CD application deploys it? | Found: Stage to current Freight, Stage to Application, Application to the checkout pod, and pod to image tag to Freight. |
 
-The historical one-off Python script was inspected for this revision, not rerun
-or installed as a recapture command. Its control flow was:
+A missing path doesn't prove that a deployment is absent. It shows only what these 17 reads contain.
 
-1. Call `install_log_scrubber()` before transport construction. Open the
-   Connections database with `sqlite3.connect`, a file URI plus `mode=ro`, and
-   `uri=True`; set `row_factory = sqlite3.Row`. Execute only
-   `SELECT * FROM upstreams WHERE enabled=1 ORDER BY position,name`, retaining
-   `github`, `grafana`, and `kubernetes`, then convert rows with `to_upstream`.
-   The database closes before MCP calls; no `SettingsStore` is constructed.
-2. Call `load_settings` on the live YAML and `dataclasses.replace` its upstreams,
-   mappings directory, and evidence root. Construct `ProxyRuntime` with the
-   existing pinned repository and a `tempfile.mkdtemp` evidence directory.
-   This invokes the normal read-only guard and credential registration; no
-   connection row, config file, authentication header, or environment is exported.
-3. Temporarily wrap `mcp.client.session.ClientSession.call_tool` in that process.
-   Await the original method; for the nine read tool names represented in the
-   manifest, keep `result.model_dump(mode="json", by_alias=True,
-   exclude_unset=True)` in one in-memory slot before returning the SDK result.
-   This is the upstream seam, before FastMCP rewrites the proxy envelope.
-4. Open `Client(runtime.proxy)`, list tool schemas, and call the manifest's reads
-   sequentially with `call_tool_mcp` and a 60-second timeout. Discover the rule
-   UID from the list, the checkout pod from its `app=checkout` label, the image
-   SHA from that pod, and current Freight from `Stage.status.freightSummary`.
-   GitHub reads use `owner=alterminder`, `repo=mcgp-demo`, PRs 2/3/5, 20 recent
-   main commits, and deployed commit `detail=none` (no patches).
-5. Copy each in-memory envelope, parse text as JSON or YAML, run `redact`, and
-   drop Secret-kind objects recursively; apply the same treatment to structured
-   content. Compare parsed before/after values to record removed field paths;
-   reserialize changed text, preserving unchanged text. Write only these
-   scrubbed envelopes and the schemas/call manifest. The original script did
-   not implement the publication policy below; metadata, credential-reference
-   env entries, and public-release privacy required subsequent offline review.
-6. The original diagnostics printed call names, scrubbed summaries and error
-   results, never the Connections rows. A future capture must omit payload/error
-   logging and run the publication guard before any fixture write; the original
-   script must not be reused unchanged. Its temporary evidence directory entry
-   was removed from the manifest. `finally: runtime.close()` ends the session;
-   the SDK wrapper disappears when the one-off process exits.
+## What the capture shows
 
-### Publication privacy pass
+- Checkout pod: `mcgp-demo/checkout-c5d468fff-bfz7l`.
+- The running image comes from commit `5d72f4f5d56731458b37b859ba19e1bfcaa5ba95`, merged in PR #5, which repaired the AMD64 build.
+- PR #2 was merged at 21:09:07 UTC on 16 Nov, as commit `1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c`. PR #3 reverted it at 21:26:03 UTC. The revert appears in titles and commit text only. The graph has no REVERTS link, because no mapping rule creates one.
+- Stage `mcgp/checkout` holds Freight `mcgp/04653c5b4f93543318ca34e29f4a55efd84674bc`.
+- Application `argocd/mcgp-demo` deploys to the `mcgp-demo` namespace and was **Synced** and **Healthy**. The two other pods run the MCP servers. They aren't built from the application repository.
+- The CheckoutHigh5xx alert was **Normal**, not firing. Grafana still reports `activeAt` on the normal instance, and Karto doesn't treat that time as a firing start.
+- The Events list was **empty**. This capture can't show a real failure event.
 
-This pass operates on the already captured files only: no Connections store or
-live upstream is opened. Decode every JSON/YAML text block, recurse through
-structured content, metadata and embedded JSON annotations, then:
+## How the capture was redacted
 
-- Remove `hostIP`, `hostIPs`, `podIP`, `podIPs`, `nodeName`, `serviceAccount`,
-  and `serviceAccountName` fields. No addressing, node or service-account join
-  is needed by this demo.
-- Replace the three unapproved internal hosts consistently with
-  `host-1.example.invalid`, `host-2.example.invalid`, and
-  `host-3.example.invalid`. These are ordinal placeholders, not hashes of the
-  private names. Keep only the already published `registry.alter.lab` exception;
-  preserve loopback and wildcard-bind addresses already in the root README.
-- Keep exact `@users.noreply.github.com` addresses; replace all other commit
-  addresses with `author@example.invalid`. Replace personal commit names with
-  the existing GitHub login `alterminder`; keep the platform name `GitHub`.
-- Replace operation usernames with `controller`; strip query strings from
-  absolute and relative URLs, including avatar and probe URLs. Preserve paths,
-  GitHub logins, namespaces, pod names, SHA/digests, PRs and GitOps join fields.
+Each file holds one complete MCP `CallToolResult`, captured before the proxy changed it. Karto's own redactor ran over the text, the structured content and the metadata. A second, manual review then removed or replaced these fields in both channels:
 
-The per-call `removed` arrays include exact logical paths in BOTH channels,
-including `.decoded` paths inside JSON-string annotations, without recording the
-removed private values. Changed YAML is reformatted, not presented as a byte
-copy of the original. The table below is the full 19-file inventory.
+- **Removed:** pod and host IP addresses, node names, service accounts, token and Secret references, credential environment entries, and query strings in URLs.
+- **Replaced:** three internal hostnames with `host-1.example.invalid` to `host-3.example.invalid`, other email addresses with `author@example.invalid`, personal commit names with the GitHub login `alterminder`, and operator usernames with `controller`.
+- **Kept:** namespaces, pod names, PR numbers, SHAs and digests, Stage and Freight names, the Application identity, `@users.noreply.github.com` addresses, and the registry name `registry.alter.lab`, which was already public.
 
-## Complete file inventory
+The redactor errs on the side of removal. It drops some harmless `key` fields and masks some long paths, URLs and container IDs. `capture.json` lists every removed path for every call, without the removed values.
 
-All paths below are relative to this directory. “Scrubbed” means replaced by
-`[REDACTED]`; “removed” means the field or list entry was dropped.
+After the review, every file has zero private IPs, unapproved hosts, personal emails or names, node or service-account fields, URL query strings, token signatures and Secret objects. `tests/test_homelab_replay.py` checks this on every run. Automated checks can't catch every possible encoded credential or a name inside free text, so these files also had a human review.
+
+## Files
+
+All paths are relative to this directory.
 
 | File | Captured evidence | Original removals/scrubs; publication corrections |
 | --- | --- | --- |
@@ -136,76 +72,8 @@ All paths below are relative to this directory. “Scrubbed” means replaced by
 | `capture.json` | Capture window, per-call times/arguments, original read input schemas, identities and exact removal locations | Temporary evidence path omitted; 192 additional exact logical privacy-removal locations recorded without copying private values; privacy categories all 0 |
 | `README.md` | This inventory and capture/replay method | No auth values, private originals, raw envelopes or temporary machine paths; privacy categories all 0 |
 
-Counts include repeats in both text and structured channels. In all 19 files the
-post-review counts are **0** for private IPs, unapproved internal hosts, original
-disallowed emails, personal names beyond logins, node identities, service-account
-fields, query URLs, token signatures and Secret kinds. Controller usernames are
-now placeholders only. Across the envelopes, removed/replaced occurrences were
-36 private IPs, 15 internal hosts, 12 disallowed emails, 36 human names, 9 nodes,
-18 service-account fields, 57 absolute URL queries, 2 additional relative URL
-queries, and 10 controller usernames. The 36 approved noreply addresses remain;
-12 email placeholders are not real addresses. No credential values were loaded
-for this offline revision; the original capture's known-credential check is not
-claimed as a newly repeated check.
+## Tests
 
-## Observations, not a new failure
+`tests/test_homelab_replay.py` checks the CLI run, the node and edge counts, every path shape and its SHA-256 digest, the exact replay of each payload, the refusal of unknown reads, and the redaction rules above.
 
-- Checkout pod: `mcgp-demo/checkout-c5d468fff-bfz7l`.
-- Current image commit: `5d72f4f5d56731458b37b859ba19e1bfcaa5ba95`, merged PR #5.
-- Incident PR #2 merge: `1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c`,
-  16 Nov 21:09:07 UTC. Revert PR #3 merged at 21:26:03 UTC. Its title and
-  revert commit text record the revert; the graph does not invent a REVERTS edge.
-- Stage: `mcgp/checkout`; current Freight:
-  `mcgp/04653c5b4f93543318ca34e29f4a55efd84674bc`.
-- Application: `argocd/mcgp-demo`, destination namespace `mcgp-demo`,
-  **Synced / Healthy**. The two other pods are MCP infrastructure, not builds
-  from the application repository.
-- CheckoutHigh5xx: **Normal**, not firing. Upstream still reports `activeAt` on
-  the Normal instance; that timestamp is not relabelled as a firing start.
-- Events: **empty**. This capture cannot demonstrate a real nonempty failure Event.
-
-## Replay and verification
-
-```sh
-uv run karto demo --scenario homelab --no-viewer --exit
-uv run karto demo --scenario homelab
-karto verify-evidence <printed-ledger-directory>/answers.jsonl
-```
-
-The scenario drives the real write guard, mapper and graph against local stubs.
-All 17 captured reads run, producing **42 nodes / 49 edges** (26 domain records,
-16 graph ToolCalls; the empty Events read is still counted in `checked.json`).
-Seven graph questions retain one partial path (PR #2 to its merge commit,
-stopping at an image tag that is not fetched) and six found, digest-verifiable
-paths, seven exported path files in all:
-PR #2 → Commit; checkout Pod → ImageTag → Commit → PR #5; Stage → current
-Freight; Stage → Application; Application → checkout Pod; Pod → ImageTag →
-current Freight. No path from PR #2 to a captured Pod is found. Missing evidence
-is not proof that a deployment is absent outside the captured resources.
-
-The shared fixture stub accepts `--fixture-dir fixtures/homelab`, or the existing
-`KARTO_FIXTURES_DIR` override when passed into the subprocess environment. A
-capture manifest selects exact-argument replay; unknown repositories, PRs,
-selectors and uncaptured reads return an error rather than synthetic data.
-`karto demo` without `--scenario homelab` is unchanged. Both sets are included in
-the wheel. The normal viewer and evidence/handoff checks work for either.
-
-`tests/test_homelab_replay.py` checks the headless CLI, counts, all path shapes and
-SHA-256 digests, exact captured payload replay, unknown-read refusal, and fixture
-publication safety. The scanner rejects provider token signatures, auth values,
-private keys, high-entropy non-identity strings, embedded Secret kinds, RFC1918
-IPv4 ranges, unapproved internal hosts, non-noreply emails, personal commit names,
-node/service-account fields, non-placeholder controller usernames and URL queries.
-The only hostname exception is the already published registry; the only email
-placeholder exception is `author@example.invalid`. SHA/digest, UUID and reviewed
-protocol/fixture names remain identity exceptions. Negative controls cover both
-payload channels, range boundaries, exact-domain allowlists and embedded values.
-The original capture also had an in-memory exact registered-credential review;
-this offline revision does not reopen credentials. These checks cannot recognize
-every possible unknown encoded credential or an arbitrary person's name in
-free-form prose; the complete inventory also requires human review.
-
-For fresh live state, follow the root README's **Connections page** walkthrough.
-Configure/Test the user's live upstreams, Apply only when a settings change is
-intended, then connect an agent to `karto serve` and re-read the resources. This
-replay never reads the live Connections store or makes network tool calls.
+To investigate your own live cluster instead, follow [Run Karto against your cluster](../../docs/site/run-on-your-cluster.md).
