@@ -5,7 +5,13 @@
   <img src="docs/assets/karto-hero-light.png" alt="Karto: every tool call, mapped. An agent on top, Karto in the middle building a graph from each call, MCP servers below, and a ledger of Relate snapshots on the side." width="100%">
 </picture>
 
-# Karto
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/karto-logo-dark.svg">
+    <img src="docs/assets/karto-logo-light.svg" alt="" width="40" height="40" align="center">
+  </picture>
+  Karto
+</h1>
 
 **MCP context graph proxy.** Your agent reads from GitHub, Kubernetes and Grafana. Karto links what it saw into one graph, with a source for every link.
 
