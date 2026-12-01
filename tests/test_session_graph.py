@@ -7,11 +7,78 @@ from karto.graph import (
     SessionGraph,
     preflight_query_type,
 )
-from karto.spike import (
-    DEMO_EDGE_COUNT,
-    DEMO_NODE_COUNT,
-    seed_demo_records,
-)
+
+CALLS = {
+    "github-1": ("github", "get_pull_request", "2026-11-15T10:01:01Z"),
+    "kubernetes-1": ("kubernetes", "pods_list", "2026-11-15T10:03:01Z"),
+}
+
+DEMO_NODE_COUNT = 7  # five domain nodes plus two ToolCall nodes
+DEMO_EDGE_COUNT = 8  # four graph edges plus four OBSERVED edges
+
+def seed_demo_records(graph: SessionGraph) -> None:
+    """Fixed demo-shaped records, written directly rather than through the YAML mapper."""
+    graph.upsert_node(
+        "PullRequest", "pr-42", number=42, title="Checkout: apply tax before discount"
+    )
+    graph.upsert_node(
+        "Commit", "sha-a1b2c3d", sha="a1b2c3d", merged_at="2026-11-15T10:01:00Z"
+    )
+    graph.upsert_node("ImageTag", "tag-a1b2c3d", tag="a1b2c3d")
+    graph.upsert_node(
+        "Pod",
+        "pod-checkout-7f9c",
+        name="checkout-7f9c",
+        namespace="default",
+        started_at="2026-11-15T10:03:00Z",
+    )
+    graph.upsert_node(
+        "Alert", "alert-1", name="checkout 5xx", started_at="2026-11-15T10:05:00Z"
+    )
+
+    for call_id, (server, tool, called_at) in CALLS.items():
+        graph.upsert_tool_call(
+            call_id,
+            src_server=server,
+            src_tool=tool,
+            called_at=called_at,
+            mapping_rev="test",
+        )
+    graph.observe("github-1", "PullRequest", "pr-42")
+    graph.observe("github-1", "Commit", "sha-a1b2c3d")
+    graph.observe("kubernetes-1", "Pod", "pod-checkout-7f9c")
+    graph.observe("kubernetes-1", "ImageTag", "tag-a1b2c3d")
+
+    graph.upsert_edge(
+        "Commit", "sha-a1b2c3d", "PullRequest", "pr-42", "MERGED_VIA", "github-1"
+    )
+    graph.upsert_edge(
+        "ImageTag",
+        "tag-a1b2c3d",
+        "Commit",
+        "sha-a1b2c3d",
+        "BUILT_FROM",
+        "kubernetes-1",
+        {"join_key": "ImageTag.tag == Commit.sha"},
+    )
+    graph.upsert_edge(
+        "Pod",
+        "pod-checkout-7f9c",
+        "ImageTag",
+        "tag-a1b2c3d",
+        "RUNS_IMAGE",
+        "kubernetes-1",
+    )
+    graph.upsert_edge(
+        "Alert",
+        "alert-1",
+        "Pod",
+        "pod-checkout-7f9c",
+        "FIRED_ON",
+        "kubernetes-1",
+        {"join_key": "namespace+pod name"},
+    )
+
 
 
 @pytest.fixture
@@ -223,7 +290,7 @@ def test_observed_edges_never_form_paths(graph):
         src_server="kubernetes",
         src_tool="pods_list",
         called_at="2026-11-15T10:03:02Z",
-        mapping_rev="spike",
+        mapping_rev="test",
     )
     graph.observe("call-pods-list", "Pod", "pod-checkout-7f9c")
     graph.observe("call-pods-list", "Pod", "pod-other")
@@ -305,3 +372,16 @@ def test_single_file_store_roundtrip(tmp_path):
         reopened.close()
     assert counts[0]["nodes"] == DEMO_NODE_COUNT
     assert edges[0]["relationships"] == DEMO_EDGE_COUNT
+
+
+def test_repeated_calls_accumulate_call_ids():
+    with SessionGraph() as graph:
+        graph.upsert_node("ImageTag", "tag-shared", tag="a1b2c3d")
+        graph.upsert_node("Pod", "pod-shared", name="checkout-shared")
+        for i in range(20):
+            graph.upsert_tool_call(f"call-{i}", src_server="kubernetes", src_tool="pods_get",
+                                   called_at="2026-11-15T10:03:01Z", mapping_rev="test")
+            graph.upsert_edge("Pod", "pod-shared", "ImageTag", "tag-shared", "RUNS_IMAGE", f"call-{i}")
+        rows = graph.db.execute(
+            "MATCH (:Pod)-[r:RUNS_IMAGE]->(:ImageTag) RETURN r.call_ids AS ids").fetchall()
+        assert rows[0]["ids"] == [f"call-{i}" for i in range(20)]

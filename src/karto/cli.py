@@ -24,16 +24,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"karto {__version__}")
     subparsers = parser.add_subparsers(dest="command")
 
-    subparsers.add_parser(
-        "spike",
-        help="check that Relate and FastMCP work here, with latency numbers",
-        description=(
-            "Check that the embedded Relate graph and the FastMCP proxy work on "
-            "this machine. Prints a sample path and latency numbers. This does "
-            "not run an agent."
-        ),
-    )
-
     demo = subparsers.add_parser(
         "demo",
         help="replay three scripted questions through the proxy and open the viewer",
@@ -452,11 +442,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     from .redact import install_log_scrubber
 
     install_log_scrubber()
-
-    if args.command == "spike":
-        from .spike import run_checks
-
-        return run_checks()
 
     if args.command == "demo":
         from .demo import run_demo
