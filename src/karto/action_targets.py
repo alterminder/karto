@@ -54,6 +54,7 @@ def derive(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 target["api_version"],
                 target["namespace"],
                 target["name"],
+                target.get("repo"),  # PR #12 in two repositories is two targets
             )
             existing = targets.get(identity)
             if existing is None:
@@ -62,7 +63,7 @@ def derive(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 existing["from"] = sorted(set(existing["from"]) | set(target["from"]))
     order = sorted(
         targets,
-        key=lambda i: (i[0], i[1] or "", i[2] or "", i[3]),
+        key=lambda i: (i[0], i[1] or "", i[2] or "", i[3], i[4] or ""),
     )
     return [targets[identity] for identity in order]
 
