@@ -519,6 +519,16 @@ def test_second_write_with_same_jti_refused_reads_still_allowed(write_checker, k
     assert allow
 
 
+def test_no_state_file_warns_that_single_use_ends_at_restart(keys, tmp_path, caplog):
+    _, jwks_path = keys
+    with caplog.at_level("WARNING", logger="karto.scope-check"):
+        ScopeChecker(jwks_path, ISS, AUD, load_rules(RULES_FILE),
+                     state_file=tmp_path / "used-jtis")
+        assert "--state-file" not in caplog.text
+        ScopeChecker(jwks_path, ISS, AUD, load_rules(RULES_FILE))
+    assert "--state-file" in caplog.text
+
+
 def test_state_file_survives_a_sidecar_restart(keys, tmp_path):
     import stat
 
