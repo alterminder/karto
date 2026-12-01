@@ -466,3 +466,20 @@ def test_redaction_still_applies_to_the_new_payloads():
             "MATCH (s:Stage)-[:AUTHORIZED_FOR]->(a:Application) "
             "RETURN s.key AS a, a.key AS b",
         ) == set()
+
+
+def test_freight_links_only_to_its_own_repository_image():
+    """A Freight promotes one image: an unrelated repository that happens to
+    use the same tag must not join to it."""
+    with SessionGraph() as graph:
+        mapper = Mapper(graph, MAPPINGS)
+        _map_all(mapper)
+        other = copy.deepcopy(POD)
+        other["metadata"].update(name="redis-0", uid="b1a4c3d2-0000-4000-8000-000000000002")
+        other["spec"]["containers"][0]["image"] = f"redis:{TAG}"
+        mapper.map_call("kubernetes", "pods_get", redact(other), call_id="pod-2",
+                        called_at=CALL_TIME)
+        assert _pairs(
+            graph,
+            "MATCH (f:Freight)-[:PROMOTES_IMAGE]->(i:ImageTag) RETURN f.key AS a, i.key AS b",
+        ) == {(FREIGHT, f"registry.alter.lab/mcgp-demo/checkout:{TAG}")}
