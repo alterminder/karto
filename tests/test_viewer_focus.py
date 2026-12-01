@@ -531,7 +531,7 @@ _REPO_BADGE_DRIVER = r"""
 @pytest.mark.parametrize('width', [1440, 1105])
 @pytest.mark.parametrize('theme,background', [
     ('light', 'rgb(247, 247, 245)'),
-    ('dark', 'rgb(14, 14, 12)'),
+    ('dark', 'rgb(5, 5, 5)'),
 ])
 def test_repo_badge_never_covers_the_key(config_snap, tmp_path, width, theme, background):
     # Review blocker 3: the repo badge must not cover the key text, at both

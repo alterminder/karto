@@ -2099,6 +2099,7 @@ def test_static_export_without_visualization_dependency_hides_viewer(tmp_path, m
     assert (site / payload_01["relate_download"]["file"]).is_file()
     assert not list(site.glob("**/relate-viewer.html"))
     assert not (site / "relate-viewer").exists()
+    assert 'id="relate-license"' not in (site / "replay.html").read_text(encoding="utf-8")
 
     if CHROME.exists():
         driver = r"""
@@ -2110,9 +2111,9 @@ def test_static_export_without_visualization_dependency_hides_viewer(tmp_path, m
             const open = document.getElementById('relate-open');
             const dl = document.getElementById('relate-download');
             const lic = document.getElementById('relate-license');
-            const s01 = { openHidden: open.hidden, dlDisabled: dl.disabled, licHidden: lic.hidden };
+            const s01 = { openHidden: open.hidden, dlDisabled: dl.disabled, licHidden: !lic || lic.hidden };
             await window.__kartoReplay.selectScenario('09-secret-and-write-refusal');
-            const s09 = { openHidden: open.hidden, dlDisabled: dl.disabled, licHidden: lic.hidden };
+            const s09 = { openHidden: open.hidden, dlDisabled: dl.disabled, licHidden: !lic || lic.hidden };
             const out = document.createElement('pre'); out.id = 'browser-result';
             out.textContent = JSON.stringify({ s01, s09 });
             document.body.appendChild(out);

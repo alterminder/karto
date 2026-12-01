@@ -1290,6 +1290,9 @@ def export_static(
         target.write_bytes(content)
 
     page_text = PAGE_PATH.read_text(encoding="utf-8")
+    if "relate-viewer/LICENSE" not in relate_assets:
+        # Without the relate-viz extra there is no viewer and no GPL notice to link.
+        page_text = re.sub(r'\s*<p id="relate-license"[^>]*>.*?</p>', "", page_text, count=1, flags=re.S)
     assert_export_safe(page_text)
     (out / "replay.html").write_text(page_text, encoding="utf-8")
 
