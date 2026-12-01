@@ -175,17 +175,6 @@ def fingerprint(tool: Any) -> str:
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def count_tools(mapping: ServerMapping | None, tools: Iterable[Any]) -> dict[str, int]:
-    """``{"reads": M, "writes": K}`` for one server's raw tool list (Test)."""
-    reads = writes = 0
-    for tool in tools:
-        if classify(mapping, tool.name, getattr(tool, "annotations", None)) == READ:
-            reads += 1
-        else:
-            writes += 1
-    return {"reads": reads, "writes": writes}
-
-
 @dataclass(frozen=True)
 class Refusal:
     call_id: str

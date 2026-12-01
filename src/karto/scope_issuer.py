@@ -54,7 +54,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from jwt.algorithms import ECAlgorithm
 
 from .cert_binding import (
-    _PEM_CERT_RE,
     cert_spiffe_id,
     cert_thumbprint_s256,
     parse_agent_cert,
