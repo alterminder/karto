@@ -27,7 +27,6 @@ from mcp.types import CallToolResult, TextContent
 from fastmcp import FastMCP
 from fastmcp.mcp_config import MCPConfig
 from fastmcp.server import create_proxy
-from fastmcp.server.providers.proxy import ProxyClient
 from fastmcp.exceptions import ToolError, ValidationError
 from fastmcp.server.middleware import Middleware
 from fastmcp.tools.base import ToolResult
@@ -981,11 +980,7 @@ def build_proxy(
             target = MCPConfig.from_dict(target).mcpServers[name].to_transport()
             target.httpx_client_factory = recorder.http_client_factory(name)
         namespace = name if len(servers) > 1 or name in namespaced else None
-        # The agent's own HTTP headers (Authorization included) stop here: an
-        # upstream sees only the headers its config names.
-        upstream = create_proxy(
-            ProxyClient(target, mode="auto", forward_incoming_headers=False)
-        )
+        upstream = create_proxy(target, mode="auto")
         # Register before namespacing; the exposed name cannot prove ownership.
         upstream.add_transform(RegisterTools(router, name, namespace))
         proxy.mount(upstream, namespace=namespace)
