@@ -16,7 +16,7 @@
 #                     default branch is verified equal to it.
 #     push_files    — branch fix/<scope_id>, verified to exist and be
 #                     rooted at the trusted base (no auto-create from the
-#                     default); paths normalized, never under .github/,
+#                     default); paths canonical, never under .github/,
 #                     each exactly equal to an approved_paths FILE (no
 #                     subtree grants); cumulative unique files across
 #                     pushes <= 20; no PR open yet.

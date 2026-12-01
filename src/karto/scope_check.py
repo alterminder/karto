@@ -1050,6 +1050,10 @@ class ScopeChecker:
                     return False, f"github push_files: path {norm} is under .github/"
                 if norm not in approved_norm:
                     return False, f"github push_files: path {norm} is not an approved file"
+                # GitHub receives raw, so only a raw string that is already
+                # the checked form may pass.
+                if raw != norm:
+                    return False, f"github push_files: path {str(raw)[:80]} is not canonical; send {norm}"
                 paths.add(norm)
             # What the caps already decide is decided before any tree read: an
             # over-cap push is refused anyway, and its mode walk would cost one
