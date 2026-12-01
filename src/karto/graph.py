@@ -239,7 +239,7 @@ class SessionGraph:
         max_hops: int = 6,
     ) -> PathResult:
         """Shortest non-OBSERVED path, ranking equal-hop lineage before endpoints."""
-        return run_shortest_path(
+        path, _, _ = bounded_shortest_path(
             self._db,
             start_label,
             start_key,
@@ -247,6 +247,7 @@ class SessionGraph:
             end_key=end_key,
             max_hops=max_hops,
         )
+        return path
 
     def run_read_only(
         self, query: str, params: Mapping[str, Any] | None = None
@@ -443,24 +444,3 @@ def bounded_shortest_path(
             )
         frontier = sorted(next_frontier)
     return PathResult(), parents, adjacency
-
-
-def run_shortest_path(
-    db: relate.Connection,
-    start_label: str,
-    start_key: str,
-    *,
-    end_label: str,
-    end_key: str | None = None,
-    max_hops: int = 6,
-) -> PathResult:
-    """Connection-parameterised shortest path backed by ``bounded_shortest_path``."""
-    path, _, _ = bounded_shortest_path(
-        db,
-        start_label,
-        start_key,
-        end_label=end_label,
-        end_key=end_key,
-        max_hops=max_hops,
-    )
-    return path
