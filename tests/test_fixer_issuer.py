@@ -586,3 +586,19 @@ def test_state_write_failure_wakes_idle_revoker(rig, tmp_path, monkeypatch):
         assert issuer._thread.is_alive()
     finally:
         issuer.stop_revoker()
+
+@pytest.mark.parametrize("length", ["-1", "abc", str(10**9)])
+def test_bad_content_length_gets_400_without_reading_the_body(rig, length):
+    import http.client
+
+    httpd = server.make_server(rig["issuer"], "127.0.0.1", 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)
+        conn.putrequest("POST", "/token")
+        conn.putheader("Content-Length", length)
+        conn.endheaders()
+        assert conn.getresponse().status == 400
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
