@@ -74,7 +74,7 @@ store read-only.
 
 Read-only evidence handoff is built. Proposal-only v1 ends in chat with an
 explicit nothing-written statement; opening this sample authorizes no action.
-The [canonical handoff](../README.md#hand-off-to-a-fixing-agent) explains the
+The [canonical handoff](../docs/site/handoff.md) explains the
 trusted-ledger assumption: someone who can rewrite both files can forge their
 pair, so digest verification is not an authorization boundary. On the sample,
 check the file against its answer_path record. This exits non-zero on a
@@ -88,7 +88,7 @@ uv run karto verify-evidence samples/answers.jsonl samples/incident_path.rl
 Then open it read-only through Relate's own MCP server. The server is the
 separate signed `relate` CLI, installed on the reader's host, not in the Docker
 image (`curl -sSfL https://relatedb.ai/install.sh | bash`). For generated
-host-path configuration after export, see [handoff-config](../README.md#hand-off-to-a-fixing-agent).
+host-path configuration after export, see [handoff-config](../docs/site/handoff.md).
 It lists only `get_schema` and `read_cypher`. Replace `/abs/repo` in the last
 two arguments with the absolute path to your checkout. They reach `sh` as
 `$1` and `$2`, so a path with spaces or quotes is safe. The gate copies the

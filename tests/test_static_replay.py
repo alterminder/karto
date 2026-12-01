@@ -888,11 +888,12 @@ def test_workflow_and_readme_document_static_replay():
     assert any("karto export-static" in (s.get("run") or "") for s in steps)
     assert "upload-pages-artifact@v5.0.0" in raw
 
+    quickstart = (ROOT / "docs/site/quickstart.md").read_text(encoding="utf-8")
+    assert "### Open the static replay" in quickstart
+    assert "karto export-static --out" in quickstart
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "### Open the static replay" in readme
-    assert "karto export-static --out" in readme
-    assert "docs/screens/replay-hero-01-1440-light.png" in readme
-    assert (ROOT / "docs/screens/replay-hero-01-1440-light.png").is_file()
+    assert "docs/assets/replay-hero-01-1440-light.png" in readme
+    assert (ROOT / "docs/assets/replay-hero-01-1440-light.png").is_file()
 
 
 @pytest.mark.skipif(not CHROME.exists(), reason="headless Chrome is not installed")
@@ -3897,7 +3898,7 @@ def test_export_static_docs_pages(exported_sites):
     eval_page = (syn_dir / "docs/evaluation.html").read_text(encoding="utf-8")
     assert "10 / 10" in eval_page and "1 / 1" in eval_page
     assert (
-        'href="https://github.com/alterminder/karto/blob/main/docs/evaluation.md"'
+        'href="https://github.com/alterminder/karto/blob/main/docs/research/evaluation-log.md"'
         in eval_page
     )
     assert "not zero invented links" in eval_page.lower()

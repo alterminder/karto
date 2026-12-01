@@ -1,0 +1,92 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Stage\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"checkout-canary\",\n      \"uid\": \"808544153b94e186f2ba1eee5110332dcca614a2\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"status\": {\n      \"freightSummary\": \"freight-checkout-canary\",\n      \"health\": {\n        \"status\": \"Healthy\"\n      },\n      \"lastPromotion\": {\n        \"name\": \"old-failed-checkout-canary\",\n        \"phase\": \"Failed\"\n      }\n    }\n  },\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Stage\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"checkout-shop\",\n      \"uid\": \"7542c68ebc89a6993b28f66a4bd108abd4e58663\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"status\": {\n      \"freightSummary\": \"freight-checkout-shop\",\n      \"health\": {\n        \"status\": \"Healthy\"\n      },\n      \"lastPromotion\": {\n        \"name\": \"old-failed-checkout-shop\",\n        \"phase\": \"Failed\"\n      }\n    }\n  },\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Stage\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"payments-perf\",\n      \"uid\": \"04767e3e9c2b9346ab79975c513f59bfef67b267\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"status\": {\n      \"freightSummary\": \"freight-payments-perf\",\n      \"health\": {\n        \"status\": \"Healthy\"\n      },\n      \"lastPromotion\": {\n        \"name\": \"old-failed-payments-perf\",\n        \"phase\": \"Failed\"\n      }\n    }\n  },\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Stage\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"cart-preview\",\n      \"uid\": \"cb89c893c2834a5f332c21ae20b75c2909a356c7\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"status\": {\n      \"freightSummary\": \"freight-cart-preview\",\n      \"health\": {\n        \"status\": \"Healthy\"\n      },\n      \"lastPromotion\": {\n        \"name\": \"old-failed-cart-preview\",\n        \"phase\": \"Failed\"\n      }\n    }\n  }\n]\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "checkout-canary",
+          "uid": "808544153b94e186f2ba1eee5110332dcca614a2",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "status": {
+          "freightSummary": "freight-checkout-canary",
+          "health": {
+            "status": "Healthy"
+          },
+          "lastPromotion": {
+            "name": "old-failed-checkout-canary",
+            "phase": "Failed"
+          }
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "checkout-shop",
+          "uid": "7542c68ebc89a6993b28f66a4bd108abd4e58663",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "status": {
+          "freightSummary": "freight-checkout-shop",
+          "health": {
+            "status": "Healthy"
+          },
+          "lastPromotion": {
+            "name": "old-failed-checkout-shop",
+            "phase": "Failed"
+          }
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "payments-perf",
+          "uid": "04767e3e9c2b9346ab79975c513f59bfef67b267",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "status": {
+          "freightSummary": "freight-payments-perf",
+          "health": {
+            "status": "Healthy"
+          },
+          "lastPromotion": {
+            "name": "old-failed-payments-perf",
+            "phase": "Failed"
+          }
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "cart-preview",
+          "uid": "cb89c893c2834a5f332c21ae20b75c2909a356c7",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "status": {
+          "freightSummary": "freight-cart-preview",
+          "health": {
+            "status": "Healthy"
+          },
+          "lastPromotion": {
+            "name": "old-failed-cart-preview",
+            "phase": "Failed"
+          }
+        }
+      }
+    ]
+  }
+}

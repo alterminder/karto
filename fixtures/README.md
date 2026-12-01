@@ -6,7 +6,7 @@ These files are MCP tool results in the wire shape an MCP server returns:
 built from the upstream source files named below, not captured from a live
 server. The four `kubernetes/resources_*.json` files are a **real capture**
 (17 Nov 2026, reviewed and redacted) from the homelab
-[kubernetes-mcp-server](../README.md#live-demo-topology): the Argo CD
+[kubernetes-mcp-server](../docs/live-setup.md#live-mode-karto-serve-and-compose): the Argo CD
 Application `mcgp-demo` and the Kargo Stage, Freight and Promotion records.
 Both envelopes of each captured file carry the full objects (unlike
 `pods_list`, whose `structuredContent` is compact rows); the mapping uses the
@@ -247,7 +247,7 @@ The join is `Commit.pr_number -> PullRequest.number`. The `MERGED_VIA` edge is
 created only when the PullRequest carries a non-empty `merged_at` timestamp;
 the `merged` boolean alone is not evidence. An open or closed-but-unmerged PR
 never links. Rebase merges give no link. This message/number evidence is weaker
-than a SHA; see the canonical [GitHub merge rule](<../docs/MCP context graph proxy — spec.md#github-merge-link>).
+than a SHA; see the canonical [GitHub merge rule](../docs/design/spec.md#github-merge-link).
 
 **List envelope decision.** The real v2.1.0 list handlers return both the text
 block (bare array) and a typed structured projection

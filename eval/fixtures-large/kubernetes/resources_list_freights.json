@@ -1,0 +1,96 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Freight\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"freight-checkout-canary\",\n      \"uid\": \"322a8d467bd65b92c3a1abee45190c84c06e39ca\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"images\": [\n      {\n        \"tag\": \"8c5d455a297333e9af0bd85eda3a26df647cfe32\",\n        \"repoURL\": \"ghcr.io/demo/shop-checkout\",\n        \"digest\": \"sha256:a639de0155367297d75e2ea82197da1fed7d096da2c1f50f80aa01248b12a84f\"\n      }\n    ],\n    \"origin\": {\n      \"kind\": \"Warehouse\",\n      \"name\": \"checkout-canary\"\n    }\n  },\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Freight\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"freight-checkout-shop\",\n      \"uid\": \"6d85395590cd2c540f23dd5779cdb6ee79cf85ce\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"images\": [\n      {\n        \"tag\": \"8c5d455e233c7031b76398a2bea58675bb8fce7b\",\n        \"repoURL\": \"ghcr.io/demo/shop-checkout\",\n        \"digest\": \"sha256:cab8ac260034250417e3f23f6a90a355f0175e94c32fda81f9dc32f48f76a201\"\n      }\n    ],\n    \"origin\": {\n      \"kind\": \"Warehouse\",\n      \"name\": \"checkout-shop\"\n    }\n  },\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Freight\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"freight-payments-perf\",\n      \"uid\": \"2cb84d174d15c298ade347c992827eeb0b302b90\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"images\": [\n      {\n        \"tag\": \"30f9968bdaf136bca43d9755d8e521f20a909529\",\n        \"repoURL\": \"ghcr.io/demo/shop-checkout\",\n        \"digest\": \"sha256:48b945e7cc82f65b3960267cecb1666dbd1eac987741413fa3ec514684fe7ee4\"\n      }\n    ],\n    \"origin\": {\n      \"kind\": \"Warehouse\",\n      \"name\": \"payments-perf\"\n    }\n  },\n  {\n    \"apiVersion\": \"kargo.akuity.io/v1alpha1\",\n    \"kind\": \"Freight\",\n    \"metadata\": {\n      \"namespace\": \"kargo\",\n      \"name\": \"freight-cart-preview\",\n      \"uid\": \"d04b64a9b595bfdd0254388ba0554a622c12292b\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\"\n    },\n    \"images\": [\n      {\n        \"tag\": \"c02d041fa0fd12aeb3505ba97c2633d16b04a667\",\n        \"repoURL\": \"ghcr.io/demo/shop-checkout\",\n        \"digest\": \"sha256:e30c01d3abfef0c9c1116aa480457e48af2fc9d6ab04ed5681eeaa661db0a6bf\"\n      }\n    ],\n    \"origin\": {\n      \"kind\": \"Warehouse\",\n      \"name\": \"cart-preview\"\n    }\n  }\n]\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Freight",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "freight-checkout-canary",
+          "uid": "322a8d467bd65b92c3a1abee45190c84c06e39ca",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "images": [
+          {
+            "tag": "8c5d455a297333e9af0bd85eda3a26df647cfe32",
+            "repoURL": "ghcr.io/demo/shop-checkout",
+            "digest": "sha256:a639de0155367297d75e2ea82197da1fed7d096da2c1f50f80aa01248b12a84f"
+          }
+        ],
+        "origin": {
+          "kind": "Warehouse",
+          "name": "checkout-canary"
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Freight",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "freight-checkout-shop",
+          "uid": "6d85395590cd2c540f23dd5779cdb6ee79cf85ce",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "images": [
+          {
+            "tag": "8c5d455e233c7031b76398a2bea58675bb8fce7b",
+            "repoURL": "ghcr.io/demo/shop-checkout",
+            "digest": "sha256:cab8ac260034250417e3f23f6a90a355f0175e94c32fda81f9dc32f48f76a201"
+          }
+        ],
+        "origin": {
+          "kind": "Warehouse",
+          "name": "checkout-shop"
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Freight",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "freight-payments-perf",
+          "uid": "2cb84d174d15c298ade347c992827eeb0b302b90",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "images": [
+          {
+            "tag": "30f9968bdaf136bca43d9755d8e521f20a909529",
+            "repoURL": "ghcr.io/demo/shop-checkout",
+            "digest": "sha256:48b945e7cc82f65b3960267cecb1666dbd1eac987741413fa3ec514684fe7ee4"
+          }
+        ],
+        "origin": {
+          "kind": "Warehouse",
+          "name": "payments-perf"
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Freight",
+        "metadata": {
+          "namespace": "kargo",
+          "name": "freight-cart-preview",
+          "uid": "d04b64a9b595bfdd0254388ba0554a622c12292b",
+          "creationTimestamp": "2026-11-17T10:00:00Z"
+        },
+        "images": [
+          {
+            "tag": "c02d041fa0fd12aeb3505ba97c2633d16b04a667",
+            "repoURL": "ghcr.io/demo/shop-checkout",
+            "digest": "sha256:e30c01d3abfef0c9c1116aa480457e48af2fc9d6ab04ed5681eeaa661db0a6bf"
+          }
+        ],
+        "origin": {
+          "kind": "Warehouse",
+          "name": "cart-preview"
+        }
+      }
+    ]
+  }
+}

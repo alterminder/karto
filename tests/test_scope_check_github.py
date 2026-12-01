@@ -1,5 +1,5 @@
 """CB-7: the scope-check GitHub rules for the credential-brokering route
-(docs/credential-brokering.md, "Checker rules for GitHub tools"). One refusal
+(docs/design/credential-brokering.md, "Checker rules for GitHub tools"). One refusal
 test per refused case plus the allowed create_branch -> push_files ->
 create_pull_request sequence. Deterministic and with real validation logic:
 live checks run against FixtureRepo, an in-memory repository that answers the

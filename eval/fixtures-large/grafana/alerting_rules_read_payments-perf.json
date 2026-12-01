@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"uid\": \"payments-perf\",\n  \"title\": \"PaymentsLatency\",\n  \"folder_uid\": \"perf-alerts\",\n  \"rule_group\": \"commerce\",\n  \"state\": \"firing\",\n  \"health\": \"ok\",\n  \"type\": \"alerting\",\n  \"for\": \"0s\",\n  \"last_evaluation\": \"2026-11-17T10:10:00Z\",\n  \"labels\": {\n    \"team\": \"commerce\"\n  },\n  \"annotations\": {\n    \"summary\": \"PaymentsLatency is firing\"\n  },\n  \"alerts\": [\n    {\n      \"labels\": {\n        \"alertname\": \"PaymentsLatency\",\n        \"namespace\": \"perf\",\n        \"pod\": \"payments-9a1b\",\n        \"severity\": \"critical\"\n      },\n      \"annotations\": {\n        \"summary\": \"PaymentsLatency is firing\"\n      },\n      \"state\": \"firing\",\n      \"activeAt\": \"2026-11-17T10:05:00Z\",\n      \"value\": \"0.42\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

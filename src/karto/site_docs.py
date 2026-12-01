@@ -321,7 +321,15 @@ def _render_markdown(md_text: str) -> str:
         r"\1../assets/\2\3",
         rendered,
     )
-    return rendered
+    # Sources link sibling docs as .md and site pages as https://karto.im/ so
+    # they also work on GitHub; the exported site uses its own relative pages.
+    md_to_slug = {md: slug for _section, slug, md, _title in DOCS_NAV}
+    rendered = re.sub(
+        r'href="([a-z-]+\.md)(#[^"]*)?"',
+        lambda m: f'href="{md_to_slug.get(m.group(1), m.group(1))}{m.group(2) or ""}"',
+        rendered,
+    )
+    return rendered.replace('href="https://karto.im/', 'href="../')
 
 
 def _build_sidebar(current_slug: str) -> str:

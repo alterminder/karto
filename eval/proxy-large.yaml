@@ -1,0 +1,15 @@
+mappings: ../mappings
+node_cap: 2000
+evidence_root: ./evidence
+query_timeout: 2.0
+writes: deny
+upstreams:
+  github:
+    prefix: github
+    command: [python, -m, karto.stubs.fixtures, github, --fixtures-dir, eval/fixtures-large]
+  kubernetes:
+    prefix: kubernetes
+    command: [python, -m, karto.stubs.fixtures, kubernetes, --fixtures-dir, eval/fixtures-large]
+  grafana:
+    prefix: grafana
+    command: [python, -m, karto.stubs.fixtures, grafana, --fixtures-dir, eval/fixtures-large]

@@ -236,8 +236,8 @@ def test_docker_note_carries_the_readme_export_command(served, monkeypatch):
     assert command.startswith(f"RUN={runtime.run_id} ")
     assert "\nFILE=path_0005.rl " in command
     assert "karto handoff-config" in command and "mcp.json" in command
-    # One source of truth: the README shows exactly this command.
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    # One source of truth: the handoff doc shows exactly this command.
+    readme = (ROOT / "docs/site/handoff.md").read_text(encoding="utf-8")
     assert textwrap.indent(handoff.DOCKER_EXPORT, "   ") in readme
 
 

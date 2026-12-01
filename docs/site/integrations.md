@@ -8,7 +8,7 @@ Karto speaks standard MCP over `stdio` or streamable HTTP. You can place it dire
 
 Any MCP client that can launch a local command or connect to a streamable HTTP endpoint works with Karto without custom SDK code:
 
-- **Claude Code / Codex / Antigravity:** configure Karto as a `stdio` MCP server pointing at your `mcp-proxy` config file (or the self-contained `karto demo` bundle).
+- **Claude Code / Codex / Antigravity:** configure Karto as a `stdio` MCP server pointing at your `proxy.yaml` config file (or the self-contained `karto demo` bundle).
 - **Separate fixer session:** after an investigation freezes its path, a second agent session mounts only the generated `handoff/<scope_id>/mcp.json` bundle so it sees the verified evidence graph before acting.
 
 Because Karto registers only read-only and graph tools during investigation, the client holds no cluster or GitHub credentials.
@@ -18,7 +18,7 @@ Because Karto registers only read-only and graph tools during investigation, the
 During investigation, Karto aggregates multiple read-only MCP upstreams into one tool namespace:
 
 - **Built-in incident stack:** Kubernetes (pods, ReplicaSets, Deployments, Events), Grafana / Alertmanager / Prometheus, Cilium Hubble, and GitHub read endpoints.
-- **Any other MCP server:** start a session with `draft_mapping` to inspect sample upstream JSON responses and draft field extractors, then review and save the mapping file before running in live mode. See [Mappings](mappings.html) and [Where Karto fits](where-karto-fits.html).
+- **Any other MCP server:** start a session with `draft_mapping` to inspect sample upstream JSON responses and draft field extractors, then review and save the mapping file before running in live mode. See [Mappings](mappings.md) and [Where Karto fits](where-karto-fits.md).
 
 ## 3. `agentgateway` and scoped write enforcement
 
@@ -28,7 +28,7 @@ For live clusters, `agentgateway` sits behind Karto on investigation reads and i
 - **Fix routes (`/scoped/mcp`, `/scoped/github`):** after a human approves `handoff/<scope_id>/brief.md` and mints a short-lived ES256 JWT with `karto issue-token`, the fixing agent connects to `agentgateway`'s mTLS listener.
 - **`scope-check` `extAuthz` sidecar:** verifies the JWT signature, expiration (up to 15 minutes), optional X.509 client certificate binding (`cnf.x5t#S256` with a SPIFFE ID), and every `tools/call` argument before forwarding Kubernetes Pod restarts or single-PR GitHub fixes (minted via `contrib/fixer-issuer`).
 
-See [Handing off with limited access](handoff.html) for the step-by-step handoff and token flow.
+See [Handing off with limited access](handoff.md) for the step-by-step handoff and token flow.
 
 ## 4. Multi-agent runtimes (`kagent` pattern)
 
@@ -48,7 +48,7 @@ What runs today: the `karto` proxy, `handoff_bundle`, `karto issue-token`, `agen
 
 - **In-session store:** Karto writes extracted entities and reviewed cross-server links into an embedded `:memory:` `Relate` graph per session.
 - **Read-only evidence inspection:** `handoff/<scope_id>/mcp.json` runs `karto verify-evidence` into a temporary directory and launches `relate serve --mcp stdio --read-only` so a reviewer or fixer can inspect the frozen `.rl` snapshot without running the full stack.
-- **Interactive and static viewers:** the same trace exports to the live timeline viewer (`karto export-static`) and the offline HTML replay. See [How it works](how-it-works.html) and [What is kept and what is deleted](what-is-kept.html).
+- **Interactive and static viewers:** the same trace exports to the live timeline viewer (`karto export-static`) and the offline HTML replay. See [How it works](how-it-works.md) and [What is kept and what is deleted](what-is-kept.md).
 
 ## Limits and what it costs
 

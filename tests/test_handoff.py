@@ -97,7 +97,7 @@ def test_verify_reports_a_missing_file(tmp_path, capsys):
 def test_handwritten_configs_match_the_generated_gate():
     import re
 
-    for doc in (ROOT / "README.md", SAMPLES / "README.md"):
+    for doc in (ROOT / "docs/site/handoff.md", SAMPLES / "README.md"):
         blocks = re.findall(r"```json\n(.*?)```", doc.read_text(), re.S)
         configs = [json.loads(b) for b in blocks if "incident-evidence" in b]
         assert configs, doc
@@ -114,14 +114,14 @@ def _tree(root: Path) -> dict[str, tuple[int, int]]:
 
 
 def test_docker_export_helper_refuses_anything_but_a_run_id(tmp_path):
-    """The README's helper body, run without Docker: /evidence and /out are
+    """The handoff doc's helper body, run without Docker: /evidence and /out are
     remapped into a temp layout. Only a 32-hex run ID copies; nothing outside
     /out/<run> is created or changed."""
     import os
     import re
     import subprocess
 
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "docs/site/handoff.md").read_text()
     body = re.search(r"alpine \\\n\s+sh -c '([^']*)' sh \"\$RUN\"", readme).group(1)
     evidence, out = tmp_path / "evidence", tmp_path / "out"
     body = body.replace("/evidence/", f"{evidence}/").replace("/out", str(out))
@@ -350,7 +350,7 @@ def test_handoff_config_refuses_on_a_digest_mismatch_or_a_missing_file(
 def _readme_export_block() -> str:
     import re
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (ROOT / "docs/site/handoff.md").read_text(encoding="utf-8")
     (block,) = re.findall(r"```sh\n(\s+RUN=<run_uuid>.*?)```", readme, re.S)
     return block
 
@@ -359,7 +359,7 @@ def _readme_export_block() -> str:
 def test_readme_export_and_config_steps_run_end_to_end_without_docker(
     demo_run, tmp_path, name
 ):
-    """The README's two steps as documented, with Docker swapped for a plain
+    """The handoff doc's two steps as documented, with Docker swapped for a plain
     ``sh -c``: /evidence and /out are remapped to temp directories, and the
     working directory carries the nasty name."""
     import os

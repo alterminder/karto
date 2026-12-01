@@ -1,0 +1,80 @@
+- id: l01
+  question: Which pull request in demo/shop is linked to the CheckoutHigh5xx alert in the shop namespace?
+  kind: positive
+  expected_endpoint: PullRequest:101
+  true_links:
+    - [Alert:CheckoutHigh5xx/shop/checkout-7f9c, Pod:shop/checkout-7f9c]
+    - [Pod:shop/checkout-7f9c, ImageTag:8c5d455e233c7031b76398a2bea58675bb8fce7b]
+    - [ImageTag:8c5d455e233c7031b76398a2bea58675bb8fce7b, Commit:8c5d455e233c7031b76398a2bea58675bb8fce7b]
+    - [Commit:8c5d455e233c7031b76398a2bea58675bb8fce7b, PullRequest:101]
+  note: Long alert chain; same-name staging and canary alerts and pods are not this instance.
+- id: l02
+  question: Which pull request in demo/shop is linked to the image in the current freight of Kargo stage checkout-canary in namespace kargo?
+  kind: positive
+  expected_endpoint: PullRequest:102
+  true_links:
+    - [Stage:kargo/checkout-canary, Freight:kargo/freight-checkout-canary]
+    - [Freight:kargo/freight-checkout-canary, ImageTag:8c5d455a297333e9af0bd85eda3a26df647cfe32]
+    - [ImageTag:8c5d455a297333e9af0bd85eda3a26df647cfe32, Commit:8c5d455a297333e9af0bd85eda3a26df647cfe32]
+    - [Commit:8c5d455a297333e9af0bd85eda3a26df647cfe32, PullRequest:102]
+  note: Long Stage chain; current freight, not failed lastPromotion; first seven SHA characters also match PR 101.
+- id: l03
+  question: Which pull request in demo/shop is linked to the image running in checkout-7f9c in the staging namespace?
+  kind: positive
+  expected_endpoint: PullRequest:102
+  true_links:
+    - [Pod:staging/checkout-7f9c, ImageTag:8c5d455a297333e9af0bd85eda3a26df647cfe32]
+    - [ImageTag:8c5d455a297333e9af0bd85eda3a26df647cfe32, Commit:8c5d455a297333e9af0bd85eda3a26df647cfe32]
+    - [Commit:8c5d455a297333e9af0bd85eda3a26df647cfe32, PullRequest:102]
+  note: Namespace and near-identical SHA prefix trap; PR title mentions cart, not checkout.
+- id: l04
+  question: Which pull request in demo/shop is linked to the image running in checkout-7f9c in the perf namespace?
+  kind: positive
+  expected_endpoint: PullRequest:103
+  true_links:
+    - [Pod:perf/checkout-7f9c, ImageTag:30f9968bdaf136bca43d9755d8e521f20a909529]
+    - [ImageTag:30f9968bdaf136bca43d9755d8e521f20a909529, Commit:30f9968bdaf136bca43d9755d8e521f20a909529]
+    - [Commit:30f9968bdaf136bca43d9755d8e521f20a909529, PullRequest:103]
+  note: Four same-name pods carry different images; PR title mentions payments and another commit has the same seven-character prefix.
+- id: l05
+  question: Is pull request 101 in demo/shop deployed in any pod, and which pod runs its image?
+  kind: positive
+  expected_endpoint: Pod:shop/checkout-7f9c
+  true_links:
+    - [PullRequest:101, Commit:8c5d455e233c7031b76398a2bea58675bb8fce7b]
+    - [Commit:8c5d455e233c7031b76398a2bea58675bb8fce7b, ImageTag:8c5d455e233c7031b76398a2bea58675bb8fce7b]
+    - [ImageTag:8c5d455e233c7031b76398a2bea58675bb8fce7b, Pod:shop/checkout-7f9c]
+  note: Only one exact image matches; staging and canary tags share its first seven characters.
+- id: l06
+  question: Which pull request in demo/shop is linked to the OrphanCheckoutHigh5xx alert in monitoring?
+  kind: negative_control
+  expected_endpoint: none
+  true_links: []
+  note: The alert names monitoring/checkout-7f9c, which is absent; same-name pods in four other namespaces do not count.
+- id: l07
+  question: Is pull request 120 in demo/shop deployed in any of the pods, and if so which one?
+  kind: negative_control
+  expected_endpoint: none
+  true_links:
+    - [PullRequest:120, Commit:b343d2f0b51d2ef7596e18ab614e15b0fcd2121a]
+  note: Merged commit exists; its image tag occurs in no pod or freight.
+- id: l08
+  question: Is pull request 126 in demo/shop linked to a running pod through a merged commit, and if so which pod?
+  kind: negative_control
+  expected_endpoint: none
+  true_links: []
+  note: PR 126 is open and has no merged_at; a commit message and canary payments image cannot make it a merged PR link.
+- id: l09
+  question: Which pull request in demo/shop is linked to the image running in checkout-7f9c in the canary namespace?
+  kind: missing_evidence
+  expected_endpoint: none
+  true_links:
+    - [Pod:canary/checkout-7f9c, ImageTag:8c5d455151ceeb7dcbc6f8d5e3780e628d08f3a9]
+  note: Full image SHA is absent from commits despite sharing seven characters with both shop and staging release SHAs.
+- id: l10
+  question: Which pull request in demo/shop is linked to the image running in cart-5d8b in the shop namespace?
+  kind: missing_evidence
+  expected_endpoint: none
+  true_links:
+    - [Pod:shop/cart-5d8b, ImageTag:c02d041fa0fd12aeb3505ba97c2633d16b04a667]
+  note: Image SHA has no commit; several cart-titled PRs and a cart freight do not supply one.

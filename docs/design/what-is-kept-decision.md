@@ -9,7 +9,7 @@ The distinction is a record of what was observed at a given time versus a claim 
 ## Why the working graph is deleted
 
 - **Staleness.** Pods restart, alerts resolve and branches move. An incident may last longer than a few minutes; its session label guarantees no freshness. Source/observation times remain evidence, and live state must be checked before a proposal.
-- **Partial coverage.** One agent/proxy process accumulates one investigation, including follow-up questions. A missing edge means the agent did not fetch enough, not that no relation exists. An unrelated incident resets the graph; all HTTP clients of a process share it (see [incident lifecycle](../README.md#per-incident-sessions)).
+- **Partial coverage.** One agent/proxy process accumulates one investigation, including follow-up questions. A missing edge means the agent did not fetch enough, not that no relation exists. An unrelated incident resets the graph; all HTTP clients of a process share it (see [incident lifecycle](../live-setup.md#per-incident-sessions)).
 - **Data retention and trust.** Results may hold configuration and credentials. Retaining a graph creates access-control, retention and poisoning obligations. Only reviewed, redacted answer slices persist.
 - **Operations.** An in-memory graph needs no shared graph service or growing current-state cache. Relate holds the whole graph in RAM.
 
@@ -34,7 +34,7 @@ those observations, not present state.
 | Per-session `evidence.rl` | One store per run, merged from its path files at session close, then hashed | Planned |
 | Content-addressed commit/image cache; whole-graph snapshots | Separate later design | Planned |
 
-[What is kept](../README.md#what-is-kept) and the [spec ledger schema](<MCP context graph proxy — spec.md#evidence-ledger>) are the canonical inventory. Evidence is redacted before writing; it is still sensitive data, not a promise that all retained text is harmless.
+[What is kept](../site/what-is-kept.md) and the [spec ledger schema](spec.md#evidence-ledger) are the canonical inventory. Evidence is redacted before writing; it is still sensitive data, not a promise that all retained text is harmless.
 
 ## Relation to Neo4j's context graph
 
@@ -51,7 +51,7 @@ The trace layer uses portable Relate files. Querying saved traces does not reviv
 ## Consequences and open questions
 
 - Agent-supplied `question` is data, not evidence or an instruction. The proxy cannot see the final chat answer and does not save it.
-- A kept path can be handed to another evidence reader. The canonical [handoff gate](../README.md#hand-off-to-a-fixing-agent) copies privately, verifies that copy against a trusted ledger and serves the same copy read-only. A digest proves integrity relative to the ledger, not authorization; someone who can rewrite both can forge the pair.
+- A kept path can be handed to another evidence reader. The canonical [handoff gate](../site/handoff.md) copies privately, verifies that copy against a trusted ledger and serves the same copy read-only. A digest proves integrity relative to the ledger, not authorization; someone who can rewrite both can forge the pair.
 - Proposal-only v1 writes nothing upstream. Re-check live state before proposing a fix; evidence cannot authorize a write.
 - Future cross-session queries must phrase results as observations and allow filtering by `mapping_rev` and `schema_version`.
 

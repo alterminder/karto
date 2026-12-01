@@ -1,7 +1,7 @@
 # Round 3 evaluation overview (agy gemini-4-neon-high)
 
 A plain-language summary of the third evaluation round, for readers who have
-not read the [full report](evaluation.md). Round 3 stopped at **70 of 90
+not read the [full report](evaluation-log.md). Round 3 stopped at **70 of 90
 planned runs** due to the **agy (Gemini) weekly quota limit**, not the results.
 
 ## What we ran
@@ -129,4 +129,4 @@ The published totals additionally exclude q08 in all arms: run the same
 scorer on a temporary copy of the archive with the `q08` directory removed
 (the archive itself is never modified). Full tables, the invalid-run audit,
 alias sensitivity, evidence verification and limitations are in the
-[Round 3 section of evaluation.md](evaluation.md#round-3-results--agy-gemini-4-neon-high-closed-at-7090-agy-weekly-quota).
+[Round 3 section of evaluation.md](evaluation-log.md#round-3-results--agy-gemini-4-neon-high-stopped-at-7090-agy-weekly-quota).

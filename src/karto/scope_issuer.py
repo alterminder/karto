@@ -9,7 +9,7 @@ It is read-only with respect to every
 upstream system: the only writes are the audit record in the audit directory
 and, for ``--keygen``, the key pair it is asked to create.
 
-Token claims (also documented in docs/graph-scoped-gateway-access.md):
+Token claims (also documented in docs/design/graph-scoped-gateway-access.md):
 ``iss``, ``aud``, ``sub``, ``iat``, ``exp``, ``jti``, ``scope_id``, ``run_id``,
 ``generation`` (the manifest's frozen generation), ``bundle_digest`` (SHA-256
 of manifest.json), ``mode``, ``resources`` (the

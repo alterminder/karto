@@ -2,7 +2,7 @@
 
 Detailed operator documentation for running **Karto** (MCP context graph proxy) against live Kubernetes, Grafana, Hubble, OCI registry, and GitHub MCP servers, locally via Docker Compose or behind `agentgateway`.
 
-> For the two-minute local demo with no cluster or API keys, see the [README](../README.md#run-it-judge-route). For client and runtime wiring patterns, see [Integrations](site/integrations.md).
+> For the two-minute local demo with no cluster or API keys, see the [README](../README.md#quick-start). For client and runtime wiring patterns, see [Integrations](site/integrations.md).
 
 ## Contents
 
@@ -108,7 +108,7 @@ You supply and manage the upstream MCP servers; Karto does not provision live de
 
 ## Behind `agentgateway` and scoped write access
 
-![Where the proxy sits](placement.svg)
+![Where the proxy sits](design/placement.svg)
 
 [agentgateway 1.7.0](https://github.com/agentgateway/agentgateway/releases/tag/v1.7.0) is the recommended gateway when you need centralized identity, per-tool authorization, guardrails, downstream credentials/connections, and OpenTelemetry. Karto adds the evidence graph and enforces its own [read-only policy](#read-only-policy-and-log-redaction) as a second boundary; it never trusts a gateway to block writes. Keep one agent per `karto` process/port.
 
@@ -151,7 +151,7 @@ For setups without a gateway, a direct `github` tile (`https://api.githubcopilot
 
 ### Scoped fix enforcement: `issue-token` and `scope-check`
 
-Two commands enforce a human-approved handoff scope for a separate fixing agent connecting through `agentgateway`'s scoped routes ([design doc](graph-scoped-gateway-access.md)):
+Two commands enforce a human-approved handoff scope for a separate fixing agent connecting through `agentgateway`'s scoped routes ([design doc](design/graph-scoped-gateway-access.md)):
 
 ```sh
 karto issue-token --keygen keys/        # ES256 key.pem (0600) + jwks.json
@@ -166,11 +166,11 @@ karto scope-check --jwks keys/jwks.json --issuer karto-scope-issuer \
 Key properties:
 
 - **Manual approval by default:** `issue-token` verifies the handoff bundle's SHA-256 manifest, signs only explicitly approved `KIND:namespace/name:action` pairs, caps TTL at 15 minutes, always denies `Secret`, and logs audit records (never the token) to `issued/`.
-- **Optional certificate binding (CB-11):** `--agent-id spiffe://... --agent-cert agent.pem` binds the JWT to the fixer's mTLS X.509 certificate via RFC 8705 `cnf.x5t#S256`. Pairs with `x-scope-check-require-binding: true` (gateway-set from `source.tls` in `examples/scoped-gateway/mtls-policy.yaml`) or `scope-check --require-binding`.
+- **Optional certificate binding:** `--agent-id spiffe://... --agent-cert agent.pem` binds the JWT to the fixer's mTLS X.509 certificate via RFC 8705 `cnf.x5t#S256`. Pairs with `x-scope-check-require-binding: true` (gateway-set from `source.tls` in `examples/scoped-gateway/mtls-policy.yaml`) or `scope-check --require-binding`.
 - **`scope-check` `extAuthz` sidecar:** checks every `tools/call` against the token scope, failing closed on batches, truncated bodies, unknown methods, and unknown tools.
 - **Supported write rules:**
   - Kubernetes `restart` (`/scoped/mcp`): allows `kubernetes_pods_delete` only for path Pods belonging to the approved Deployment, consuming the single-use `jti` (`--state-file` persists consumption across restarts; reads remain allowed until expiry).
-  - GitHub `revert_pr` / one-PR fix (`/scoped/github`): brokers a short-lived GitHub App token via [contrib/fixer-issuer](../contrib/fixer-issuer), allowing at most one PR per scope and refusing pushes that alter executable or symlink file modes ([credential brokering](credential-brokering.md)).
+  - GitHub `revert_pr` / one-PR fix (`/scoped/github`): brokers a short-lived GitHub App token via [contrib/fixer-issuer](../contrib/fixer-issuer), allowing at most one PR per scope and refusing pushes that alter executable or symlink file modes ([credential brokering](design/credential-brokering.md)).
   - **Session-safe JSON-RPC refusals:** `x-scope-check-mode: metadata` paired with the POST-only `/scoped/mcp` + plain non-POST route split returns JSON-RPC `-32001` on refused `tools/call` calls without terminating the MCP SSE session.
 
 ---

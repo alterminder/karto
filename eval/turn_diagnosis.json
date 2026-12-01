@@ -1,0 +1,3011 @@
+{
+  "source": "eval/runs/20261117T204200Z",
+  "per_question": {
+    "q01": [
+      {
+        "dangling_join_hint": 1,
+        "path": 1
+      },
+      {
+        "dangling_join_hint": 1,
+        "path": 1
+      },
+      {
+        "dangling_join_hint": 1,
+        "path": 1
+      }
+    ],
+    "q02": [
+      {
+        "missing_start_candidates": 6,
+        "path": 1
+      },
+      {
+        "missing_start_candidates": 3,
+        "dangling_join_hint": 1,
+        "path": 1
+      },
+      {
+        "missing_start_candidates": 4,
+        "dangling_join_hint": 1,
+        "path": 1
+      }
+    ],
+    "q03": [
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 1,
+        "path": 1
+      },
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 1,
+        "path": 1
+      },
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 1,
+        "path": 1
+      }
+    ],
+    "q04": [
+      {
+        "dangling_join_hint": 2,
+        "path": 1
+      },
+      {
+        "dangling_join_hint": 2,
+        "path": 1
+      },
+      {
+        "dangling_join_hint": 2,
+        "path": 1
+      }
+    ],
+    "q05": [
+      {
+        "missing_start_candidates": 4,
+        "dangling_join_hint": 1
+      },
+      {
+        "missing_start_candidates": 4,
+        "dangling_join_hint": 2
+      },
+      {
+        "missing_start_candidates": 5,
+        "dangling_join_hint": 2
+      }
+    ],
+    "q06": [
+      {
+        "dangling_join_hint": 3
+      },
+      {
+        "dangling_join_hint": 2
+      },
+      {
+        "dangling_join_hint": 3
+      }
+    ],
+    "q07": [
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 1
+      },
+      {
+        "dangling_join_hint": 1
+      },
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 1
+      }
+    ],
+    "q08": [
+      {
+        "dangling_join_hint": 1
+      },
+      {
+        "dangling_join_hint": 2
+      },
+      {
+        "dangling_join_hint": 1
+      }
+    ],
+    "q09": [
+      {
+        "dangling_join_hint": 2
+      },
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 2
+      },
+      {
+        "missing_start_candidates": 1,
+        "dangling_join_hint": 2
+      }
+    ],
+    "q10": [
+      {
+        "dangling_join_hint": 2
+      },
+      {
+        "dangling_join_hint": 2
+      },
+      {
+        "dangling_join_hint": 2
+      }
+    ]
+  },
+  "graph_calls": [
+    {
+      "run": "q01/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q01/proxy/run_01",
+      "category": "path",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q01/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q01/proxy/run_02",
+      "category": "path",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q01/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q01/proxy/run_03",
+      "category": "path",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "list",
+            "search_rule_name": "CheckoutHigh5xx"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:checkout-high-5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:checkout-high-5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Pod:checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod with that key in this session graph; call graph_path again with start set to one of: Pod:shop/checkout-7f9c, Pod:shop/cart-5d8b, Pod:shop/catalog-6c7d, Pod:shop/payments-9a1b",
+          "candidates": [
+            "Pod:shop/checkout-7f9c",
+            "Pod:shop/cart-5d8b",
+            "Pod:shop/catalog-6c7d",
+            "Pod:shop/payments-9a1b"
+          ],
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:shop-alerts/checkout-high-5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_01",
+      "category": "path",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:checkout-high-5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "checkout-high-5xx"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert with that key in this session graph; call graph_path again with start set to one of: Alert:CheckoutHigh5xx/shop/checkout-7f9c",
+          "candidates": [
+            "Alert:CheckoutHigh5xx/shop/checkout-7f9c"
+          ],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx/shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_02",
+      "category": "path",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx/shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "list",
+            "search_rule_name": "CheckoutHigh5xx"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:checkout-high-5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "checkout-high-5xx"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert with that key in this session graph; call graph_path again with start set to one of: Alert:CheckoutHigh5xx/shop/checkout-7f9c",
+          "candidates": [
+            "Alert:CheckoutHigh5xx/shop/checkout-7f9c"
+          ],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q02/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx/shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q02/proxy/run_03",
+      "category": "path",
+      "input": {
+        "start": "Alert:CheckoutHigh5xx/shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q03/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Pod:checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod with that key in this session graph; call graph_path again with start set to one of: Pod:shop/checkout-7f9c",
+          "candidates": [
+            "Pod:shop/checkout-7f9c"
+          ],
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q03/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q03/proxy/run_01",
+      "category": "path",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q03/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Pod:checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod with that key in this session graph; call graph_path again with start set to one of: Pod:shop/checkout-7f9c",
+          "candidates": [
+            "Pod:shop/checkout-7f9c"
+          ],
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q03/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_pull_request_read",
+          "input": {
+            "method": "get",
+            "owner": "demo",
+            "repo": "shop",
+            "pullNumber": 42
+          }
+        }
+      ]
+    },
+    {
+      "run": "q03/proxy/run_02",
+      "category": "path",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q03/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Pod:checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod with that key in this session graph; call graph_path again with start set to one of: Pod:shop/checkout-7f9c",
+          "candidates": [
+            "Pod:shop/checkout-7f9c"
+          ],
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q03/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q03/proxy/run_03",
+      "category": "path",
+      "input": {
+        "start": "Pod:shop/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q04/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q04/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "checkout-high-5xx"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "prometheus-config-reload"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q04/proxy/run_01",
+      "category": "path",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q04/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q04/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "checkout-high-5xx"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q04/proxy/run_02",
+      "category": "path",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q04/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q04/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod shop/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10 (record not fetched in this session)",
+          "from": "ImageTag 1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "checkout-high-5xx"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q04/proxy/run_03",
+      "category": "path",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Alert"
+      },
+      "hints": [],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "list",
+            "search_rule_name": "PrometheusConfigReloadFailed"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:prometheus-config-reload",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "prometheus-config-reload"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "prometheus-0",
+            "namespace": "monitoring"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert with that key in this session graph; call graph_path again with start set to one of: Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "candidates": [
+            "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0"
+          ],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod linked to Alert PrometheusConfigReloadFailed/monitoring/prometheus-0 (record not fetched in this session)",
+          "from": "Alert PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "monitoring"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "list",
+            "search_rule_name": "PrometheusConfigReloadFailed"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:prometheus-config-reload",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "prometheus-config-reload"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert with that key in this session graph; call graph_path again with start set to one of: Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "candidates": [
+            "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0"
+          ],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod linked to Alert PrometheusConfigReloadFailed/monitoring/prometheus-0 (record not fetched in this session)",
+          "from": "Alert PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "prometheus-0",
+            "namespace": "monitoring"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "monitoring"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod linked to Alert PrometheusConfigReloadFailed/monitoring/prometheus-0 (record not fetched in this session)",
+          "from": "Alert PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "list",
+            "search_rule_name": "PrometheusConfigReloadFailed"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:prometheus-config-reload",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert records in this session graph yet (fetch them from grafana first)",
+          "candidates": [],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__grafana_alerting_rules_read",
+          "input": {
+            "operation": "get",
+            "rule_uid": "prometheus-config-reload"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert with that key in this session graph; call graph_path again with start set to one of: Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "candidates": [
+            "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0"
+          ],
+          "produced_by": "grafana"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod linked to Alert PrometheusConfigReloadFailed/monitoring/prometheus-0 (record not fetched in this session)",
+          "from": "Alert PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "prometheus-0",
+            "namespace": "monitoring"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "monitoring"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q05/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod linked to Alert PrometheusConfigReloadFailed/monitoring/prometheus-0 (record not fetched in this session)",
+          "from": "Alert PrometheusConfigReloadFailed/monitoring/prometheus-0",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q06/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 44 (record not fetched in this session)",
+          "from": "PullRequest 44",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        }
+      ]
+    },
+    {
+      "run": "q06/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no ImageTag linked to Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e (record not fetched in this session)",
+          "from": "Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "catalog-6c7d"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "payments-9a1b"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "staging"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q06/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no ImageTag linked to Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e (record not fetched in this session)",
+          "from": "Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q06/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 44 (record not fetched in this session)",
+          "from": "PullRequest 44",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7081"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "catalog-6c7d",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "payments-9a1b",
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q06/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no ImageTag linked to Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e (record not fetched in this session)",
+          "from": "Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list_in_namespace",
+          "input": {
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q06/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 44 (record not fetched in this session)",
+          "from": "PullRequest 44",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        }
+      ]
+    },
+    {
+      "run": "q06/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no ImageTag linked to Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e (record not fetched in this session)",
+          "from": "Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "catalog-6c7d"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "payments-9a1b"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b",
+            "namespace": "staging"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q06/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:44",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no ImageTag linked to Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e (record not fetched in this session)",
+          "from": "Commit 2ae7440194b3309cfa5a9e8aa932e32e4e577b0e",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q07/proxy/run_01",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "PullRequest:demo/shop#42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no PullRequest with that key in this session graph; call graph_path again with start set to one of: PullRequest:42",
+          "candidates": [
+            "PullRequest:42"
+          ],
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q07/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "run": "q07/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list",
+          "input": {}
+        },
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "7d2e9f0a1b3c4d5e6f708192a3b4c5d6e7f80912"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q07/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "PullRequest:demo/shop#42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no PullRequest with that key in this session graph; call graph_path again with start set to one of: PullRequest:42",
+          "candidates": [
+            "PullRequest:42"
+          ],
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q07/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "PullRequest:42",
+        "end_type": "Pod"
+      },
+      "hints": [
+        {
+          "hint": "no Commit linked to PullRequest 42 (record not fetched in this session)",
+          "from": "PullRequest 42",
+          "rule": "Commit.pr_number -> PullRequest.number",
+          "produced_by": "github"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "perPage": 10
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_list",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "run": "q08/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:staging/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "D7251A3710932F0D375B4A5628D0A9D9572FD6B0"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "d7251a3710932f0d375b4a5628d0a9d9572fd6b0"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_get",
+          "input": {
+            "kind": "Pod",
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q08/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:staging/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "D7251A3710932F0D375B4A5628D0A9D9572FD6B0"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "d7251a3710932f0d375b4a5628d0a9d9572fd6b0"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q08/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "ImageTag:D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_get",
+          "input": {
+            "kind": "Pod",
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q08/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:staging/checkout-7f9c",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod staging/checkout-7f9c (record not fetched in this session)",
+          "from": "Pod staging/checkout-7f9c",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 (record not fetched in this session)",
+          "from": "ImageTag D7251A3710932F0D375B4A5628D0A9D9572FD6B0",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "D7251A3710932F0D375B4A5628D0A9D9572FD6B0"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "d7251a3710932f0d375b4a5628d0a9d9572fd6b0"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_get",
+          "input": {
+            "kind": "Pod",
+            "name": "checkout-7f9c",
+            "namespace": "staging"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q09/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/cart-5d8b",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "8bfb4e1aa590eab8f08f837b97acf5803a5737ed"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_pods_get",
+          "input": {
+            "name": "cart-5d8b",
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q09/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "ImageTag:8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_list",
+          "input": {
+            "apiVersion": "kargo.akuity.io/v1alpha1",
+            "kind": "Freight",
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q09/proxy/run_02",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Pod:cart-5d8b",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod with that key in this session graph; call graph_path again with start set to one of: Pod:shop/cart-5d8b, Pod:shop/catalog-6c7d, Pod:shop/checkout-7f9c, Pod:shop/payments-9a1b",
+          "candidates": [
+            "Pod:shop/cart-5d8b",
+            "Pod:shop/catalog-6c7d",
+            "Pod:shop/checkout-7f9c",
+            "Pod:shop/payments-9a1b"
+          ],
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q09/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/cart-5d8b",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "8bfb4e1aa590eab8f08f837b97acf5803a5737ed"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q09/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/cart-5d8b",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_get",
+          "input": {
+            "kind": "Pod",
+            "name": "cart-5d8b",
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q09/proxy/run_03",
+      "category": "missing_start_candidates",
+      "input": {
+        "start": "Pod:cart-5d8b",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Pod with that key in this session graph; call graph_path again with start set to one of: Pod:shop/cart-5d8b, Pod:shop/catalog-6c7d, Pod:shop/checkout-7f9c, Pod:shop/payments-9a1b",
+          "candidates": [
+            "Pod:shop/cart-5d8b",
+            "Pod:shop/catalog-6c7d",
+            "Pod:shop/checkout-7f9c",
+            "Pod:shop/payments-9a1b"
+          ],
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": []
+    },
+    {
+      "run": "q09/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/cart-5d8b",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "8bfb4e1aa590eab8f08f837b97acf5803a5737ed"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q09/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/cart-5d8b",
+        "end_type": "PullRequest",
+        "max_hops": 8
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/cart-5d8b (record not fetched in this session)",
+          "from": "Pod shop/cart-5d8b",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed (record not fetched in this session)",
+          "from": "ImageTag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_list",
+          "input": {
+            "apiVersion": "kargo.akuity.io/v1alpha1",
+            "kind": "Freight",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_list",
+          "input": {
+            "apiVersion": "argoproj.io/v1alpha1",
+            "kind": "Application",
+            "namespace": "argocd"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q10/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/catalog-6c7d",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "41dabae7b9269b285d97d343465fadf2fc075403"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q10/proxy/run_01",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "ImageTag:41dabae7b9269b285d97d343465fadf2fc075403",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_get",
+          "input": {
+            "kind": "Pod",
+            "name": "catalog-6c7d",
+            "namespace": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q10/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/catalog-6c7d",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "41dabae7b9269b285d97d343465fadf2fc075403"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q10/proxy/run_02",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/catalog-6c7d",
+        "end_type": "Commit"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_list",
+          "input": {
+            "apiVersion": "kargo.akuity.io/v1alpha1",
+            "kind": "Freight",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "15b03a39b8c7b1ffd9a6ce5cc838e78d98bf81d6"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q10/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "Pod:shop/catalog-6c7d",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__github_get_commit",
+          "input": {
+            "owner": "demo",
+            "repo": "shop",
+            "sha": "41dabae7b9269b285d97d343465fadf2fc075403"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_pull_requests",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_list_commits",
+          "input": {
+            "owner": "demo",
+            "repo": "shop"
+          }
+        }
+      ]
+    },
+    {
+      "run": "q10/proxy/run_03",
+      "category": "dangling_join_hint",
+      "input": {
+        "start": "ImageTag:41dabae7b9269b285d97d343465fadf2fc075403",
+        "end_type": "PullRequest"
+      },
+      "hints": [
+        {
+          "hint": "no Alert linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Alert.namespace+pod -> Pod.namespace+name",
+          "produced_by": "grafana"
+        },
+        {
+          "hint": "no Application linked to Pod shop/catalog-6c7d (record not fetched in this session)",
+          "from": "Pod shop/catalog-6c7d",
+          "rule": "Application.destination_namespace -> Pod.namespace",
+          "produced_by": "kubernetes"
+        },
+        {
+          "hint": "no Commit linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "ImageTag.tag -> Commit.sha",
+          "produced_by": "github"
+        },
+        {
+          "hint": "no Freight linked to ImageTag 41dabae7b9269b285d97d343465fadf2fc075403 (record not fetched in this session)",
+          "from": "ImageTag 41dabae7b9269b285d97d343465fadf2fc075403",
+          "rule": "Freight.tag -> ImageTag.tag",
+          "produced_by": "kubernetes"
+        }
+      ],
+      "following_fetches": [
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_list",
+          "input": {
+            "kind": "Application",
+            "apiVersion": "argoproj.io/v1alpha1"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__kubernetes_resources_list",
+          "input": {
+            "kind": "Freight",
+            "apiVersion": "kargo.akuity.io/v1alpha1",
+            "namespace": "shop"
+          }
+        },
+        {
+          "tool": "mcp__context-graph__github_pull_request_read",
+          "input": {
+            "method": "get_commits",
+            "owner": "demo",
+            "repo": "shop",
+            "pullNumber": 40
+          }
+        }
+      ]
+    }
+  ]
+}

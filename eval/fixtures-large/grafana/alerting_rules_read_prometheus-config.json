@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"uid\": \"prometheus-config\",\n  \"title\": \"PrometheusConfigReloadFailed\",\n  \"folder_uid\": \"monitoring-alerts\",\n  \"rule_group\": \"commerce\",\n  \"state\": \"firing\",\n  \"health\": \"ok\",\n  \"type\": \"alerting\",\n  \"for\": \"0s\",\n  \"last_evaluation\": \"2026-11-17T10:10:00Z\",\n  \"labels\": {\n    \"team\": \"commerce\"\n  },\n  \"annotations\": {\n    \"summary\": \"PrometheusConfigReloadFailed is firing\"\n  },\n  \"alerts\": [\n    {\n      \"labels\": {\n        \"alertname\": \"PrometheusConfigReloadFailed\",\n        \"namespace\": \"monitoring\",\n        \"pod\": \"prometheus-0\",\n        \"severity\": \"critical\"\n      },\n      \"annotations\": {\n        \"summary\": \"PrometheusConfigReloadFailed is firing\"\n      },\n      \"state\": \"firing\",\n      \"activeAt\": \"2026-11-17T10:05:00Z\",\n      \"value\": \"0.42\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 """The fixer issuer: RFC 8693 token exchange for GitHub behind agentgateway (CB-6).
 
-``POST /token`` is the credential broker of [credential brokering](../../docs/credential-brokering.md):
+``POST /token`` is the credential broker of [credential brokering](../../docs/design/credential-brokering.md):
 the fixing agent holds only a scope JWT, agentgateway exchanges that JWT here
 for a repository-scoped GitHub App installation token, and injects only the
 token it gets back upstream. The agent never holds a GitHub credential.

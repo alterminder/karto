@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"uid\": \"checkout-shop\",\n  \"title\": \"CheckoutHigh5xx\",\n  \"folder_uid\": \"shop-alerts\",\n  \"rule_group\": \"commerce\",\n  \"state\": \"firing\",\n  \"health\": \"ok\",\n  \"type\": \"alerting\",\n  \"for\": \"0s\",\n  \"last_evaluation\": \"2026-11-17T10:10:00Z\",\n  \"labels\": {\n    \"team\": \"commerce\"\n  },\n  \"annotations\": {\n    \"summary\": \"CheckoutHigh5xx is firing\"\n  },\n  \"alerts\": [\n    {\n      \"labels\": {\n        \"alertname\": \"CheckoutHigh5xx\",\n        \"namespace\": \"shop\",\n        \"pod\": \"checkout-7f9c\",\n        \"severity\": \"critical\"\n      },\n      \"annotations\": {\n        \"summary\": \"CheckoutHigh5xx is firing\"\n      },\n      \"state\": \"firing\",\n      \"activeAt\": \"2026-11-17T10:05:00Z\",\n      \"value\": \"0.42\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

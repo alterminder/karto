@@ -128,11 +128,10 @@ def test_try_it_is_self_contained_and_accessible_markup():
     assert not re.search(r"-p\s+(?:8765|8000):", html)
     assert "down -v" not in html
 
-    # README links to docs/try-it.html near the top of "Run it (judge route)".
+    # README links to docs/try-it.html inside its "Quick start" section.
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    judge_idx = readme.index("## Run it (judge route)")
-    link_idx = readme.index("docs/try-it.html", judge_idx)
-    assert link_idx - judge_idx < 300
+    quick_start = readme.split("## Quick start", 1)[1].split("\n## ", 1)[0]
+    assert "docs/try-it.html" in quick_start
 
 
 def test_try_it_all_input_combinations_yield_valid_path_with_steps():
@@ -328,9 +327,9 @@ console.log(JSON.stringify({
 
     # A1+ binds loopback, runs --fixer, and accurately describes stub writer vs real agentgateway.
     assert checks["A1_plus"]["pathId"] == "A1+"
-    # The Docker command must match the merged README's --fixer quick start exactly.
+    # The Docker command must match the quickstart doc's --fixer section exactly.
     readme_fixer_cmd = "docker run --rm -p 127.0.0.1:8765:8765 karto:dev demo --fixer"
-    assert readme_fixer_cmd in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert readme_fixer_cmd in (ROOT / "docs/site/quickstart.md").read_text(encoding="utf-8")
     assert readme_fixer_cmd in checks["A1_plus"]["commands"]
     wont_a1_plus = " ".join(checks["A1_plus"]["wontSee"]).lower()
     assert "stub writer" in wont_a1_plus
@@ -370,7 +369,7 @@ console.log(JSON.stringify({
 
     # C links to agentgateway section.
     assert checks["C"]["pathId"] == "C"
-    assert any("recommended-behind-agentgateway" in href for href in checks["C"]["links"])
+    assert any("docs/live-setup.md" in href for href in checks["C"]["links"])
 
     # D (uv and Docker-only) align audience agentgateway-scoped, port 8085, manual policy, and repository pin.
     for key in ("D_uv", "D_docker_only"):

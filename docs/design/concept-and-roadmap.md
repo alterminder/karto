@@ -1,6 +1,6 @@
 # Concept, value and roadmap
 
-Core proxy capabilities are built; [Decisions](decisions.md) records the key architectural choices, and [How it works](how-it-works.md) ([diagram](site/how-it-works.svg)) gives a plain-language overview.
+Core proxy capabilities are built; [Decisions](decisions.md) records the key architectural choices, and [How it works](../site/how-it-works.md) ([diagram](../site/how-it-works.svg)) gives a plain-language overview.
 
 ## Value
 
@@ -8,7 +8,7 @@ Core proxy capabilities are built; [Decisions](decisions.md) records the key arc
 
 **What the proxy adds.** It sits between the agent and those servers and passes results through unchanged (one exception class: log reads — `pods_log` and Grafana `query_loki_logs` — arrive line-bounded and redacted). While it does, it maps them into records and joins them on exact keys under reviewed rules, for example image tag = full commit SHA or Application sync revision = config commit. When the agent asks how an alert relates to a pull request, `graph_path` returns the chain. Every link names the calls that produced it, and the answer comes with a diagram. If a record is missing, the proxy names the read that would fill the gap instead of letting the agent guess past it. The answer path is saved with SHA-256 digests, so it can be checked later, after the live data has changed.
 
-**Who it is for.** SRE and platform teams who already run an agent (Claude, Codex, their own) against their own MCP servers. The proxy replaces none of them; it adds one MCP connection in front of them. For us that agent is Kodbot; other teams connect theirs. Mappings are YAML files. The shipped ones cover GitHub, Kubernetes with Argo CD and Kargo, Grafana, Hubble and an OCI registry. A team adds its own servers with `draft_mapping`, and a person approves each new mapping.
+**Who it is for.** SRE and platform teams who already run an agent (Claude, Codex, their own) against their own MCP servers. The proxy replaces none of them; it adds one MCP connection in front of them. Mappings are YAML files. The shipped ones cover GitHub, Kubernetes with Argo CD and Kargo, Grafana, Hubble and an OCI registry. A team adds its own servers with `draft_mapping`, and a person approves each new mapping.
 
 **What changes for the team:**
 
@@ -28,7 +28,7 @@ Core proxy capabilities are built; [Decisions](decisions.md) records the key arc
 
 **What it does not do.** A path shows that records are linked and in what time order, not that one caused the other. The proxy does not fix anything and does not decide for the agent: the agent can still ignore the path or misread it. Links are only as good as the mapping rules and the source data. An OCI revision label, for example, is the builder's claim.
 
-**What has been measured.** Two evaluation rounds on frozen synthetic replay data ([evaluation](evaluation.md)): Round 1 with Sonnet scored 30/30 with the proxy against 29/30 without it; Round 2, on a larger world, scored 30/30 against 23/30 with Sonnet and 16/20 in both arms with Haiku. Proxy runs used more time and tokens. Neither round measured route hints, current builds or whether a cheaper model can match a stronger one with the proxy, so those claims are not made.
+**What has been measured.** Two evaluation rounds on frozen synthetic replay data ([evaluation](../research/evaluation-log.md)): Round 1 with Sonnet scored 30/30 with the proxy against 29/30 without it; Round 2, on a larger world, scored 30/30 against 23/30 with Sonnet and 16/20 in both arms with Haiku. Proxy runs used more time and tokens. Neither round measured route hints, current builds or whether a cheaper model can match a stronger one with the proxy, so those claims are not made.
 
 ## How the graph is built
 
@@ -44,11 +44,11 @@ No model builds the runtime graph. Reviewed YAML maps allowed MCP read results i
 | Durable result | Answer paths are saved with SHA-256 digests for later verification. |
 | Model-independent capture | Every model gets the same mapping rules, but need not use the evidence equally well. |
 
-The agent still reads full raw results (except log reads — `pods_log`, `query_loki_logs`: bounded, redacted text). Only mapped records join, and a path shows linkage, not cause. Both [evaluation rounds](evaluation.md) are complete: Round 1 Sonnet scored 30/30 proxy versus 29/30 direct; Round 2's large world scored 30/30 versus 23/30 with Sonnet and 16/20 in both Haiku arms. Proxy runs were slower and more token-heavy overall. Declared-pair scoring includes identifier-format penalties and does not grade all prose. These are historical measurements, not a current-build evaluation or proof of cheaper-model equivalence.
+The agent still reads full raw results (except log reads — `pods_log`, `query_loki_logs`: bounded, redacted text). Only mapped records join, and a path shows linkage, not cause. Both [evaluation rounds](../research/evaluation-log.md) are complete: Round 1 Sonnet scored 30/30 proxy versus 29/30 direct; Round 2's large world scored 30/30 versus 23/30 with Sonnet and 16/20 in both Haiku arms. Proxy runs were slower and more token-heavy overall. Declared-pair scoring includes identifier-format penalties and does not grade all prose. These are historical measurements, not a current-build evaluation or proof of cheaper-model equivalence.
 
 ## Will the agent use the proxy's graph instead of its own reasoning?
 
-Initialize instructions steer the agent to fetch narrowly, call `graph_path`, follow useful hints and include the returned diagram. Real-agent acceptance checks graph use, the answer and its ledger; scripted replays alone do not establish chat behavior. The agent can still ignore evidence or name the wrong endpoint. An opt-in compact-response mode remains only an idea: unchanged upstream results are the current contract, with one exception class — log reads (`pods_log`, `query_loki_logs`) arrive line-bounded and redacted (see [read-only policy](../README.md#read-only-policy)).
+Initialize instructions steer the agent to fetch narrowly, call `graph_path`, follow useful hints and include the returned diagram. Real-agent acceptance checks graph use, the answer and its ledger; scripted replays alone do not establish chat behavior. The agent can still ignore evidence or name the wrong endpoint. An opt-in compact-response mode remains only an idea: unchanged upstream results are the current contract, with one exception class — log reads (`pods_log`, `query_loki_logs`) arrive line-bounded and redacted (see [read-only policy](../site/read-only-policy.md)).
 
 ## Mappings: a shared library plus per-site settings
 
@@ -60,7 +60,7 @@ The graph, its cited calls, the ledger and the query tools do not depend on the 
 
 ## What is kept after an incident
 
-The working graph is discarded. Answer paths, hints, refusals, checked counts and session/scope metadata remain in per-run ledger directories; raw tool results do not. The Incidents tab opens saved paths only after digest verification. `evidence_query` indexes verified paths across runs without merging graphs or presenting old observations as current state. A per-session `evidence.rl` (merged from that session's path files at session close, one writer) and whole-graph snapshot retention remain deferred; see [retention reasoning](<Decision what the proxy keeps and what it deletes.md>).
+The working graph is discarded. Answer paths, hints, refusals, checked counts and session/scope metadata remain in per-run ledger directories; raw tool results do not. The Incidents tab opens saved paths only after digest verification. `evidence_query` indexes verified paths across runs without merging graphs or presenting old observations as current state. A per-session `evidence.rl` (merged from that session's path files at session close, one writer) and whole-graph snapshot retention remain deferred; see [retention reasoning](what-is-kept-decision.md).
 
 ## Learning routes from past incidents
 
@@ -73,10 +73,10 @@ The working graph is discarded. Answer paths, hints, refusals, checked counts an
 | Read past incidents | `evidence_query`, Incidents and Relate's read-only path server | Built |
 | Scoped reads | `fix_scope` restricts reads to the verified app path and reviewed dependencies | Built; config-repository records are context-only |
 | Handoff | `handoff_bundle` packages a brief, verified path, read-only config and manifest | Built; target commands are copied, not executed |
-| GitHub writes | A separate fixing agent opens a PR through `/scoped/github`; a person reviews it | Built and live (CB-4 to CB-9): agentgateway exchanges the scope JWT at `contrib/fixer-issuer` for a single-repo GitHub App token; `scope-check` enforces branch, approved plain-file paths, cumulative cap, live diff and one PR per scope (CB-9 acceptance) |
+| GitHub writes | A separate fixing agent opens a PR through `/scoped/github`; a person reviews it | Built: agentgateway exchanges the scope JWT at `contrib/fixer-issuer` for a single-repo GitHub App token; `scope-check` enforces branch, approved plain-file paths, cumulative cap, live diff and one PR per scope |
 | Gateway-enforced scope | `issue-token` signs a verified bundle; `scope-check` checks call arguments (single-use `jti` for pod restart; durable one-PR state and file-mode guard for GitHub) | Built and live with agentgateway v1.7.0 on `/scoped/mcp` (pod restart) and `/scoped/github` (GitHub PR) ([details](graph-scoped-gateway-access.md), [credential brokering](credential-brokering.md)) |
 
-Any fixing agent can take the bundle; Kodbot is the documented first target. The proxy grants no write authority. The limited-access design proposed an external GitHub App token issuer and repository protections; its Model A form (`contrib/fixer-issuer` behind agentgateway) is now built and live (CB-4 to CB-9).
+Any fixing agent can take the bundle. The proxy grants no write authority. The limited-access design proposed an external GitHub App token issuer and repository protections; its Model A form (`contrib/fixer-issuer` behind agentgateway) is now built.
 
 ## Production failures beyond a bad commit
 
@@ -92,7 +92,7 @@ Unsupported/not-included mappings in the current release: Velero, Argo Rollouts,
 
 ## Evaluation summary
 
-Round 1 completed 60 Sonnet runs; Round 2 added 130 runs across large Sonnet/Haiku worlds and the lean small-world proxy. Questions, truth sets, scorer, and result tables are preserved; raw transcripts were omitted to avoid committing raw fixture secret-shaped strings. The [evaluation report](evaluation.md) records limits, misses, and repairs.
+Round 1 completed 60 Sonnet runs; Round 2 added 130 runs across large Sonnet/Haiku worlds and the lean small-world proxy. Questions, truth sets, scorer, and result tables are preserved; raw transcripts were omitted to avoid committing raw fixture secret-shaped strings. The [evaluation report](../research/evaluation-log.md) records limits, misses, and repairs.
 
 ## Roadmap
 
@@ -108,7 +108,7 @@ Shared evidence storage, whole-graph retention, and executable fixes inside the 
 
 ### Route traffic overlay (deferred)
 
-A Connections/Incidents viewer layer that draws saved `past_routes` shapes across incidents with per-link run counts: the current path heavy, other routes faded (idea from the AIP console traffic view). **Status: deferred; needs further evals first.** `past_routes` reuse has not shown a clear benefit yet. Round 3b (Qwen4, large world, three repetitions per question per arm): proxy-routes 27/30 correct vs proxy 26/30, median 91 s vs 93 s, median credits per run 0.786 vs 0.698, total credits 37.88 vs 48.33. Round 3 (Gemini, small world, matched cells): proxy-routes 98.0 s vs proxy 94.4 s, tokens 1.23x vs 1.21x direct ([evaluation](evaluation.md), [Round 3 overview](eval-round3-overview.md)). What would unblock it: a larger or repeated proxy vs proxy-routes comparison — more repetitions per question, isolated timing — showing routes reduce time, cost or errors.
+A Connections/Incidents viewer layer that draws saved `past_routes` shapes across incidents with per-link run counts: the current path heavy, other routes faded (idea from the AIP console traffic view). **Status: deferred; needs further evals first.** `past_routes` reuse has not shown a clear benefit yet. Round 3b (Qwen4, large world, three repetitions per question per arm): proxy-routes 27/30 correct vs proxy 26/30, median 91 s vs 93 s, median credits per run 0.786 vs 0.698, total credits 37.88 vs 48.33. Round 3 (Gemini, small world, matched cells): proxy-routes 98.0 s vs proxy 94.4 s, tokens 1.23x vs 1.21x direct ([evaluation](../research/evaluation-log.md), [Round 3 overview](../research/eval-round3-overview.md)). What would unblock it: a larger or repeated proxy vs proxy-routes comparison — more repetitions per question, isolated timing — showing routes reduce time, cost or errors.
 
 ### Later options
 

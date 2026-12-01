@@ -18,6 +18,6 @@ Use Karto when an agent must trace exact identifiers across multiple MCP servers
 
 ## Limits and what it costs
 
-- **Mapping setup per server.** Unmapped servers ("Other MCP") have all tools refused until you review their read tools and add or draft a YAML mapping. See [Mappings](mappings.html).
+- **Mapping setup per server.** Unmapped servers ("Other MCP") have all tools refused until you review their read tools and add or draft a YAML mapping. See [Mappings](mappings.md).
 - **Scoped write support.** Today `karto issue-token` and `scope-check` support Kubernetes pod restarts (`/scoped/mcp`) and GitHub branch/push/PR flows (`/scoped/github`).
-- **Token and latency trade-off.** Checking the graph takes extra turns on simple questions where a single upstream read would suffice. See [Evaluation results](evaluation.html).
+- **Token and latency trade-off.** Checking the graph takes extra turns on simple questions where a single upstream read would suffice. See [Evaluation results](evaluation.md).

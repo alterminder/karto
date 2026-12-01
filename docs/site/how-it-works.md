@@ -20,10 +20,10 @@ Four saved read-only Cypher views (`cross-server-links`, `what-each-call-saw`, `
 
 ## 3. Handoff to a fixing step
 
-When an investigation finishes, `fix_scope` freezes the latest verified path for 30 minutes and `handoff_bundle` writes a local directory (`brief.md`, verified `path_NNNN.rl`, read-only Relate `mcp.json`, and `manifest.json`). A person approves and runs `karto issue-token` to mint a short-lived scoped token for a separate fixing agent. See [Handing off with limited access](handoff.html).
+When an investigation finishes, `fix_scope` freezes the latest verified path for 30 minutes and `handoff_bundle` writes a local directory (`brief.md`, verified `path_NNNN.rl`, read-only Relate `mcp.json`, and `manifest.json`). A person approves and runs `karto issue-token` to mint a short-lived scoped token for a separate fixing agent. See [Handing off with limited access](handoff.md).
 
 ## Limits and what it costs
 
 - **Links are not proof of cause.** A path records what was observed and when; it never claims one record caused an incident.
-- **Session-scoped.** The working graph lives in memory and is discarded when the session resets or the process exits. See [What is kept and what is deleted](what-is-kept.html).
-- **Proxy overhead.** Karto adds tool schemas, initialize instructions and `graph_path` calls to the agent's context. See [Evaluation results](evaluation.html).
+- **Session-scoped.** The working graph lives in memory and is discarded when the session resets or the process exits. See [What is kept and what is deleted](what-is-kept.md).
+- **Proxy overhead.** Karto adds tool schemas, initialize instructions and `graph_path` calls to the agent's context. See [Evaluation results](evaluation.md).

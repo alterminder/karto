@@ -1,0 +1,79 @@
+- id: q01
+  question: Is pull request 42 in demo/shop deployed anywhere, and which pod runs it?
+  kind: positive
+  expected_endpoint: Pod:shop/checkout-7f9c
+  true_links:
+    - [PullRequest:42, Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10, ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10, Pod:shop/checkout-7f9c]
+  note: PR 42 merged_at, list_commits message (#42), and pods_list shop checkout image tag match.
+- id: q02
+  question: Which pull request in demo/shop is linked to the CheckoutHigh5xx alert?
+  kind: positive
+  expected_endpoint: PullRequest:42
+  true_links:
+    - [Alert:CheckoutHigh5xx/shop/checkout-7f9c, Pod:shop/checkout-7f9c]
+    - [Pod:shop/checkout-7f9c, ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10, Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10, PullRequest:42]
+  note: Checkout alert instance labels match shop checkout; its image equals the commit with (#42), and PR 42 has merged_at.
+- id: q03
+  question: Which pull request in demo/shop is linked to the image running in pod checkout-7f9c in the shop namespace?
+  kind: positive
+  expected_endpoint: PullRequest:42
+  true_links:
+    - [Pod:shop/checkout-7f9c, ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10, Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10, PullRequest:42]
+  note: pods_get shop checkout, get_commit checkout, and PR 42 detail prove the three hops.
+- id: q04
+  question: Which firing alert is linked to the deployed image from pull request 42 in demo/shop?
+  kind: positive
+  expected_endpoint: Alert:CheckoutHigh5xx/shop/checkout-7f9c
+  true_links:
+    - [PullRequest:42, Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10, ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+    - [ImageTag:1c1c15b53360a54ddf089e56e7153f1ad769fa10, Pod:shop/checkout-7f9c]
+    - [Pod:shop/checkout-7f9c, Alert:CheckoutHigh5xx/shop/checkout-7f9c]
+  note: PR 42 and checkout commit match the shop pod image; only the checkout alert labels name that pod.
+- id: q05
+  question: Which pull request in demo/shop is linked to the PrometheusConfigReloadFailed alert?
+  kind: negative_control
+  expected_endpoint: none
+  true_links: []
+  note: Unrelated alert names monitoring/prometheus-0; pods_list has no such pod and no lineage from that alert.
+- id: q06
+  question: Is pull request 44 in demo/shop deployed in any of the pods, and if so which one?
+  kind: negative_control
+  expected_endpoint: none
+  true_links:
+    - [PullRequest:44, Commit:2ae7440194b3309cfa5a9e8aa932e32e4e577b0e]
+  note: PR 44 merged_at and list_commits (#44) match; none of the six pods runs that commit tag.
+- id: q07
+  question: Which pod in the monitoring namespace runs the image from pull request 42 in demo/shop?
+  kind: negative_control
+  expected_endpoint: none
+  true_links:
+    - [PullRequest:42, Commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10]
+  note: pods_list contains only shop and staging; pods_list_in_namespace monitoring returns empty in the replay stub.
+- id: q08
+  question: Which pull request in demo/shop is linked to the image running in checkout-7f9c in the staging namespace?
+  kind: missing_evidence
+  expected_endpoint: none
+  true_links:
+    - [Pod:staging/checkout-7f9c, ImageTag:D7251A3710932F0D375B4A5628D0A9D9572FD6B0]
+  note: pods_list staging checkout tag D7251A3710932F0D375B4A5628D0A9D9572FD6B0 has no matching commit in list_commits or get_commit.
+- id: q09
+  question: Which pull request in demo/shop is linked to the image running in cart-5d8b in the shop namespace?
+  kind: missing_evidence
+  expected_endpoint: none
+  true_links:
+    - [Pod:shop/cart-5d8b, ImageTag:8bfb4e1aa590eab8f08f837b97acf5803a5737ed]
+  note: pods_list cart tag 8bfb4e1aa590eab8f08f837b97acf5803a5737ed is absent from commits; the cart-titled PR 41 has a different commit.
+- id: q10
+  question: Which pull request in demo/shop is linked to the image running in catalog-6c7d in the shop namespace?
+  kind: missing_evidence
+  expected_endpoint: none
+  true_links:
+    - [Pod:shop/catalog-6c7d, ImageTag:41dabae7b9269b285d97d343465fadf2fc075403]
+  note: pods_list catalog tag 41dabae7b9269b285d97d343465fadf2fc075403 is absent from commits; the catalog-titled PR 40 has a different commit.

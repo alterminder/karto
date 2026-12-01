@@ -1059,7 +1059,7 @@
               : ['Until the repository is public, the hosted link above is a placeholder and not yet clickable.']),
           ],
           links: [
-            { label: 'README.md — Open the static replay', href: docUrl('README.md', 'open-the-static-replay') },
+            { label: 'docs/site/quickstart.md — Open the static replay', href: docUrl('docs/site/quickstart.md', 'open-the-static-replay') },
           ],
         };
       },
@@ -1136,8 +1136,8 @@
             'No fixer execution or real pod restart (use Path A1+ for the local stub fixer or Path D for a real scoped restart).',
           ],
           links: [
-            { label: 'README.md — Run it (judge route)', href: docUrl('README.md', 'run-it-judge-route') },
-            { label: 'README.md — Homelab replay', href: docUrl('README.md', 'homelab-replay') },
+            { label: 'README.md — Quick start', href: docUrl('README.md', 'quick-start') },
+            { label: 'fixtures/homelab/README.md — Homelab replay', href: docUrl('fixtures/homelab/README.md') },
           ],
         };
       },
@@ -1202,8 +1202,8 @@
             'No independent fixing agent session (the four MCP calls are scripted in the demo; for a real cluster restart by your own fixing agent, use Path D).',
           ],
           links: [
-            { label: 'README.md — Graph-scoped gateway access', href: docUrl('README.md', 'graph-scoped-gateway-access-issue-token-and-scope-check') },
-            { label: 'docs/graph-scoped-gateway-access.md', href: docUrl('docs/graph-scoped-gateway-access.md') },
+            { label: 'docs/site/handoff.md — Handing off with limited access', href: docUrl('docs/site/handoff.md') },
+            { label: 'docs/design/graph-scoped-gateway-access.md', href: docUrl('docs/design/graph-scoped-gateway-access.md') },
           ],
         };
       },
@@ -1293,7 +1293,7 @@
             'Any real upstream write or pod restart ("fix it" proposes a change and writes nothing upstream; real scoped restarts require Path D).',
           ],
           links: [
-            { label: 'README.md — Use it from Claude', href: docUrl('README.md', 'use-it-from-claude') },
+            { label: 'docs/site/quickstart.md — Add Karto to your agent', href: docUrl('docs/site/quickstart.md', '3-add-karto-to-your-agent') },
             { label: 'examples/claude/.mcp.json', href: docUrl('examples/claude/.mcp.json') },
             { label: 'examples/claude/mcp.http.json', href: docUrl('examples/claude/mcp.http.json') },
           ],
@@ -1410,8 +1410,8 @@
           willSee,
           wontSee,
           links: [
-            { label: 'README.md — Live mode', href: docUrl('README.md', 'live-mode') },
-            { label: 'README.md — Connections page', href: docUrl('README.md', 'connections-page') },
+            { label: 'docs/live-setup.md — Live mode', href: docUrl('docs/live-setup.md') },
+            { label: 'docs/live-setup.md — Connections page', href: docUrl('docs/live-setup.md', 'connections-page') },
             { label: 'examples/claude/mcp.http.json', href: docUrl('examples/claude/mcp.http.json') },
           ],
         };
@@ -1492,8 +1492,8 @@
           willSee,
           wontSee,
           links: [
-            { label: 'README.md — Recommended: behind agentgateway', href: docUrl('README.md', 'recommended-behind-agentgateway') },
-            { label: 'README.md — Connections page', href: docUrl('README.md', 'connections-page') },
+            { label: 'docs/live-setup.md — Behind agentgateway', href: docUrl('docs/live-setup.md') },
+            { label: 'docs/live-setup.md — Connections page', href: docUrl('docs/live-setup.md', 'connections-page') },
           ],
         };
       },
@@ -1576,7 +1576,7 @@
           title: 'Configure the /scoped/mcp POST-only split route + write-capable Kubernetes MCP',
           detail: 'In `agentgateway` v1.7.0, add the POST-only `/scoped/mcp` route (`audiences: [agentgateway-scoped]`, `extAuthz` host `127.0.0.1:8085`, `x-scope-check-mode: "metadata"`, and `directResponse` returning JSON-RPC `-32001` on refused `tools/call` without closing the MCP session) paired with a plain fail-closed non-POST route (so GET SSE streams never buffer), both targeting one shared named MCP backend (`scoped-mcp`) backed by a write-capable `kubernetes-mcp-server` (RBAC restricted to pod delete in the target namespace, authenticated via `backendAuth`).',
           commands: [],
-          note: 'Copy the complete, tested split-route YAML from `docs/graph-scoped-gateway-access.md#agentgateway-configuration-v170-sidecar`.',
+          note: 'Copy the complete, tested split-route YAML from `docs/design/graph-scoped-gateway-access.md#agentgateway-configuration-v170-sidecar`.',
         });
 
         steps.push({
@@ -1621,12 +1621,12 @@
           wontSee: [
             'Post-action health checks are invoked explicitly via the read-only `action_check` tool on the proxy (never automatic, never retries).',
             'This path configures only `/scoped/mcp` (`kubernetes_pods_delete` / `restart`); Kargo `promote`, Argo CD `sync`, and `scale` are not executable yet.',
-            'GitHub PR writes (`revert_pr` behind `agentgateway` on `/scoped/github` via `contrib/fixer-issuer`) are set up separately — see `docs/credential-brokering.md`.',
+            'GitHub PR writes (`revert_pr` behind `agentgateway` on `/scoped/github` via `contrib/fixer-issuer`) are set up separately — see `docs/design/credential-brokering.md`.',
           ],
           links: [
-            { label: 'README.md — Graph-scoped gateway access', href: docUrl('README.md', 'graph-scoped-gateway-access-issue-token-and-scope-check') },
-            { label: 'docs/graph-scoped-gateway-access.md — /scoped/mcp split route', href: docUrl('docs/graph-scoped-gateway-access.md', 'agentgateway-configuration-v170-sidecar') },
-            { label: 'README.md — Recommended: behind agentgateway', href: docUrl('README.md', 'recommended-behind-agentgateway') },
+            { label: 'docs/site/handoff.md — Handing off with limited access', href: docUrl('docs/site/handoff.md') },
+            { label: 'docs/design/graph-scoped-gateway-access.md — /scoped/mcp split route', href: docUrl('docs/design/graph-scoped-gateway-access.md', 'agentgateway-configuration-v170-sidecar') },
+            { label: 'docs/live-setup.md — Behind agentgateway', href: docUrl('docs/live-setup.md') },
           ],
         };
       },
@@ -1692,9 +1692,9 @@
             'No live scoped fixer loop (the `/scoped/mcp` `extAuthz` metadata split route is built and tested for `agentgateway` v1.7.0 only; use Path A1+ for a local stub fixer or switch to `agentgateway` for Path D).',
           ],
           links: [
-            { label: 'README.md — Where it sits', href: docUrl('README.md', 'where-it-sits') },
-            { label: 'README.md — Recommended: behind agentgateway', href: docUrl('README.md', 'recommended-behind-agentgateway') },
-            { label: 'README.md — Connections page', href: docUrl('README.md', 'connections-page') },
+            { label: 'docs/site/where-karto-fits.md — Where Karto fits', href: docUrl('docs/site/where-karto-fits.md') },
+            { label: 'docs/live-setup.md — Behind agentgateway', href: docUrl('docs/live-setup.md') },
+            { label: 'docs/live-setup.md — Connections page', href: docUrl('docs/live-setup.md', 'connections-page') },
           ],
         };
       },

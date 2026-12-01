@@ -1309,7 +1309,7 @@ def export_static(
     }
     if docs_dir is not None:
         for rel, name in hero_sources.items():
-            source = docs_dir / "screens" / name
+            source = docs_dir / "assets" / name
             if source.is_file():
                 site_assets[rel] = source.read_bytes()
     hero_available = all(rel in site_assets for rel in hero_sources)

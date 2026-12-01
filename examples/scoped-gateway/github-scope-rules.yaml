@@ -1,7 +1,7 @@
 # Tool rules for the credential-brokering GitHub route (`/scoped/github`,
 # CB-7), paired with `karto scope-check --rules .../github-scope-rules.yaml
 # --github-state-file ...`. Argument names match the pinned
-# github-mcp-server v2.2.0 schemas (docs/credential-brokering.md table).
+# github-mcp-server v2.2.0 schemas (docs/design/credential-brokering.md table).
 #
 # A `github: <verb>` rule enforces the SIGNED scope, never the arguments:
 #   - the approved repository is the single nonempty `repo` of an approved

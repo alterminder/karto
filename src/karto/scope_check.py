@@ -953,7 +953,7 @@ class ScopeChecker:
     def _decide_github(
         self, claims: dict[str, Any], verb: str, args: dict[str, Any]
     ) -> tuple[bool, str]:
-        """CB-7: the GitHub rules table (docs/credential-brokering.md). The
+        """CB-7: the GitHub rules table (docs/design/credential-brokering.md). The
         approved repository comes only from an approved revert_pr action
         entry with a nonempty repo; branch and file arguments are checked
         against the signed scope, never trusted on their own. GitHub writes

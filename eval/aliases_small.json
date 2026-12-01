@@ -1,0 +1,20 @@
+{
+  "alert:checkout-high-5xx": "alert:checkouthigh5xx/shop/checkout-7f9c",
+  "alert:checkouthigh5xx": "alert:checkouthigh5xx/shop/checkout-7f9c",
+  "commit:demo/shop@0ce29797320fa1bf76583a7ab5ad8f87b801c8b5": "commit:0ce29797320fa1bf76583a7ab5ad8f87b801c8b5",
+  "commit:demo/shop@15b03a39b8c7b1ffd9a6ce5cc838e78d98bf81d6": "commit:15b03a39b8c7b1ffd9a6ce5cc838e78d98bf81d6",
+  "commit:demo/shop@1c1c15b53360a54ddf089e56e7153f1ad769fa10": "commit:1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+  "commit:demo/shop@2ae7440194b3309cfa5a9e8aa932e32e4e577b0e": "commit:2ae7440194b3309cfa5a9e8aa932e32e4e577b0e",
+  "commit:demo/shop@2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c": "commit:2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
+  "commit:demo/shop@944ea7c77951b4dd0a159aceadf78d5fa7319751": "commit:944ea7c77951b4dd0a159aceadf78d5fa7319751",
+  "image:ghcr.io/demo/shop-cart:8bfb4e1aa590eab8f08f837b97acf5803a5737ed": "imagetag:8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+  "image:ghcr.io/demo/shop-catalog:41dabae7b9269b285d97d343465fadf2fc075403": "imagetag:41dabae7b9269b285d97d343465fadf2fc075403",
+  "image:ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10": "imagetag:1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+  "image:ghcr.io/demo/shop-checkout:d7251a3710932f0d375b4a5628d0a9d9572fd6b0": "imagetag:d7251a3710932f0d375b4a5628d0a9d9572fd6b0",
+  "image:ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f": "imagetag:40c4770202821f32b6da336e22f1dfb6263e542f",
+  "imagetag:ghcr.io/demo/shop-cart:8bfb4e1aa590eab8f08f837b97acf5803a5737ed": "imagetag:8bfb4e1aa590eab8f08f837b97acf5803a5737ed",
+  "imagetag:ghcr.io/demo/shop-catalog:41dabae7b9269b285d97d343465fadf2fc075403": "imagetag:41dabae7b9269b285d97d343465fadf2fc075403",
+  "imagetag:ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10": "imagetag:1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+  "imagetag:ghcr.io/demo/shop-checkout:d7251a3710932f0d375b4a5628d0a9d9572fd6b0": "imagetag:d7251a3710932f0d375b4a5628d0a9d9572fd6b0",
+  "imagetag:ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f": "imagetag:40c4770202821f32b6da336e22f1dfb6263e542f"
+}

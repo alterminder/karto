@@ -1,24 +1,24 @@
 # Decisions
 
-Architecture decision log (decisions 1–33). Operational guides live in [README.md](../README.md) and [Live setup](live-setup.md).
+Architecture decision log (decisions 1–33). Operational guides live in [README.md](../../README.md) and [Live setup](../live-setup.md).
 
 1. **Sessions**
 
    Decision: one graph per proxy process/run UUID; protocol session IDs are metadata. HTTP clients share that graph and are not rejected as second clients. Deploy one agent per process/port. Stdio normally means one chat/process/graph. Reset with `new_session` or `POST /api/session/new` per unrelated incident; follow-up questions reuse the investigation.
    Reason: modern MCP protocol IDs change per request and cannot provide graph identity or isolation.
-   Implemented: `src/karto/proxy.py`, `serve.py`, `connections.py`; [Per-incident sessions](live-setup.md#per-incident-sessions).
+   Implemented: `src/karto/proxy.py`, `serve.py`, `connections.py`; [Per-incident sessions](../live-setup.md#per-incident-sessions).
 
 2. **GitHub merge link**
 
    Decision: `github-mcp-server` v2.1.0 has no `merge_commit_sha`. Join `Commit` to `PullRequest` on the PR number in the first message line (squash ending `(#N)`, or exact `Merge pull request #N from owner/branch` form), requiring `merged_at`. Rebase merges give no link; this is weaker evidence than a SHA.
    Reason: the PR's head SHA is not a merge commit and cannot prove merge lineage.
-   Implemented: `mappings/github.yaml` and `src/karto/mapper.py`; [canonical merge rule](<MCP context graph proxy — spec.md#github-merge-link>).
+   Implemented: `mappings/github.yaml` and `src/karto/mapper.py`; [canonical merge rule](spec.md#github-merge-link).
 
 3. **Kubernetes envelopes**
 
    Decision: configure `kubernetes-mcp-server` v0.1.3 with `list_output: yaml`. Map full list YAML text, ignoring compact structured rows; `pods_get` maps the structured full object.
    Reason: compact rows omit image and start time.
-   Implemented: `mappings/kubernetes.yaml`, `fixtures/kubernetes`; [fixture sources](../fixtures/README.md).
+   Implemented: `mappings/kubernetes.yaml`, `fixtures/kubernetes`; [fixture sources](../../fixtures/README.md).
 
 4. **Grafana discovery and time**
 
@@ -30,19 +30,19 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
    Decision: users run and manage live MCP servers. `url:` connects over Streamable HTTP; an explicit stdio `command:` launches the user's transport subprocess, not a provisioned deployment. Replay stubs are the bundled exception. Recognised credential headers or page tokens require >= 8 characters; refuse literal YAML credentials, accept `${ENV_VAR}` templates or Connections page entry, scrub registered exact/escaped/URL/base64 forms, and decode `Basic`.
    Reason: configuration must not become a credential echo or an implicit deployment manager.
-   Implemented: `config.py`, `connections.py`, and `redact.py` under `src/karto`; [Credential handling](live-setup.md#credential-handling-and-encryption-at-rest).
+   Implemented: `config.py`, `connections.py`, and `redact.py` under `src/karto`; [Credential handling](../live-setup.md#credential-handling-and-encryption-at-rest).
 
 6. **Connections page**
 
    Decision: one tile per mapped server plus `Other MCP` (`toggle`/`URL`/`auth`/`Test`). Store settings in `sqlite3` (`0700` directory, `0600` DB). YAML seeds once, then DB wins (unless DB secrets are removed/reseeded). Tokens never return or log. **Apply & restart session** is all-or-nothing, drains calls, and writes `join_stats` before reset. `Host`/`Origin` protect writes; off-loopback viewer binds require the admin token.
    Reason: usable live wiring must not expose stored credentials or silently mix investigations.
-   Implemented: `connections.py`, `viewer.py`, and `viewer_page.html`; [Connections page](live-setup.md#connections-page).
+   Implemented: `connections.py`, `viewer.py`, and `viewer_page.html`; [Connections page](../live-setup.md#connections-page).
 
 7. **Packaging and publication**
 
    Decision: runner routes are `uvx` from Git or Docker multi-arch (`amd64`/`arm64`) on `python:3.15.2-slim` (PyYAML 6.0.4 ships `cp315` libyaml wheels). The separate signed Relate CLI stays outside the proxy image.
    Reason: one-command replay must work across architectures while keeping libyaml performance and respecting third-party binary licensing.
-   Implemented: `Dockerfile`, `.github/workflows/image.yml`, `compose.yaml`; [judge route](../README.md#run-it-judge-route).
+   Implemented: `Dockerfile`, `.github/workflows/image.yml`, `compose.yaml`; [quick start](../../README.md#quick-start).
 
 8. **Viewer**
 
@@ -54,7 +54,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
    Decision: private copy -> `verify-evidence` -> serve that copy with Relate's separate signed binary read-only. `handoff-config` emits verified host-path MCP JSON; Docker export validates `RUN`. Integrity assumes a trusted ledger and is not an authorization boundary against same-OS-user tampering.
    Reason: post-check replacement of the source file must not alter what Relate opens.
-   Implemented: `handoff.py` and `viewer.py`; [Hand off to a fixing agent](../README.md#hand-off-to-a-fixing-agent).
+   Implemented: `handoff.py` and `viewer.py`; [Hand off to a fixing agent](../site/handoff.md).
 
 10. **Agent experience**
 
@@ -66,7 +66,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: investigate proxy stays read-only (`fix_scope` freezes one app-repository scope and restricts follow-up reads for a proposal); executable writes require separate human-signed tokens enforced by `agentgateway` + `scope-check` (decision 30).
     Reason: the investigating session must never mix broad read history with write authority.
-    Implemented: `policy.py`, `fix_scope.py`, `repository` / `repositories` config; [Repository roles](live-setup.md#repository-roles-app-vs-config).
+    Implemented: `policy.py`, `fix_scope.py`, `repository` / `repositories` config; [Repository roles](../live-setup.md#repository-roles-app-vs-config).
 
 12. **Shipped tools and planned storage**
 
@@ -76,9 +76,9 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
 13. **Replay versus live demo**
 
-    Decision: judges run deterministic replay (`synthetic` default and `homelab` captured 17-read fixture scenario) without cluster credentials or API keys.
+    Decision: the quick-start demo runs deterministic replay (`synthetic` default and `homelab` captured 17-read fixture scenario) without cluster credentials or API keys.
     Reason: reproducible offline walkthroughs must remain separate from live cluster setups.
-    Implemented: [fixtures/README.md](../fixtures/README.md), [samples/README.md](../samples/README.md), and `src/karto/demo.py`.
+    Implemented: [fixtures/README.md](../../fixtures/README.md), [samples/README.md](../../samples/README.md), and `src/karto/demo.py`.
 
 14. **Dependency policy**
 
@@ -102,7 +102,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: pass allowed read results to the agent unchanged (no global `redact_responses`), with one explicit exception class: log reads (`kubernetes` `pods_log` and Grafana `query_loki_logs`/`query_loki_patterns`), which return bounded lines scrubbed fail-closed through `redact_text` and write only metadata (`PodLog`/`LokiLog`) into the graph/ledger.
     Reason: least privilege at upstreams controls read scope, while unbounded container/Loki logs routinely echo secrets.
-    Implemented: `proxy.py`, `redact.py`, `mapper.py`, `connections.py`; [Read-only policy and log redaction](live-setup.md#read-only-policy-and-log-redaction).
+    Implemented: `proxy.py`, `redact.py`, `mapper.py`, `connections.py`; [Read-only policy and log redaction](../live-setup.md#read-only-policy-and-log-redaction).
 
     | Layer | Responsibility |
     | --- | --- |
@@ -122,7 +122,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: run the proxy locally or containerized without bundling cluster deployment manifests; live upstreams authenticate callers over HTTPS/gateway routes managed in the operator's infrastructure repository.
     Reason: keeps transport/caller isolation and infrastructure secrets separate from application code.
-    Implemented: [Live setup](live-setup.md).
+    Implemented: [Live setup](../live-setup.md).
 
 20. **Demo workload separation**
 
@@ -176,7 +176,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
     Decision: run hash-frozen, isolated multi-arm evaluations (`direct` vs `proxy` vs `proxy-routes`) reporting both wins and misses across small and large worlds.
     Reason: ground claims about hallucinated links, accuracy, latency, and token overhead in repeatable measurements.
-    Implemented: [Evaluation](evaluation.md) and [Round 3 overview](eval-round3-overview.md).
+    Implemented: [Evaluation](../research/evaluation-log.md) and [Round 3 overview](../research/eval-round3-overview.md).
 
 29. **Repository-qualified identities and config-change lineage**
 

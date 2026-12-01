@@ -1,10 +1,10 @@
-# Fixer issuer: GitHub behind agentgateway (CB-6)
+# Fixer issuer: GitHub behind agentgateway
 
-The credential broker of [credential brokering](../../docs/credential-brokering.md).
+The credential broker of [credential brokering](../../docs/design/credential-brokering.md).
 The fixing agent holds only a scope JWT; agentgateway exchanges that JWT here
 (RFC 8693) for a repository-scoped GitHub App installation token and injects
 only the token it gets back upstream. The agent never holds a GitHub credential.
-**This is the issuer only** — no homelab or GitHub settings are changed here.
+**This is the issuer only** — no cluster or GitHub settings are changed here.
 
 `POST /token`:
 
@@ -42,7 +42,7 @@ python contrib/fixer-issuer/server.py \
 Reachable only from the agentgateway pod (NetworkPolicy). The gateway route
 (`backendAuth.oauthTokenExchange`, `subjectToken.source.expression:
 'jwt.rawToken.unredacted()'`, `clientAuth.method: privateKeyJwt`) is the
-illustrative deployment config in the design note; CB-5 verified the policy
+illustrative deployment config in the design note; the token exchange spike verified the policy
 chain and exchange fields against local stubs.
 
 ## Tests

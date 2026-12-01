@@ -1,4 +1,4 @@
-# CB-13: the proxy's GitHub reads behind agentgateway
+# The proxy's GitHub reads behind agentgateway
 
 `karto` holds no GitHub credential. Its GitHub tile is a plain URL upstream
 pointed at an agentgateway route (`/github-read/mcp`) that injects a
@@ -19,13 +19,6 @@ karto serve --Bearer caller token--> agentgateway /github-read/mcp
 - `config.yaml` — the standalone route, pinned agentgateway v1.7.0 schema.
   The credential lives only in `secrets/github-read-token` (a 0600 file the
   gateway reads); the caller token and session key come from the environment.
-- `../homelab/cb13-github-read-route.patch` — the homelab manifest change
-  (route + Infisical sync + projected Secret + HTTPRoute rule + server
-  `--tools` extension + a secret-isolation contract that `mcgp-github-read`
-  reaches only agentgateway's gateway container). Regenerated against
-  homelab `origin/main` `a86374d` (after `#320`); all 22 homelab
-  `check-manifests.py` checks pass on the patched tree. Not applied by this
-  repo; the user reviews and opens the homelab PR.
 
 ## The credential
 
@@ -81,7 +74,7 @@ token first and then save the caller token; for a route without `apiKey`,
 Remove token alone leaves `auth_type: none`. Nothing GitHub-credentialed
 remains in `karto.db`.
 
-CB-1 receipts on this route: with the strict caller-token route each GitHub
+Credential receipts on this route: with the strict caller-token route each GitHub
 call records `bearer: <HMAC of the caller token>` — the fingerprint covers
 the gateway caller credential, never a GitHub credential (the read token
 exists only inside the gateway). Fingerprint `none` is recorded only when
@@ -100,7 +93,7 @@ must register the five read tools (`--tools` flag, see the patch).
   the repository pin refuses foreign repositories, and both boundaries are
   recorded: the gateway sees only the caller token (strict) or no credential
   header at all (`auth_type: none`), the fixture sees only the injected read
-  token in any header. `calls.jsonl` asserts the CB-1 fingerprint for both
+  token in any header. `calls.jsonl` asserts the credential fingerprint for both
   cases (caller-token HMAC vs `none`).
 - `tests/test_github_read_gateway_e2e.py` — the pinned agentgateway v1.7.0
   binary (`AGENTGATEWAY_BINARY`) runs the shipped `config.yaml` (only
@@ -110,4 +103,4 @@ must register the five read tools (`--tools` flag, see the patch).
   caller token is refused with HTTP 401, and every upstream HTTP request
   carries only the injected read token.
 
-See [credential brokering, CB-13](../../docs/credential-brokering.md#cb-13-proxy-github-reads-behind-the-gateway-22-nov-2026).
+See [credential brokering](../../docs/design/credential-brokering.md#github-reads-behind-agentgateway-github-readmcp).

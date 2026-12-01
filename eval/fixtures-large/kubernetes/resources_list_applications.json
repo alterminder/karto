@@ -1,0 +1,120 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[\n  {\n    \"apiVersion\": \"argoproj.io/v1alpha1\",\n    \"kind\": \"Application\",\n    \"metadata\": {\n      \"namespace\": \"argocd\",\n      \"name\": \"checkout-canary\",\n      \"uid\": \"80f815cdc2b99079f55f1afd9123bbaab3bfbb1e\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\",\n      \"annotations\": {\n        \"kargo.akuity.io/authorized-stage\": \"kargo:checkout-canary\"\n      }\n    },\n    \"spec\": {\n      \"destination\": {\n        \"namespace\": \"delivery-checkout-canary\"\n      }\n    },\n    \"status\": {\n      \"sync\": {\n        \"status\": \"Synced\",\n        \"revision\": \"811db416e47e6599d79c16985d07a5e82ba4436f\"\n      },\n      \"health\": {\n        \"status\": \"Healthy\"\n      }\n    }\n  },\n  {\n    \"apiVersion\": \"argoproj.io/v1alpha1\",\n    \"kind\": \"Application\",\n    \"metadata\": {\n      \"namespace\": \"argocd\",\n      \"name\": \"checkout-shop\",\n      \"uid\": \"fd1a827a7899e6c1aec154c24878ece01ff9ef0e\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\",\n      \"annotations\": {\n        \"kargo.akuity.io/authorized-stage\": \"kargo:checkout-shop\"\n      }\n    },\n    \"spec\": {\n      \"destination\": {\n        \"namespace\": \"delivery-checkout-shop\"\n      }\n    },\n    \"status\": {\n      \"sync\": {\n        \"status\": \"Synced\",\n        \"revision\": \"811db416e47e6599d79c16985d07a5e82ba4436f\"\n      },\n      \"health\": {\n        \"status\": \"Healthy\"\n      }\n    }\n  },\n  {\n    \"apiVersion\": \"argoproj.io/v1alpha1\",\n    \"kind\": \"Application\",\n    \"metadata\": {\n      \"namespace\": \"argocd\",\n      \"name\": \"payments-perf\",\n      \"uid\": \"5ce163d54e0f769d77cfb93af287bf79ea3cc72d\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\",\n      \"annotations\": {\n        \"kargo.akuity.io/authorized-stage\": \"kargo:payments-perf\"\n      }\n    },\n    \"spec\": {\n      \"destination\": {\n        \"namespace\": \"delivery-payments-perf\"\n      }\n    },\n    \"status\": {\n      \"sync\": {\n        \"status\": \"Synced\",\n        \"revision\": \"811db416e47e6599d79c16985d07a5e82ba4436f\"\n      },\n      \"health\": {\n        \"status\": \"Healthy\"\n      }\n    }\n  },\n  {\n    \"apiVersion\": \"argoproj.io/v1alpha1\",\n    \"kind\": \"Application\",\n    \"metadata\": {\n      \"namespace\": \"argocd\",\n      \"name\": \"cart-preview\",\n      \"uid\": \"0108e8bdbe490a3cf6656907b440d14ab19bf25d\",\n      \"creationTimestamp\": \"2026-11-17T10:00:00Z\",\n      \"annotations\": {\n        \"kargo.akuity.io/authorized-stage\": \"kargo:cart-preview\"\n      }\n    },\n    \"spec\": {\n      \"destination\": {\n        \"namespace\": \"delivery-cart-preview\"\n      }\n    },\n    \"status\": {\n      \"sync\": {\n        \"status\": \"Synced\",\n        \"revision\": \"811db416e47e6599d79c16985d07a5e82ba4436f\"\n      },\n      \"health\": {\n        \"status\": \"Healthy\"\n      }\n    }\n  }\n]\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "apiVersion": "argoproj.io/v1alpha1",
+        "kind": "Application",
+        "metadata": {
+          "namespace": "argocd",
+          "name": "checkout-canary",
+          "uid": "80f815cdc2b99079f55f1afd9123bbaab3bfbb1e",
+          "creationTimestamp": "2026-11-17T10:00:00Z",
+          "annotations": {
+            "kargo.akuity.io/authorized-stage": "kargo:checkout-canary"
+          }
+        },
+        "spec": {
+          "destination": {
+            "namespace": "delivery-checkout-canary"
+          }
+        },
+        "status": {
+          "sync": {
+            "status": "Synced",
+            "revision": "811db416e47e6599d79c16985d07a5e82ba4436f"
+          },
+          "health": {
+            "status": "Healthy"
+          }
+        }
+      },
+      {
+        "apiVersion": "argoproj.io/v1alpha1",
+        "kind": "Application",
+        "metadata": {
+          "namespace": "argocd",
+          "name": "checkout-shop",
+          "uid": "fd1a827a7899e6c1aec154c24878ece01ff9ef0e",
+          "creationTimestamp": "2026-11-17T10:00:00Z",
+          "annotations": {
+            "kargo.akuity.io/authorized-stage": "kargo:checkout-shop"
+          }
+        },
+        "spec": {
+          "destination": {
+            "namespace": "delivery-checkout-shop"
+          }
+        },
+        "status": {
+          "sync": {
+            "status": "Synced",
+            "revision": "811db416e47e6599d79c16985d07a5e82ba4436f"
+          },
+          "health": {
+            "status": "Healthy"
+          }
+        }
+      },
+      {
+        "apiVersion": "argoproj.io/v1alpha1",
+        "kind": "Application",
+        "metadata": {
+          "namespace": "argocd",
+          "name": "payments-perf",
+          "uid": "5ce163d54e0f769d77cfb93af287bf79ea3cc72d",
+          "creationTimestamp": "2026-11-17T10:00:00Z",
+          "annotations": {
+            "kargo.akuity.io/authorized-stage": "kargo:payments-perf"
+          }
+        },
+        "spec": {
+          "destination": {
+            "namespace": "delivery-payments-perf"
+          }
+        },
+        "status": {
+          "sync": {
+            "status": "Synced",
+            "revision": "811db416e47e6599d79c16985d07a5e82ba4436f"
+          },
+          "health": {
+            "status": "Healthy"
+          }
+        }
+      },
+      {
+        "apiVersion": "argoproj.io/v1alpha1",
+        "kind": "Application",
+        "metadata": {
+          "namespace": "argocd",
+          "name": "cart-preview",
+          "uid": "0108e8bdbe490a3cf6656907b440d14ab19bf25d",
+          "creationTimestamp": "2026-11-17T10:00:00Z",
+          "annotations": {
+            "kargo.akuity.io/authorized-stage": "kargo:cart-preview"
+          }
+        },
+        "spec": {
+          "destination": {
+            "namespace": "delivery-cart-preview"
+          }
+        },
+        "status": {
+          "sync": {
+            "status": "Synced",
+            "revision": "811db416e47e6599d79c16985d07a5e82ba4436f"
+          },
+          "health": {
+            "status": "Healthy"
+          }
+        }
+      }
+    ]
+  }
+}
