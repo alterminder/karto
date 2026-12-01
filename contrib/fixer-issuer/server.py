@@ -68,6 +68,8 @@ GRANT = "urn:ietf:params:oauth:grant-type:token-exchange"
 ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 JWT_TYPE = "urn:ietf:params:oauth:token-type:jwt"
 ACCESS_TYPE = "urn:ietf:params:oauth:token-type:access_token"
+# A token-exchange form is two JWTs plus a few fields; 64 KiB is generous.
+MAX_BODY = 64 * 1024
 # The only GitHub action class the scope signs (action_targets.py): a revert
 # PR needs contents and pull_requests write, and nothing else.
 ACTION_PERMISSIONS = {"revert_pr": {"contents": "write", "pull_requests": "write"}}
@@ -491,7 +493,12 @@ def make_server(issuer: FixerIssuer, host: str, port: int) -> ThreadingHTTPServe
             if self.path != "/token":
                 self.send_error(404)
                 return
-            body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+            # Checked before any read: this runs before authentication.
+            length = self.headers.get("Content-Length") or "0"
+            if not length.isdigit() or int(length) > MAX_BODY:
+                self.send_error(400)
+                return
+            body = self.rfile.read(int(length)).decode()
             form = dict(urllib.parse.parse_qsl(body))
             status, payload = issuer.exchange(form)
             data = json.dumps(payload).encode()
