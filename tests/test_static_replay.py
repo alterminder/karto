@@ -81,7 +81,7 @@ def test_export_static_produces_expected_files_and_counts(exported_sites):
         *(f"paths/path_000{i}.json" for i in range(1, 6)),
     ):
         assert (syn_dir / rel).is_file(), f"missing {rel}"
-    # The website (tests/test_website.py) adds these; the app export has none.
+    # The website (alterminder/karto-website) adds these; the app export has none.
     for rel in ("index.html", "scenarios.html", "try.html", "docs", "assets/hero-light.png"):
         assert not (syn_dir / rel).exists(), f"app export wrote website file {rel}"
 

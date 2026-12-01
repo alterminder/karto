@@ -22,11 +22,6 @@ karto = "karto.cli:main"
 [dependency-groups]
 dev = [
     "pytest>=8.4",
-    { include-group = "website" },
-]
-# The karto.im website build (website/build.py), not the karto package.
-website = [
-    "markdown-it-py==4.3.0",
 ]
 
 [build-system]
@@ -46,6 +41,4 @@ packages = ["src/karto"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# The website build modules (website/build.py imports them as top-level modules).
-pythonpath = ["website"]
 addopts = "-ra"

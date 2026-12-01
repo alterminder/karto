@@ -15,7 +15,6 @@
 
 **MCP context graph proxy.** Your agent reads from GitHub, Kubernetes and Grafana. Karto links what it saw into one graph, with a source for every link.
 
-[![static-replay](https://github.com/alterminder/karto/actions/workflows/static-replay.yml/badge.svg)](https://github.com/alterminder/karto/actions/workflows/static-replay.yml)
 [![image](https://github.com/alterminder/karto/actions/workflows/image.yml/badge.svg)](https://github.com/alterminder/karto/actions/workflows/image.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
@@ -64,7 +63,7 @@ Open <http://127.0.0.1:8765> to watch the graph build. Then add Karto to your ag
 claude mcp add karto -- uvx --from git+https://github.com/alterminder/karto karto serve --stdio
 ```
 
-Docker, your own cluster, other MCP clients: see the [Quickstart guide](docs/site/quickstart.md), or open [`docs/try-it.html`](docs/try-it.html) to get the exact commands for your setup.
+Docker, your own cluster, other MCP clients: see the [Quickstart guide](docs/site/quickstart.md), or use the [path picker](https://karto.im/try.html) to get the exact commands for your setup.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/replay-hero-01-1440-dark.png">
