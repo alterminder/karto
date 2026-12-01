@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 984 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="karto-answer-path-light-title karto-answer-path-light-desc" id="karto-answer-path-light-root">
+  <title id="karto-answer-path-light-title">Example answer path from alert to pull request</title>
+  <desc id="karto-answer-path-light-desc">A cited path links the CheckoutHigh5xx alert to pod checkout-7f9c, its image tag 1c1c15b, commit 1c1c15b and pull request 42, with source times.</desc>
+  <defs>
+      <style>#karto-answer-path-light-root { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: #111214; }
+      #karto-answer-path-light-root .diagram-container { width:100%;overflow-x:auto }
+      @media print {
+#karto-answer-path-light-root .diagram-container { overflow-x:visible }
+}</style>
+    <marker id="karto-answer-path-light-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b4f56"/></marker>
+    <marker id="karto-answer-path-light-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c8450b"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafafa"/>
+  <line x1="160" y1="76" x2="236" y2="76" stroke="#4b4f56" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#karto-answer-path-light-arrow)"/>
+  <line x1="356" y1="76" x2="432" y2="76" stroke="#4b4f56" stroke-width="1.2" marker-end="url(#karto-answer-path-light-arrow)"/>
+  <line x1="552" y1="76" x2="628" y2="76" stroke="#4b4f56" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#karto-answer-path-light-arrow)"/>
+  <line x1="748" y1="76" x2="824" y2="76" stroke="#4b4f56" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#karto-answer-path-light-arrow)"/>
+  <rect x="172.0" y="56" width="52" height="12" rx="2" fill="#fafafa"/>
+  <text x="198" y="65" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">FIRED_ON</text>
+  <rect x="362.0" y="56" width="64" height="12" rx="2" fill="#fafafa"/>
+  <text x="394" y="65" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">RUNS_IMAGE</text>
+  <rect x="558.0" y="56" width="64" height="12" rx="2" fill="#fafafa"/>
+  <text x="590" y="65" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">BUILT_FROM</text>
+  <rect x="754.0" y="56" width="64" height="12" rx="2" fill="#fafafa"/>
+  <text x="786" y="65" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MERGED_VIA</text>
+  <rect x="40" y="40" width="120" height="72" rx="6" fill="#fafafa"/>
+  <rect x="40" y="40" width="120" height="72" rx="6" fill="#111214" stroke="#4b4f56" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="48" y="48" width="40" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="68.0" y="57" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">ALERT</text>
+  <text x="100" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">CheckoutHigh5xx</text>
+  <text x="100" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">firing · 10:05</text>
+  <rect x="236" y="40" width="120" height="72" rx="6" fill="#fafafa"/>
+  <rect x="236" y="40" width="120" height="72" rx="6" fill="#111214" stroke="#4b4f56" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="244" y="48" width="28" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="258.0" y="57" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">POD</text>
+  <text x="296" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">checkout-7f9c</text>
+  <text x="296" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">shop · 10:03</text>
+  <rect x="432" y="40" width="120" height="72" rx="6" fill="#fafafa"/>
+  <rect x="432" y="40" width="120" height="72" rx="6" fill="#111214" stroke="#4b4f56" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="440" y="48" width="52" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="466.0" y="57" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">IMAGETAG</text>
+  <text x="492" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">1c1c15b</text>
+  <text x="492" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">shop-checkout</text>
+  <rect x="628" y="40" width="120" height="72" rx="6" fill="#fafafa"/>
+  <rect x="628" y="40" width="120" height="72" rx="6" fill="#111214" stroke="#4b4f56" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="636" y="48" width="44" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="658.0" y="57" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">COMMIT</text>
+  <text x="688" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">1c1c15b</text>
+  <text x="688" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">demo/shop · 10:01</text>
+  <rect x="824" y="40" width="120" height="72" rx="6" fill="#fafafa"/>
+  <rect x="824" y="40" width="120" height="72" rx="6" fill="#e2500e" stroke="#c8450b" stroke-width="1" fill-opacity="0.08"/>
+  <rect x="832" y="48" width="68" height="12" rx="2" fill="none" stroke="#c8450b" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="866.0" y="57" fill="#c8450b" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PULLREQUEST</text>
+  <text x="884" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">#42</text>
+  <text x="884" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">merged · 10:01</text>
+  <line x1="40" y1="148" x2="944" y2="148" stroke="rgba(17,18,20,0.10)" stroke-width="0.8"/>
+  <text x="40" y="172" fill="#4b4f56" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+  <line x1="120" y1="169" x2="160" y2="169" stroke="#4b4f56" stroke-width="1.2"/>
+  <text x="168" y="172" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">same tool call</text>
+  <line x1="300" y1="169" x2="340" y2="169" stroke="#4b4f56" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <text x="348" y="172" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">joined across tool calls on an exact ID</text>
+  <rect x="600" y="163" width="12" height="12" rx="2" fill="#e2500e" stroke="#c8450b" stroke-width="1" fill-opacity="0.08"/>
+  <text x="620" y="172" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">answer endpoint</text>
+</svg>

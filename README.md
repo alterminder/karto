@@ -36,24 +36,17 @@ Karto is an MCP proxy that sits in front of your MCP servers.
 2. **Records link only on exact IDs.** Reviewed YAML mappings turn each result into records (`Pod`, `Commit`, `Alert`, ...). Two records link only when they share an exact value, such as an image tag that equals a commit SHA. No model builds the graph, and nothing is guessed.
 3. **Answers come with sources.** The agent calls `graph_path` and gets one chain instead of five JSON blobs. Each link names the tool call it came from. The answer is saved with a SHA-256 digest, so a person or another agent can check it after the chat ends.
 
-```mermaid
-flowchart LR
-    A["AI agent<br/>Claude Code, Codex, any MCP client"] -->|MCP| K["Karto<br/>read-only proxy"]
-    K -->|reads| S["MCP servers<br/>GitHub · Kubernetes · Grafana · ..."]
-    K --> G[("Session graph<br/>Relate, in memory")]
-    G -->|graph_path| A
-    G --> L["Evidence ledger<br/>.rl path files + SHA-256"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/karto-architecture-dark.svg">
+  <img src="docs/assets/karto-architecture-light.svg" alt="The AI agent talks MCP to Karto. Karto forwards reads to the MCP servers, maps each result into a session graph, answers graph_path queries from it, and saves answer paths to the evidence ledger." width="100%">
+</picture>
 
 Here is what the agent gets back when it asks *"which change is behind this alert?"*:
 
-```mermaid
-flowchart LR
-    n0["Alert CheckoutHigh5xx<br/>10:05"] -.->|FIRED_ON| n1["Pod shop/checkout-7f9c<br/>10:03"]
-    n1 -->|RUNS_IMAGE| n2["ImageTag shop-checkout:1c1c15b"]
-    n2 -.->|BUILT_FROM| n3["Commit 1c1c15b<br/>10:01"]
-    n3 -.->|MERGED_VIA| n4["PullRequest #42<br/>10:01"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/karto-answer-path-dark.svg">
+  <img src="docs/assets/karto-answer-path-light.svg" alt="Answer path: alert CheckoutHigh5xx fired on pod checkout-7f9c, which runs image tag 1c1c15b, built from commit 1c1c15b, merged via pull request #42." width="100%">
+</picture>
 
 The path shows that these records are linked and in what order. It does not claim that one caused another.
 

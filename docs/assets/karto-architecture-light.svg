@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="karto-architecture-light-title karto-architecture-light-desc" id="karto-architecture-light-root">
+  <title id="karto-architecture-light-title">How Karto sits between an agent and MCP servers</title>
+  <desc id="karto-architecture-light-desc">The agent talks MCP to Karto, Karto forwards reads to the MCP servers, maps results into a session graph that answers graph_path queries, and saves answer paths to an evidence ledger.</desc>
+  <defs>
+      <style>#karto-architecture-light-root { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: #111214; }
+      #karto-architecture-light-root .diagram-container { width:100%;overflow-x:auto }
+      @media print {
+#karto-architecture-light-root .diagram-container { overflow-x:visible }
+}</style>
+    <marker id="karto-architecture-light-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b4f56"/></marker>
+    <marker id="karto-architecture-light-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#c8450b"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#fafafa"/>
+  <line x1="240" y1="76" x2="380" y2="76" stroke="#4b4f56" stroke-width="1.2" marker-end="url(#karto-architecture-light-arrow)"/>
+  <line x1="580" y1="76" x2="720" y2="76" stroke="#4b4f56" stroke-width="1.2" marker-end="url(#karto-architecture-light-arrow)"/>
+  <line x1="480" y1="112" x2="480" y2="208" stroke="#4b4f56" stroke-width="1.2" marker-end="url(#karto-architecture-light-arrow)"/>
+  <line x1="580" y1="244" x2="720" y2="244" stroke="#4b4f56" stroke-width="1.2" marker-end="url(#karto-architecture-light-arrow)"/>
+  <path d="M 380,244 H 148 Q 140,244 140,236 V 112" fill="none" stroke="#c8450b" stroke-width="1.2" marker-end="url(#karto-architecture-light-arrow-accent)"/>
+  <rect x="298.0" y="56" width="24" height="12" rx="2" fill="#fafafa"/>
+  <text x="310" y="65" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MCP</text>
+  <rect x="632.0" y="56" width="36" height="12" rx="2" fill="#fafafa"/>
+  <text x="650" y="65" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">READS</text>
+  <rect x="492" y="154" width="36" height="12" rx="2" fill="#fafafa"/>
+  <text x="510" y="163" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MAPS</text>
+  <rect x="632.0" y="224" width="36" height="12" rx="2" fill="#fafafa"/>
+  <text x="650" y="233" fill="#62666d" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">SAVES</text>
+  <rect x="232.0" y="224" width="64" height="12" rx="2" fill="#fafafa"/>
+  <text x="264" y="233" fill="#c8450b" font-size="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">GRAPH_PATH</text>
+  <rect x="40" y="40" width="200" height="72" rx="6" fill="#fafafa"/>
+  <rect x="40" y="40" width="200" height="72" rx="6" fill="#4b4f56" stroke="#62666d" stroke-width="1" fill-opacity="0.10"/>
+  <rect x="48" y="48" width="40" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="68.0" y="57" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AGENT</text>
+  <text x="140" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">AI agent</text>
+  <text x="140" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">claude code · codex · any mcp</text>
+  <rect x="380" y="40" width="200" height="72" rx="6" fill="#fafafa"/>
+  <rect x="380" y="40" width="200" height="72" rx="6" fill="#e2500e" stroke="#c8450b" stroke-width="1" fill-opacity="0.08"/>
+  <rect x="388" y="48" width="40" height="12" rx="2" fill="none" stroke="#c8450b" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="408.0" y="57" fill="#c8450b" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PROXY</text>
+  <text x="480" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Karto</text>
+  <text x="480" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">reads pass · writes refused</text>
+  <rect x="720" y="40" width="200" height="72" rx="6" fill="#fafafa"/>
+  <rect x="720" y="40" width="200" height="72" rx="6" fill="#111214" stroke="rgba(17,18,20,0.30)" stroke-width="1" fill-opacity="0.03"/>
+  <rect x="728" y="48" width="52" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="754.0" y="57" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">UPSTREAM</text>
+  <text x="820" y="84" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">MCP servers</text>
+  <text x="820" y="100" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">github · kubernetes · grafana</text>
+  <rect x="380" y="208" width="200" height="72" rx="6" fill="#fafafa"/>
+  <rect x="380" y="208" width="200" height="72" rx="6" fill="#111214" stroke="#4b4f56" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="388" y="216" width="40" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="408.0" y="225" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">GRAPH</text>
+  <text x="480" y="252" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Session graph</text>
+  <text x="480" y="268" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">relate · in memory</text>
+  <rect x="720" y="208" width="200" height="72" rx="6" fill="#fafafa"/>
+  <rect x="720" y="208" width="200" height="72" rx="6" fill="#111214" stroke="#4b4f56" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="728" y="216" width="44" height="12" rx="2" fill="none" stroke="#62666d" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="750.0" y="225" fill="#62666d" font-size="7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">LEDGER</text>
+  <text x="820" y="252" fill="#111214" font-size="12" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Evidence ledger</text>
+  <text x="820" y="268" fill="#4b4f56" font-size="9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">.rl path files · sha256</text>
+</svg>
