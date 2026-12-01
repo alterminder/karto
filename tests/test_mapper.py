@@ -1799,3 +1799,19 @@ def test_reserved_edge_rule_props_only_restrict_edges(make_mapper):
             "Policy", "shop/net", "Pod", "shop/checkout", "APPLIES_TO", "c1",
             {"rules": ["forged"]},
         )
+
+
+def test_an_untagged_image_is_the_latest_tag(make_mapper):
+    """Docker reads an image with no tag as :latest, so both spellings are
+    one ImageTag, and no repository name ever stands in for a tag."""
+    graph, mapper = make_mapper()
+    for call_id, name, image in (("k1", "web-a", "nginx"), ("k2", "web-b", "nginx:latest"),
+                                 ("k3", "app-a", "localhost:5000/app")):
+        pod = copy.deepcopy(fixture_payload("kubernetes/pods_get.json"))
+        pod["metadata"]["name"] = name
+        pod["spec"]["containers"][0]["image"] = image
+        map_fixture(mapper, "kubernetes/pods_get.json", "kubernetes", "pods_get",
+                    call_id=call_id, payload=pod)
+    assert graph.node_keys("ImageTag") == [
+        "docker.io/library/nginx:latest", "localhost:5000/app:latest",
+    ]
