@@ -593,6 +593,12 @@ def mcp_config(settings: ProxySettings) -> dict[str, Any]:
             for name in upstream.env
             if name in os.environ
         }
+        # The same rule as a header credential: long enough to scrub, then
+        # registered so an upstream that echoes it never reaches the graph.
+        for name, value in env.items():
+            if is_credential_header(name):
+                check_credential(upstream.name, name, value)
+                register_secret(value)
         if env:
             entry["env"] = env
         servers[upstream.prefix] = entry
