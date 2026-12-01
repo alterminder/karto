@@ -30,7 +30,11 @@ from contextvars import ContextVar, Token
 from typing import Any
 from urllib.parse import quote, quote_plus
 
-SECRET_FIELD_RE = re.compile(r"key|token|password|secret|credential", re.IGNORECASE)
+# "auth" only as a whole word part, so author and authored_at survive.
+SECRET_FIELD_RE = re.compile(
+    r"key|token|passw|pwd|secret|credential|authorization|(?:^|[_-])auth(?:$|[_-])",
+    re.IGNORECASE,
+)
 
 _GH_TOKEN_RE = re.compile(
     r"\bgh[pousr]_[A-Za-z0-9]{20,}\b|"
