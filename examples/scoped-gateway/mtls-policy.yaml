@@ -71,7 +71,7 @@ routes:
         jwks: {file: /etc/scope/jwks.json}
       mcpAuthorization:
         rules:
-          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "pods_list_in_namespace", "events_list", "pods_delete"]'
+          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "resources_get", "events_list", "pods_delete"]'
       # The checker's identity comes ONLY from the extAuthz
       # addRequestHeaders below: extAuthz builds a separate authorization
       # request and computes/overwrites the identity headers from
@@ -133,7 +133,7 @@ routes:
         jwks: {file: /etc/scope/jwks.json}
       mcpAuthorization:
         rules:
-          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "pods_list_in_namespace", "events_list", "pods_delete"]'
+          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "resources_get", "events_list", "pods_delete"]'
       transformations:
         request:
           remove: [x-agent-spiffe-id, x-agent-client-cert, x-scope-check-mode, x-scope-check-require-binding]
