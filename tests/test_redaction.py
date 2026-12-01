@@ -131,6 +131,19 @@ def test_secret_field_names_are_case_insensitive():
     assert redacted["sha"] == SHA
 
 
+def test_auth_and_short_password_field_names_are_dropped_but_author_is_kept():
+    payload = {
+        "authorization": "Basic YWRtaW46aHVudGVyMg==",
+        "auth": "user:Sup3rS3cret",
+        "basic_auth": "u:p",
+        "passwd": "hunter22",
+        "db_pwd": "hunter22",
+        "author": "Ada",
+        "authored_at": "2026-12-01",
+    }
+    assert set(redact(payload)) == {"author", "authored_at"}
+
+
 def test_secret_value_patterns_are_redacted():
     values = {
         "ghp": "ghp_" + "a" * 24,
