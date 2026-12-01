@@ -71,7 +71,7 @@ ALLOWED_METHODS = frozenset({
     "prompts/list",
     "prompts/get",
 })
-# The proxy's own tool names; an upstream tool may never use one.
+# The proxy's own tool names: recorded as local calls, and never usable by an upstream tool.
 RESERVED_TOOL_NAMES = frozenset(
     {
         "graph_path",
