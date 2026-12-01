@@ -278,3 +278,15 @@ def test_the_note_states_targets_are_candidates_and_nothing_executed():
     assert "candidates" in ACTION_TARGETS_NOTE
     assert "not a proven cause" in ACTION_TARGETS_NOTE
     assert "nothing was executed" in ACTION_TARGETS_NOTE
+
+def test_same_numbered_pull_requests_in_two_repositories_stay_separate():
+    nodes = [
+        {"type": "PullRequest", "key": f"{repo}#12", "role": "pull_request",
+         "props": {"number": 12, "repo": repo}}
+        for repo in ("acme/payments", "acme/infra-prod")
+    ]
+    targets = derive(nodes)
+    assert [(t["repo"], t["from"]) for t in targets] == [
+        ("acme/infra-prod", ["acme/infra-prod#12"]),
+        ("acme/payments", ["acme/payments#12"]),
+    ]
