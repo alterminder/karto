@@ -1167,3 +1167,25 @@ def test_image_tag_time_comes_only_from_the_paths_resolved_digest():
         assert no_digest["found"]
         assert [n["type"] for n in no_digest["nodes"]] == ["Pod", "ImageTag", "Commit"]
         assert "time" not in no_digest["nodes"][1]
+
+
+def test_a_path_never_crosses_an_application_from_one_pod_to_another():
+    """DEPLOYS links an Application to every pod in its destination namespace.
+    Walking in from one pod and out to another would attribute a sibling
+    pod's commit to the first pod, so that hop is never taken. Config lineage
+    (Pod -> Application -> config Commit) still is."""
+    with SessionGraph() as graph:
+        for label, key in (("Alert", "a"), ("Pod", "web-1"), ("Pod", "api-1"),
+                           ("Application", "app"), ("ImageTag", "api-img"),
+                           ("Commit", "api-sha"), ("Commit", "cfg-sha")):
+            graph.upsert_node(label, key)
+        graph.upsert_edge("Alert", "a", "Pod", "web-1", "FIRED_ON", "c1")
+        graph.upsert_edge("Application", "app", "Pod", "web-1", "DEPLOYS", "c2")
+        graph.upsert_edge("Application", "app", "Pod", "api-1", "DEPLOYS", "c2")
+        graph.upsert_edge("Pod", "api-1", "ImageTag", "api-img", "RUNS_IMAGE", "c3")
+        graph.upsert_edge("ImageTag", "api-img", "Commit", "api-sha", "BUILT_FROM", "c4")
+        assert graph.shortest_path("Alert", "a", end_label="ImageTag").node_keys == []
+        graph.upsert_edge("Application", "app", "Commit", "cfg-sha", "SYNCED_FROM", "c5")
+        assert graph.shortest_path("Alert", "a", end_label="Commit").node_keys == [
+            "a", "web-1", "app", "cfg-sha",
+        ]
