@@ -342,6 +342,12 @@ def _reconstruct_path(
     )
 
 
+# (node label, edge in, edge out) a path never takes. DEPLOYS is
+# namespace-wide: in from one Pod and out to another would link two pods that
+# only share a namespace and hand one the other's image and commit.
+_NO_PASS_THROUGH = frozenset({("Application", "DEPLOYS", "DEPLOYS")})
+
+
 def _extend_path(
     previous: tuple[str, str],
     neighbour: tuple[str, str],
@@ -400,8 +406,11 @@ def bounded_shortest_path(
             if check_deadline is not None:
                 check_deadline()
             adjacency[node] = neighbours
+            arrived = parents[node]
             for neighbour, edge in neighbours:
                 if neighbour in parents:
+                    continue
+                if arrived is not None and (node[0], arrived[1].type, edge.type) in _NO_PASS_THROUGH:
                     continue
                 candidate = _extend_path(node, neighbour, edge, parents)
                 level_candidates.setdefault(neighbour, []).append(candidate)
