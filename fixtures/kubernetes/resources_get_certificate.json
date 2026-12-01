@@ -1,0 +1,52 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: payments-tls\n  namespace: shop\n  uid: cert-payments-tls\n  creationTimestamp: '2026-11-01T09:00:00Z'\nspec:\n  secretName: payments-tls\n  dnsNames:\n  - payments.demo\n  - www.payments.demo\n  issuerRef:\n    name: homelab-ca\n    kind: Issuer\n    group: cert-manager.io\nstatus:\n  conditions:\n  - type: Issuing\n    status: 'False'\n    reason: Issued\n    message: The certificate has been successfully issued\n    lastTransitionTime: '2026-11-01T09:00:05Z'\n  - type: Ready\n    status: 'True'\n    reason: CertIssued\n    message: Certificate is up to date and has not expired\n    lastTransitionTime: '2026-11-01T09:00:05Z'\n  notBefore: '2026-11-01T09:00:00Z'\n  notAfter: '2026-11-22T10:00:00Z'\n  renewalTime: '2026-11-21T10:00:00Z'\n  revision: 2\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "cert-manager.io/v1",
+    "kind": "Certificate",
+    "metadata": {
+      "name": "payments-tls",
+      "namespace": "shop",
+      "uid": "cert-payments-tls",
+      "creationTimestamp": "2026-11-01T09:00:00Z"
+    },
+    "spec": {
+      "secretName": "payments-tls",
+      "dnsNames": [
+        "payments.demo",
+        "www.payments.demo"
+      ],
+      "issuerRef": {
+        "name": "homelab-ca",
+        "kind": "Issuer",
+        "group": "cert-manager.io"
+      }
+    },
+    "status": {
+      "conditions": [
+        {
+          "type": "Issuing",
+          "status": "False",
+          "reason": "Issued",
+          "message": "The certificate has been successfully issued",
+          "lastTransitionTime": "2026-11-01T09:00:05Z"
+        },
+        {
+          "type": "Ready",
+          "status": "True",
+          "reason": "CertIssued",
+          "message": "Certificate is up to date and has not expired",
+          "lastTransitionTime": "2026-11-01T09:00:05Z"
+        }
+      ],
+      "notBefore": "2026-11-01T09:00:00Z",
+      "notAfter": "2026-11-22T10:00:00Z",
+      "renewalTime": "2026-11-21T10:00:00Z",
+      "revision": 2
+    }
+  }
+}

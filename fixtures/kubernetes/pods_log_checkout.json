@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2026-11-15T10:03:02Z INFO checkout starting server listen=:8080\n2026-11-15T10:05:01Z ERROR checkout POST /checkout 500 TypeError in round_tax\n"
+    }
+  ]
+}

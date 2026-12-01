@@ -1,0 +1,417 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  creationTimestamp: '2026-11-16T19:18:21Z'\n  generateName: kubernetes-mcp-655977cf69-\n  generation: 1\n  labels:\n    app: kubernetes-mcp\n    pod-template-hash: 655977cf69\n  name: kubernetes-mcp-655977cf69-sltkw\n  namespace: mcgp-demo\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: kubernetes-mcp-655977cf69\n    uid: df85be61-2960-4e65-be19-8d1fa0241e8c\n  resourceVersion: '135362086'\n  uid: 9d8852e4-025d-401a-b452-83d3d0b4caa4\nspec:\n  containers:\n  - args:\n    - --config\n    - /etc/mcp/config.toml\n    image: ghcr.[REDACTED]:v0.1.3@sha256:6347155616c49c78512114500688b50d275ddde7597b6a38cefe6f40a8c42c16\n    imagePullPolicy: IfNotPresent\n    name: server\n    readinessProbe:\n      failureThreshold: 3\n      periodSeconds: 10\n      successThreshold: 1\n      tcpSocket:\n        port: 8081\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 500m\n        memory: 512Mi\n      requests:\n        cpu: 50m\n        memory: 128Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n      runAsGroup: 65532\n      runAsUser: 65532\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /etc/mcp\n      name: config\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-hhgjw\n      readOnly: true\n  - args:\n    - \"case \\\"$MCP_KUBERNETES_SERVER_TOKEN\\\" in\\n  *[!A-Za-z0-9_-]*|'') printf '%s\\\\\\\n      n' 'Invalid caller token format' >&2; exit 1 ;;\\nesac\\n[ \\\"${#MCP_KUBERNETES_SERVER_TOKEN}\\\"\\\n      \\ -ge 32 ] || { printf '%s\\\\n' 'Caller token is too short' >&2; exit 1; }\\n\\\n      umask 077\\nenvsubst '${MCP_KUBERNETES_SERVER_TOKEN}' < /etc/mcp-auth/nginx.conf.template\\\n      \\ > /tmp/mcp-nginx.conf\\nunset MCP_KUBERNETES_SERVER_TOKEN\\nexec nginx -c /tmp/mcp-nginx.conf\\\n      \\ -g 'daemon off;'\\n\"\n    command:\n    - /bin/sh\n    - -ec\n    env: []\n    image: nginx:1.30.5-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94\n    imagePullPolicy: IfNotPresent\n    name: caller-auth\n    ports:\n    - containerPort: 8081\n      name: authenticated\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 3\n      periodSeconds: 10\n      successThreshold: 1\n      tcpSocket:\n        port: authenticated\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 200m\n        memory: 64Mi\n      requests:\n        cpu: 25m\n        memory: 32Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n      runAsGroup: 101\n      runAsUser: 101\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /etc/mcp-auth\n      name: auth-template\n      readOnly: true\n    - mountPath: /tmp\n      name: auth-tmp\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-hhgjw\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    fsGroup: 101\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - configMap:\n      defaultMode: 420\n      name: kubernetes-mcp-config\n    name: config\n  - configMap:\n      defaultMode: 420\n      name: kubernetes-mcp-auth\n    name: auth-template\n  - emptyDir:\n      medium: Memory\n      sizeLimit: 32Mi\n    name: auth-tmp\n  - name: kube-api-access-hhgjw\n    projected:\n      defaultMode: 420\n      sources:\n      - {}\n      - configMap:\n          items:\n          - path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\nstatus:\n  allocatedResources:\n    cpu: 75m\n    memory: 160Mi\n  conditions:\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:23Z'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:21Z'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:40:05Z'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:40:05Z'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:21Z'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 25m\n      memory: 32Mi\n    containerID: containerd:[REDACTED]\n    image: sha256:43d9d8c1f8968f09df8c1aa6c136ecc617e62d64fe4c0b24c97de4eb210bd973\n    imageID: docker.io/library/nginx@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94\n    lastState:\n      terminated:\n        containerID: containerd:[REDACTED]\n        exitCode: 1\n        finishedAt: '2026-11-16T19:34:57Z'\n        reason: Error\n        startedAt: '2026-11-16T19:34:57Z'\n    name: caller-auth\n    ready: true\n    resources:\n      limits:\n        cpu: 200m\n        memory: 64Mi\n      requests:\n        cpu: 25m\n        memory: 32Mi\n    restartCount: 9\n    started: true\n    state:\n      running:\n        startedAt: '2026-11-16T19:40:05Z'\n    user:\n      linux:\n        gid: 101\n        supplementalGroups:\n        - 101\n        uid: 101\n    volumeMounts:\n    - mountPath: /etc/mcp-auth\n      name: auth-template\n      readOnly: true\n      recursiveReadOnly: Disabled\n    - mountPath: /tmp\n      name: auth-tmp\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-hhgjw\n      readOnly: true\n      recursiveReadOnly: Disabled\n  - allocatedResources:\n      cpu: 50m\n      memory: 128Mi\n    containerID: containerd:[REDACTED]\n    image: sha256:621ec189b09741af06465c83816e786adafce22bc8fc9752625729c8b89a96e4\n    imageID: ghcr.[REDACTED]@sha256:6347155616c49c78512114500688b50d275ddde7597b6a38cefe6f40a8c42c16\n    lastState: {}\n    name: server\n    ready: true\n    resources:\n      limits:\n        cpu: 500m\n        memory: 512Mi\n      requests:\n        cpu: 50m\n        memory: 128Mi\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-11-16T19:18:31Z'\n    user:\n      linux:\n        gid: 65532\n        supplementalGroups:\n        - 101\n        - 65532\n        uid: 65532\n    volumeMounts:\n    - mountPath: /etc/mcp\n      name: config\n      readOnly: true\n      recursiveReadOnly: Disabled\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-hhgjw\n      readOnly: true\n      recursiveReadOnly: Disabled\n  observedGeneration: 1\n  phase: Running\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: 700m\n      memory: 576Mi\n    requests:\n      cpu: 53m\n      memory: 160Mi\n  startTime: '2026-11-16T19:18:21Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "creationTimestamp": "2026-11-16T19:18:21Z",
+      "generateName": "kubernetes-mcp-655977cf69-",
+      "generation": 1,
+      "labels": {
+        "app": "kubernetes-mcp",
+        "pod-template-hash": "655977cf69"
+      },
+      "name": "kubernetes-mcp-655977cf69-sltkw",
+      "namespace": "mcgp-demo",
+      "ownerReferences": [
+        {
+          "apiVersion": "apps/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "ReplicaSet",
+          "name": "kubernetes-mcp-655977cf69",
+          "uid": "df85be61-2960-4e65-be19-8d1fa0241e8c"
+        }
+      ],
+      "resourceVersion": "135362086",
+      "uid": "9d8852e4-025d-401a-b452-83d3d0b4caa4"
+    },
+    "spec": {
+      "containers": [
+        {
+          "args": [
+            "--config",
+            "/etc/mcp/config.toml"
+          ],
+          "image": "ghcr.[REDACTED]:v0.1.3@sha256:6347155616c49c78512114500688b50d275ddde7597b6a38cefe6f40a8c42c16",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "server",
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "tcpSocket": {
+              "port": 8081
+            },
+            "timeoutSeconds": 1
+          },
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "50m",
+              "memory": "128Mi"
+            }
+          },
+          "securityContext": {
+            "allowPrivilegeEscalation": false,
+            "capabilities": {
+              "drop": [
+                "ALL"
+              ]
+            },
+            "readOnlyRootFilesystem": true,
+            "runAsGroup": 65532,
+            "runAsUser": 65532
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/etc/mcp",
+              "name": "config",
+              "readOnly": true
+            },
+            {
+              "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+              "name": "kube-api-access-hhgjw",
+              "readOnly": true
+            }
+          ]
+        },
+        {
+          "args": [
+            "case \"$MCP_KUBERNETES_SERVER_TOKEN\" in\n  *[!A-Za-z0-9_-]*|'') printf '%s\\n' 'Invalid caller token format' >&2; exit 1 ;;\nesac\n[ \"${#MCP_KUBERNETES_SERVER_TOKEN}\" -ge 32 ] || { printf '%s\\n' 'Caller token is too short' >&2; exit 1; }\numask 077\nenvsubst '${MCP_KUBERNETES_SERVER_TOKEN}' < /etc/mcp-auth/nginx.conf.template > /tmp/mcp-nginx.conf\nunset MCP_KUBERNETES_SERVER_TOKEN\nexec nginx -c /tmp/mcp-nginx.conf -g 'daemon off;'\n"
+          ],
+          "command": [
+            "/bin/sh",
+            "-ec"
+          ],
+          "env": [],
+          "image": "nginx:1.30.5-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "caller-auth",
+          "ports": [
+            {
+              "containerPort": 8081,
+              "name": "authenticated",
+              "protocol": "TCP"
+            }
+          ],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "tcpSocket": {
+              "port": "authenticated"
+            },
+            "timeoutSeconds": 1
+          },
+          "resources": {
+            "limits": {
+              "cpu": "200m",
+              "memory": "64Mi"
+            },
+            "requests": {
+              "cpu": "25m",
+              "memory": "32Mi"
+            }
+          },
+          "securityContext": {
+            "allowPrivilegeEscalation": false,
+            "capabilities": {
+              "drop": [
+                "ALL"
+              ]
+            },
+            "readOnlyRootFilesystem": true,
+            "runAsGroup": 101,
+            "runAsUser": 101
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File",
+          "volumeMounts": [
+            {
+              "mountPath": "/etc/mcp-auth",
+              "name": "auth-template",
+              "readOnly": true
+            },
+            {
+              "mountPath": "/tmp",
+              "name": "auth-tmp"
+            },
+            {
+              "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+              "name": "kube-api-access-hhgjw",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Always",
+      "schedulerName": "default-scheduler",
+      "securityContext": {
+        "fsGroup": 101,
+        "runAsNonRoot": true,
+        "seccompProfile": {
+          "type": "RuntimeDefault"
+        }
+      },
+      "terminationGracePeriodSeconds": 30,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        }
+      ],
+      "volumes": [
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "kubernetes-mcp-config"
+          },
+          "name": "config"
+        },
+        {
+          "configMap": {
+            "defaultMode": 420,
+            "name": "kubernetes-mcp-auth"
+          },
+          "name": "auth-template"
+        },
+        {
+          "emptyDir": {
+            "medium": "Memory",
+            "sizeLimit": "32Mi"
+          },
+          "name": "auth-tmp"
+        },
+        {
+          "name": "kube-api-access-hhgjw",
+          "projected": {
+            "defaultMode": 420,
+            "sources": [
+              {},
+              {
+                "configMap": {
+                  "items": [
+                    {
+                      "path": "ca.crt"
+                    }
+                  ],
+                  "name": "kube-root-ca.crt"
+                }
+              },
+              {
+                "downwardAPI": {
+                  "items": [
+                    {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.namespace"
+                      },
+                      "path": "namespace"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "status": {
+      "allocatedResources": {
+        "cpu": "75m",
+        "memory": "160Mi"
+      },
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:23Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:21Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:40:05Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:40:05Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:21Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "25m",
+            "memory": "32Mi"
+          },
+          "containerID": "containerd:[REDACTED]",
+          "image": "sha256:43d9d8c1f8968f09df8c1aa6c136ecc617e62d64fe4c0b24c97de4eb210bd973",
+          "imageID": "docker.io/library/nginx@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94",
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd:[REDACTED]",
+              "exitCode": 1,
+              "finishedAt": "2026-11-16T19:34:57Z",
+              "reason": "Error",
+              "startedAt": "2026-11-16T19:34:57Z"
+            }
+          },
+          "name": "caller-auth",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "200m",
+              "memory": "64Mi"
+            },
+            "requests": {
+              "cpu": "25m",
+              "memory": "32Mi"
+            }
+          },
+          "restartCount": 9,
+          "started": true,
+          "state": {
+            "running": {
+              "startedAt": "2026-11-16T19:40:05Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 101,
+              "supplementalGroups": [
+                101
+              ],
+              "uid": 101
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/etc/mcp-auth",
+              "name": "auth-template",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            },
+            {
+              "mountPath": "/tmp",
+              "name": "auth-tmp"
+            },
+            {
+              "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+              "name": "kube-api-access-hhgjw",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        },
+        {
+          "allocatedResources": {
+            "cpu": "50m",
+            "memory": "128Mi"
+          },
+          "containerID": "containerd:[REDACTED]",
+          "image": "sha256:621ec189b09741af06465c83816e786adafce22bc8fc9752625729c8b89a96e4",
+          "imageID": "ghcr.[REDACTED]@sha256:6347155616c49c78512114500688b50d275ddde7597b6a38cefe6f40a8c42c16",
+          "lastState": {},
+          "name": "server",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "50m",
+              "memory": "128Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": true,
+          "state": {
+            "running": {
+              "startedAt": "2026-11-16T19:18:31Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 65532,
+              "supplementalGroups": [
+                101,
+                65532
+              ],
+              "uid": 65532
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/etc/mcp",
+              "name": "config",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            },
+            {
+              "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+              "name": "kube-api-access-hhgjw",
+              "readOnly": true,
+              "recursiveReadOnly": "Disabled"
+            }
+          ]
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Running",
+      "qosClass": "Burstable",
+      "resources": {
+        "limits": {
+          "cpu": "700m",
+          "memory": "576Mi"
+        },
+        "requests": {
+          "cpu": "53m",
+          "memory": "160Mi"
+        }
+      },
+      "startTime": "2026-11-16T19:18:21Z"
+    }
+  }
+}

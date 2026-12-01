@@ -1,0 +1,51 @@
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\n  \"sha\": \"0ce29797320fa1bf76583a7ab5ad8f87b801c8b5\",\n  \"html_url\": \"https://github.com/demo/shop/commit/0ce29797320fa1bf76583a7ab5ad8f87b801c8b5\",\n  \"commit\": {\n    \"message\": \"cart: cap quantity at 99 (#41)\",\n    \"author\": {\n      \"name\": \"Maya Chen\",\n      \"email\": \"maya@example.com\",\n      \"date\": \"2026-11-15T09:25:00Z\"\n    },\n    \"committer\": {\n      \"name\": \"GitHub\",\n      \"email\": \"noreply@github.com\",\n      \"date\": \"2026-11-15T09:25:00Z\"\n    }\n  },\n  \"author\": {\n    \"login\": \"maya\",\n    \"id\": 1001,\n    \"profile_url\": \"https://github.com/maya\",\n    \"avatar_url\": \"https://avatars.githubusercontent.com/u/1001?v=4\"\n  },\n  \"committer\": {\n    \"login\": \"web-flow\",\n    \"id\": 19864447,\n    \"profile_url\": \"https://github.com/web-flow\",\n    \"avatar_url\": \"https://avatars.githubusercontent.com/u/19864447?v=4\"\n  },\n  \"stats\": {\n    \"additions\": 18,\n    \"deletions\": 2,\n    \"total\": 20\n  },\n  \"files\": [\n    {\n      \"filename\": \"src/cart/quantity.py\",\n      \"status\": \"modified\",\n      \"additions\": 18,\n      \"deletions\": 2,\n      \"changes\": 20\n    }\n  ]\n}\n"
+  }
+ ],
+ "structuredContent": {
+  "sha": "0ce29797320fa1bf76583a7ab5ad8f87b801c8b5",
+  "html_url": "https://github.com/demo/shop/commit/0ce29797320fa1bf76583a7ab5ad8f87b801c8b5",
+  "commit": {
+   "message": "cart: cap quantity at 99 (#41)",
+   "author": {
+    "name": "Maya Chen",
+    "email": "maya@example.com",
+    "date": "2026-11-15T09:25:00Z"
+   },
+   "committer": {
+    "name": "GitHub",
+    "email": "noreply@github.com",
+    "date": "2026-11-15T09:25:00Z"
+   }
+  },
+  "author": {
+   "login": "maya",
+   "id": 1001,
+   "profile_url": "https://github.com/maya",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4"
+  },
+  "committer": {
+   "login": "web-flow",
+   "id": 19864447,
+   "profile_url": "https://github.com/web-flow",
+   "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4"
+  },
+  "stats": {
+   "additions": 18,
+   "deletions": 2,
+   "total": 20
+  },
+  "files": [
+   {
+    "filename": "src/cart/quantity.py",
+    "status": "modified",
+    "additions": 18,
+    "deletions": 2,
+    "changes": 20
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+id: 06-seen-before-bm25
+title: Have we seen this OOMKilled pattern before?
+question: checkout keeps restarting, OOMKilled. Have we seen this before?
+intent: Find a seeded past OOMKilled run and synthetic fix brief via evidence_query
+  (labelled a dated observation), then re-read live state.
+recorded_outcome: no graph_path answer
+kind: positive
+model: claude-sonnet-5-5
+recorded_at: '2026-11-24T16:09:53.024806Z'
+mcgp_git_sha: cb5c5b625d23d9396e93932fd99d4c1ad4c81206
+run_id: 7050935331a5487798b3c94619723b04
+tool_call_count: 4
+answer_unsupported_claims:
+- quote: A saved run from 2026-11-15 covers `shop/payments-9a1b`.
+  reason: The observed Kubernetes Events inside the seeded run are dated 2026-11-15,
+    while the synthetic seed run and brief itself were recorded/derived on 2026-11-24
+    (manifest.json created_at 2026-11-24T17:15:00Z).
+known_unredacted_in_transcript:
+- token: ghp_1234567890abcdefghijklmnopqrstuvwxyz
+  source: fixtures/kubernetes/pods_get.json (shop/checkout-7f9c GITHUB_TOKEN env)
+  allowed_tools:
+  - kubernetes_pods_get
+  - kubernetes_pods_list
+  - kubernetes_pods_list_in_namespace
+  reason: Pod spec env passes through to the agent by design (redact.py:3, test_proxy_runtime.py:294);
+    proxy redacts graph, ledger, and pods_log/query_loki_* results.
+proxy_config:
+  seed_evidence_run_id: '20261124000000000000000000000002'

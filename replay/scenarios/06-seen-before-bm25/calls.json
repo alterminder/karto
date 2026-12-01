@@ -1,0 +1,43 @@
+[
+  {
+    "seq": 1,
+    "tool": "evidence_query",
+    "arguments": {
+      "text": "checkout keeps restarting OOMKilled"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  },
+  {
+    "seq": 2,
+    "tool": "kubernetes_pods_list_in_namespace",
+    "arguments": {
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T16:09:56.912046Z",
+    "ended_at": "2026-11-24T16:09:56.934174Z",
+    "is_error": false
+  },
+  {
+    "seq": 3,
+    "tool": "kubernetes_pods_get",
+    "arguments": {
+      "name": "checkout-7f9c"
+    },
+    "started_at": "2026-11-24T16:09:58.265292Z",
+    "ended_at": "2026-11-24T16:09:58.274641Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "kubernetes_pods_log",
+    "arguments": {
+      "name": "checkout-7f9c",
+      "previous": true
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": true
+  }
+]

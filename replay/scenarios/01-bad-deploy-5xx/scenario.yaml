@@ -1,0 +1,43 @@
+id: 01-bad-deploy-5xx
+title: Bad deploy causing checkout 5xx errors
+question: The CheckoutHigh5xx alert is firing for checkout in the shop namespace.
+  Which change caused it, and how do we fix it?
+intent: 'Trace CheckoutHigh5xx alert through checkout pod, image, commit, and PR #42,
+  then freeze fix_scope and propose a revert (eval q02).'
+recorded_outcome:
+  start: Alert:CheckoutHigh5xx/shop/checkout-7f9c
+  end: PullRequest
+  found: true
+  partial: false
+  hops:
+  - from: Alert:CheckoutHigh5xx/shop/checkout-7f9c
+    edge: FIRED_ON
+    to: Pod:shop/checkout-7f9c
+  - from: Pod:shop/checkout-7f9c
+    edge: RUNS_IMAGE
+    to: ImageTag:ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10
+  - from: ImageTag:ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10
+    edge: BUILT_FROM
+    to: Commit:demo/shop@1c1c15b53360a54ddf089e56e7153f1ad769fa10
+  - from: Commit:demo/shop@1c1c15b53360a54ddf089e56e7153f1ad769fa10
+    edge: MERGED_VIA
+    to: PullRequest:demo/shop#42
+kind: positive
+eval_id: q02
+model: claude-opus-5-5
+recorded_at: '2026-11-24T16:08:24.602134Z'
+mcgp_git_sha: cb5c5b625d23d9396e93932fd99d4c1ad4c81206
+run_id: e399755d9d5a46709d25007ade5e93b0
+tool_call_count: 19
+answer_unsupported_claims: []
+known_unredacted_in_transcript:
+- token: ghp_1234567890abcdefghijklmnopqrstuvwxyz
+  source: fixtures/kubernetes/pods_get.json (shop/checkout-7f9c GITHUB_TOKEN env)
+  allowed_tools:
+  - kubernetes_pods_get
+  - kubernetes_pods_list
+  - kubernetes_pods_list_in_namespace
+  reason: Pod spec env passes through to the agent by design (redact.py:3, test_proxy_runtime.py:294);
+    proxy redacts graph, ledger, and pods_log/query_loki_* results.
+proxy_config:
+  repository: demo/shop

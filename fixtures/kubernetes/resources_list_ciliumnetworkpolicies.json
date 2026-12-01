@@ -1,0 +1,4 @@
+{
+  "content": [{"type": "text", "text": "- apiVersion: cilium.io/v2\n  kind: CiliumNetworkPolicy\n  metadata:\n    name: deny-payments\n    namespace: shop\n    creationTimestamp: '2026-11-15T10:09:00Z'\n  spec:\n    endpointSelector:\n      matchLabels:\n        app: checkout\n    egress:\n      - toEndpoints:\n          - matchLabels:\n              app: catalog\n    egressDeny:\n      - toEndpoints:\n          - matchLabels:\n              app: payments\n"}],
+  "structuredContent": {"columns": ["Name", "Namespace", "Age"], "items": [{"Name": "deny-payments", "Namespace": "shop", "Age": "11m"}]}
+}

@@ -1,0 +1,16 @@
+id: 07-network-policy-drop
+title: Cilium network policy dropping checkout to payments traffic
+question: checkout cannot reach payments. Why?
+intent: 'Correlate Hubble POLICY_DENIED drops with CiliumNetworkPolicy shop/deny-payments
+  and pods (partial: no Policy -> Commit link).'
+recorded_outcome: no graph_path answer
+kind: partial
+model: claude-sonnet-5-5
+recorded_at: '2026-11-24T15:30:33.502887Z'
+mcgp_git_sha: 254f940dc44bb260d9efb2c47628f8058ba0db32
+run_id: 1c7b48238e864025bb47a7219c256431
+tool_call_count: 7
+answer_unsupported_claims: []
+proxy_config:
+  extra_upstreams:
+  - hubble

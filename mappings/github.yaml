@@ -1,0 +1,83 @@
+server: github
+
+# github-mcp-server v2.1.0 exposes no merge commit SHA on pull requests, so the
+# Commit -> PullRequest link is a join on the PR number parsed from the merge
+# commit message (the ``pr_number`` transform). PR tools map PullRequest only;
+# commit tools map Commit only. The MERGED_VIA edge is created by the join below
+# and only when the PR carries real merge evidence (a non-empty merged_at).
+#
+# pull_request_read serves several methods; only the ``get`` detail result is a
+# MinimalPullRequest with a root ``number``, so the other methods (diff, files,
+# comments) yield no PullRequest record.
+#
+# The list tools build their result with NewToolResultText: the bare JSON array
+# is the text content. MCP structuredContent must be an object, so a bare array
+# is not valid structured content; the lists therefore map the text envelope.
+# get_commit and pull_request_read (get) return a single object as both text and
+# structuredContent.
+tools:
+  list_pull_requests:
+    source: text
+    each: "$[*]"
+    node: PullRequest
+    key: number
+    props:
+      number: number
+      title: title
+      state: state
+      merged: merged
+      merged_at: merged_at
+      # Stage 2: repository provenance. The key (owner/repo#number) carries
+      # the repository from the call's owner/repo arguments; this self-declared
+      # repository is kept as the fail-closed agreement check (a result naming
+      # another repository than its call is dropped).
+      repo: base.repo.full_name
+      base_ref: base.ref
+    time: merged_at
+    time_meaning: merged_at
+
+  pull_request_read:
+    each: "$"
+    node: PullRequest
+    key: number
+    props:
+      number: number
+      title: title
+      state: state
+      merged: merged
+      merged_at: merged_at
+      repo: base.repo.full_name
+      base_ref: base.ref
+    time: merged_at
+    time_meaning: merged_at
+
+  get_commit:
+    each: "$"
+    node: Commit
+    key: sha
+    props:
+      sha: sha
+      message: commit.message
+      pr_number: "commit.message | pr_number"
+    time: commit.committer.date
+    time_meaning: committed_at
+
+  list_commits:
+    source: text
+    each: "$[*]"
+    node: Commit
+    key: sha
+    props:
+      sha: sha
+      message: commit.message
+      pr_number: "commit.message | pr_number"
+    time: commit.committer.date
+    time_meaning: committed_at
+
+joins:
+  # join_key names the message convention: commit.message (#N) / Merge pull
+  # request #N. The matched value is the repository plus the PR number, so a
+  # pull request number cannot cross repositories (config-lineage design).
+  - from: Commit.repo+pr_number
+    to: PullRequest.repo+number
+    normalise: [lowercase]

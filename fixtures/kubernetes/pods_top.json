@@ -1,0 +1,42 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "NAMESPACE POD             NAME       CPU(cores)  MEMORY(bytes)  SWAP(bytes)\nshop      cart-5d8b       cart       8m          64Mi           0\nshop      catalog-6c7d    catalog    5m          48Mi           0\nshop      checkout-7f9c   checkout   25m         96Mi           0\nshop      payments-9a1b   payments   18m         505Mi          0\n                                     56m         713Mi          0\n"
+    }
+  ],
+  "structuredContent": {
+    "columns": [
+      "Namespace",
+      "Name",
+      "CPU",
+      "Memory"
+    ],
+    "items": [
+      {
+        "Namespace": "shop",
+        "Name": "cart-5d8b",
+        "CPU": "8m",
+        "Memory": "64Mi"
+      },
+      {
+        "Namespace": "shop",
+        "Name": "catalog-6c7d",
+        "CPU": "5m",
+        "Memory": "48Mi"
+      },
+      {
+        "Namespace": "shop",
+        "Name": "checkout-7f9c",
+        "CPU": "25m",
+        "Memory": "96Mi"
+      },
+      {
+        "Namespace": "shop",
+        "Name": "payments-9a1b",
+        "CPU": "18m",
+        "Memory": "505Mi"
+      }
+    ]
+  }
+}

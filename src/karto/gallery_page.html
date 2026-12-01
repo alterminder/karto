@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Karto — scenario gallery</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+<!--FONT_CSS-->
+<!--V3_TOKENS_CSS-->
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 17px/1.55 var(--font);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:8px}
+.skip-link{
+  position:absolute;left:12px;top:-60px;z-index:30;
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;
+  text-decoration:none;font:500 13px/1 var(--mono);
+}
+.skip-link:focus{top:12px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 var(--m) 72px}
+<!--HEADER_CSS-->
+.gal-head{padding:36px 0 24px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px}
+.hd .eyebrow{margin:0 0 12px;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gal-head h1{margin:0;font:600 clamp(34px,4vw,52px)/1.02 var(--font);letter-spacing:-.035em}
+.gal-sub{margin:0;color:var(--muted);font-size:17px;max-width:38em}
+.filters{
+  display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;margin:0 0 24px;
+  border-radius:999px;background:var(--chip);border:1px solid var(--line);
+}
+.filters button{
+  font:500 13px/1 var(--mono);min-height:38px;padding:0 16px;border-radius:999px;
+  border:0;background:transparent;color:var(--muted);cursor:pointer;
+  transition:background-color .18s,color .18s,box-shadow .18s;
+}
+.filters button:hover{color:var(--ink)}
+.filters button[aria-pressed="true"]{
+  background:var(--panel);color:var(--ink);
+  box-shadow:0 1px 3px rgba(17,18,20,.1);
+}
+.gallery{
+  display:grid;gap:16px;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));
+  align-items:stretch;
+}
+[hidden]{display:none!important}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0;
+  transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s cubic-bezier(.2,.8,.2,1),border-color .25s;
+}
+.card:hover,.card:has(:focus-visible){transform:translateY(-4px);border-color:var(--line-strong);box-shadow:0 16px 40px rgba(17,18,20,.12)}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover,.card:has(:focus-visible){transform:none}}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.card h2{
+  font:600 20px/1.18 var(--font);letter-spacing:-.025em;
+  margin:0;min-width:0;overflow-wrap:anywhere;
+}
+.card h2 .num{
+  display:block;font:500 13px/1 var(--mono);color:var(--soft);margin-bottom:6px;
+  font-variant-numeric:tabular-nums;
+}
+.badge{
+  flex:0 0 auto;font:500 12px/1 var(--mono);white-space:nowrap;
+  padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--chip);color:var(--muted);
+}
+.badge.verified{
+  color:var(--pos);border-color:transparent;background:var(--pos-bg);cursor:help;
+}
+.badge.unverified{color:var(--muted)}
+.kind{
+  align-self:flex-start;font:500 12px/1 var(--mono);text-transform:capitalize;
+  padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--muted);
+}
+.kind.positive{background:var(--pos-bg);color:var(--pos)}
+.kind.partial{background:var(--part-bg);color:var(--part)}
+.kind.no_path,.kind.negative{background:var(--accent-tint);color:var(--accent)}
+.card .note{
+  margin:0;color:var(--muted);font-size:14px;line-height:1.45;overflow-wrap:anywhere;
+  border-left:2px solid var(--accent);padding-left:10px;
+}
+.question{margin:0;color:var(--ink);font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}
+.chain{
+  margin:0;color:var(--muted);font:500 12.5px/1.3 var(--mono);
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;overflow-wrap:anywhere;
+}
+.chain .hop{
+  background:var(--chip);border-radius:999px;
+  padding:4px 10px;color:var(--ink);font-size:12px;
+}
+.chain .arrow{color:var(--soft)}
+.actions{display:flex;align-items:center;gap:10px;padding-top:4px;margin-top:auto}
+a.open{
+  display:inline-flex;align-items:center;justify-content:center;gap:.45em;
+  min-height:38px;padding:0 16px;border-radius:999px;
+  background:var(--btn);color:var(--btn-on);border:2px solid transparent;
+  font:500 13px/1 var(--mono);text-decoration:none;
+  transition:background-color .18s,transform .12s;
+}
+a.open:hover{background:var(--btn-hover)}
+a.open:active{transform:translateY(1px) scale(.98)}
+details.guide{border-top:1px solid var(--line);padding-top:10px}
+details.guide summary{
+  cursor:pointer;color:var(--ink);font:500 13px/1.3 var(--mono);user-select:none;
+}
+details.guide summary:hover{color:var(--accent)}
+details.guide::details-content{
+  interpolate-size:allow-keywords;overflow:clip;contain:layout;
+}
+details.guide:not([open])::details-content{block-size:0}
+@media (prefers-reduced-motion:no-preference){
+  details.guide::details-content{
+    transition:block-size .2s ease-in-out,content-visibility .2s ease-in-out,display .2s ease-in-out;
+    transition-behavior:allow-discrete;
+  }
+}
+details.guide .intent{color:var(--muted);font-size:14.5px;margin:10px 0 8px;overflow-wrap:anywhere}
+details.guide .answer{
+  margin:0;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:400 12.5px/1.5 var(--mono);
+  background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+  padding:12px 14px;max-height:360px;overflow:auto;
+}
+@media (max-width:700px){
+  .gal-head{padding:24px 0 18px}
+  .card{padding:20px}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#gallery">Skip to scenarios</a>
+<div class="wrap">
+  <!--SITE_HEADER-->
+  <div class="gal-head">
+    <div class="hd"><p class="eyebrow">Replays</p><h1>Recorded investigations.</h1></div>
+    <p class="gal-sub">Ten recorded runs across Kubernetes, GitHub, Grafana and Argo CD. Every link cites the call that produced it.</p>
+  </div>
+  <div class="filters" role="group" aria-label="Filter scenarios by outcome">
+    <button type="button" data-filter="all" aria-pressed="true">All</button>
+    <button type="button" data-filter="positive" aria-pressed="false">Positive</button>
+    <button type="button" data-filter="partial" aria-pressed="false">Partial</button>
+    <button type="button" data-filter="no_path" aria-pressed="false">No path</button>
+  </div>
+  <main class="gallery" id="gallery" aria-label="Scenario gallery">
+<!--CARDS-->
+  </main>
+</div>
+<script>
+// Outcome filter: plain buttons, state kept in the URL hash. Without JS every
+// card stays visible; the buttons simply do nothing.
+(function () {
+  var buttons = [].slice.call(document.querySelectorAll(".filters button"));
+  var cards = [].slice.call(document.querySelectorAll("article.card[data-scenario]"));
+  var FILTERS = ["all", "positive", "partial", "no_path"];
+
+  function kindOf(card) {
+    var kind = card.querySelector(".kind");
+    return kind ? (kind.getAttribute("data-kind") || "") : "";
+  }
+
+  function fromHash() {
+    var hash = (location.hash || "").replace(/^#/, "");
+    return FILTERS.indexOf(hash) >= 0 && hash !== "all" ? hash : "all";
+  }
+
+  function apply(filter) {
+    buttons.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-filter") === filter ? "true" : "false");
+    });
+    cards.forEach(function (card) {
+      var kind = kindOf(card);
+      var show = filter === "all" || kind === filter || (filter === "no_path" && kind === "negative");
+      card.hidden = !show;
+    });
+  }
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var filter = btn.getAttribute("data-filter");
+      if (filter === fromHash()) {
+        apply(filter);
+        return;
+      }
+      location.hash = filter === "all" ? "" : filter;
+      apply(filter);
+    });
+  });
+  window.addEventListener("hashchange", function () { apply(fromHash()); });
+  apply(fromHash());
+})();
+</script>
+</body>
+</html>

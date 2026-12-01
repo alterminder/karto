@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"uid\": \"prometheus-config-reload\",\n  \"title\": \"PrometheusConfigReloadFailed\",\n  \"folder_uid\": \"shop-alerts\",\n  \"rule_group\": \"checkout\",\n  \"condition\": \"C\",\n  \"no_data_state\": \"NoData\",\n  \"exec_err_state\": \"Error\",\n  \"for\": \"0s\",\n  \"annotations\": {\n    \"summary\": \"PrometheusConfigReloadFailed is firing\"\n  },\n  \"labels\": {\n    \"team\": \"platform\",\n    \"severity\": \"warning\"\n  },\n  \"is_paused\": false,\n  \"state\": \"firing\",\n  \"health\": \"ok\",\n  \"type\": \"alerting\",\n  \"last_evaluation\": \"2026-11-15T10:20:30Z\",\n  \"alerts\": [\n    {\n      \"labels\": {\n        \"alertname\": \"PrometheusConfigReloadFailed\",\n        \"namespace\": \"monitoring\",\n        \"pod\": \"prometheus-0\",\n        \"severity\": \"warning\"\n      },\n      \"annotations\": {\n        \"summary\": \"PrometheusConfigReloadFailed is firing\"\n      },\n      \"state\": \"firing\",\n      \"activeAt\": \"2026-11-15T10:20:00Z\",\n      \"value\": \"1\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

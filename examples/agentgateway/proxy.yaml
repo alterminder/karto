@@ -1,0 +1,17 @@
+connection_mode: gateway
+mappings: ../../mappings
+node_cap: 500
+repository: demo/shop
+upstreams:
+  gateway:
+    kind: gateway
+    url: http://127.0.0.1:3000/mcp
+    headers:
+      Authorization: "Bearer ${KARTO_GATEWAY_TOKEN}"
+    routes:
+      - prefix: github_
+        server: github
+      - prefix: kubernetes_
+        server: kubernetes
+      - prefix: grafana_
+        server: grafana

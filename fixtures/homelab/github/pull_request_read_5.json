@@ -1,0 +1,56 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "github-mcp-server",
+      "title": "GitHub MCP Server"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"additions\":5,\"base\":{\"ref\":\"main\",\"repo\":{\"description\":\"Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert\",\"full_name\":\"alterminder/mcgp-demo\"},\"sha\":\"7caff362ef85cdb36b5978019f4d779474dd7dda\"},\"body\":\"The release build inherited the ARM64 Mac builder platform, publishing checkout `7caff36\\u2026` as `linux/arm64`. The new checkout container is in CrashLoopBackOff on the Intel homelab while the previous amd64 pod stays ready.\\n\\nPin the release build to `--platform linux/amd64` and document the target. Preserve `--no-cache` for Kargo ordering, full-SHA image tags, opt-in publishing, and OCI push via skopeo.\\n\\nValidation:\\n- Codex review: approved, no findings.\\n- All 24 application tests pass; shell syntax and diff checks pass.\\n- Real `./build.sh` produces `linux/amd64` with the correct revision label.\\n- The built image runs as UID 10001 with a read-only filesystem, dropped capabilities and no-new-privileges; health and both checkout smoke requests return 200.\\n\\nAfter merge, build and publish the merged-main SHA, then review and merge the Kargo promotion PR. No image was published or deployed by this branch; live recovery remains to be verified. MCP lacks logs/events RBAC, so the exact crash log was unavailable.\\n\",\"changed_files\":2,\"closed_at\":\"2026-11-17T12:24:49Z\",\"commits\":1,\"created_at\":\"2026-11-17T12:23:25Z\",\"deletions\":1,\"draft\":false,\"head\":{\"ref\":\"fix/amd64-demo-build\",\"repo\":{\"description\":\"Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert\",\"full_name\":\"alterminder/mcgp-demo\"},\"sha\":\"a930c86eff620ff3ff4cd8f94ff0cb3a38472f77\"},\"html_url\":\"https://github.[REDACTED]\",\"mergeable_state\":\"unknown\",\"merged\":true,\"merged_at\":\"2026-11-17T12:24:49Z\",\"merged_by\":\"alterminder\",\"number\":5,\"state\":\"closed\",\"title\":\"fix: build checkout image for the amd64 homelab\",\"updated_at\":\"2026-11-17T12:24:49Z\",\"user\":{\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\",\"id\":3813840,\"login\":\"alterminder\",\"profile_url\":\"https://github.com/alterminder\"}}"
+    }
+  ],
+  "structuredContent": {
+    "additions": 5,
+    "base": {
+      "ref": "main",
+      "repo": {
+        "description": "Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert",
+        "full_name": "alterminder/mcgp-demo"
+      },
+      "sha": "7caff362ef85cdb36b5978019f4d779474dd7dda"
+    },
+    "body": "The release build inherited the ARM64 Mac builder platform, publishing checkout `7caff36\u2026` as `linux/arm64`. The new checkout container is in CrashLoopBackOff on the Intel homelab while the previous amd64 pod stays ready.\n\nPin the release build to `--platform linux/amd64` and document the target. Preserve `--no-cache` for Kargo ordering, full-SHA image tags, opt-in publishing, and OCI push via skopeo.\n\nValidation:\n- Codex review: approved, no findings.\n- All 24 application tests pass; shell syntax and diff checks pass.\n- Real `./build.sh` produces `linux/amd64` with the correct revision label.\n- The built image runs as UID 10001 with a read-only filesystem, dropped capabilities and no-new-privileges; health and both checkout smoke requests return 200.\n\nAfter merge, build and publish the merged-main SHA, then review and merge the Kargo promotion PR. No image was published or deployed by this branch; live recovery remains to be verified. MCP lacks logs/events RBAC, so the exact crash log was unavailable.\n",
+    "changed_files": 2,
+    "closed_at": "2026-11-17T12:24:49Z",
+    "commits": 1,
+    "created_at": "2026-11-17T12:23:25Z",
+    "deletions": 1,
+    "draft": false,
+    "head": {
+      "ref": "fix/amd64-demo-build",
+      "repo": {
+        "description": "Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert",
+        "full_name": "alterminder/mcgp-demo"
+      },
+      "sha": "a930c86eff620ff3ff4cd8f94ff0cb3a38472f77"
+    },
+    "html_url": "https://github.[REDACTED]",
+    "mergeable_state": "unknown",
+    "merged": true,
+    "merged_at": "2026-11-17T12:24:49Z",
+    "merged_by": "alterminder",
+    "number": 5,
+    "state": "closed",
+    "title": "fix: build checkout image for the amd64 homelab",
+    "updated_at": "2026-11-17T12:24:49Z",
+    "user": {
+      "avatar_url": "https://avatars.githubusercontent.com/u/3813840",
+      "id": 3813840,
+      "login": "alterminder",
+      "profile_url": "https://github.com/alterminder"
+    }
+  },
+  "resultType": "complete"
+}

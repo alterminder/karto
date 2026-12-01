@@ -1,0 +1,931 @@
+{
+  "captured_at": "2026-11-17T22:47:23.899793+00:00",
+  "repository": "alterminder/mcgp-demo",
+  "tools": {
+    "grafana_alerting_rules_read": {
+      "type": "object",
+      "properties": {
+        "datasource_uid": {
+          "type": "string",
+          "description": "Optional: UID of a Prometheus or Loki datasource to query for datasource-managed alert rules. If omitted, returns Grafana-managed rules."
+        },
+        "folder_uid": {
+          "type": "string",
+          "description": "Filter by exact folder UID (for 'list' operation). Mutually exclusive with search_folder."
+        },
+        "label_selectors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Prometheus-style selectors to filter alert rules by labels. Each string is a selector e.g. '{severity=\"critical\", team=~\"backend.*\"}'. All selectors must match (AND)."
+        },
+        "limit_alerts": {
+          "type": "integer",
+          "description": "Limit alert instances per rule. For list: 0 omits alerts. For get: <=0 defaults to 200. Max 200."
+        },
+        "matchers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Label matchers to filter alert instances. Each string is a Prometheus-style matcher e.g. 'severity=\"critical\"', 'env!=\"dev\"', 'team=~\"backend.*\"'. Requires Grafana 12.4+."
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "list",
+            "get",
+            "versions"
+          ],
+          "description": "The operation to perform: 'list' to search/filter rules, 'get' to retrieve full rule details (state + configuration) by UID, or 'versions' to get the version history of a rule"
+        },
+        "rule_group": {
+          "type": "string",
+          "description": "Filter by exact rule group name (for 'list' operation)"
+        },
+        "rule_limit": {
+          "type": "integer",
+          "description": "Maximum number of rules to return (default 200, max 200). Requires Grafana 12.4+ (for 'list' operation)",
+          "default": 200
+        },
+        "rule_type": {
+          "type": "string",
+          "enum": [
+            "alerting",
+            "recording"
+          ],
+          "description": "Filter by rule type (for 'list' operation)"
+        },
+        "rule_uid": {
+          "type": "string",
+          "description": "The UID of the alert rule (required for 'get' and 'versions' operations)"
+        },
+        "search_folder": {
+          "type": "string",
+          "description": "Search folders by path using partial matching (for 'list' operation). Requires Grafana 12.4+. Mutually exclusive with folder_uid."
+        },
+        "search_rule_name": {
+          "type": "string",
+          "description": "Search alert rule names/titles using partial matching. Requires Grafana 12.4+ (for 'list' operation)"
+        },
+        "states": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Filter by alert state: firing, pending, normal, recovering, nodata, error (for 'list' operation)"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "additionalProperties": false
+    },
+    "kubernetes_pods_list_in_namespace": {
+      "type": "object",
+      "properties": {
+        "continue": {
+          "type": "string",
+          "description": "Opaque token from the continue field of the previous page. Send it unchanged with the same limit, namespace, and selectors to retrieve the next page. Omit on the first call."
+        },
+        "fieldSelector": {
+          "type": "string",
+          "description": "Optional Kubernetes field selector to filter pods by field values (e.g. 'status.phase=Running', 'spec.nodeName=node1'). Supported fields: metadata.name, metadata.namespace, spec.nodeName, spec.restartPolicy, spec.schedulerName, spec.serviceAccountName, status.phase (Pending/Running/Succeeded/Failed/Unknown), status.podIP, status.nominatedNodeName. Note: CrashLoopBackOff is a container state, not a pod phase, so it cannot be filtered directly. See https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/",
+          "pattern": "^[.\\-A-Za-z0-9]+([=!,]{1,2}[./\\-A-Za-z0-9]+)+$"
+        },
+        "labelSelector": {
+          "type": "string",
+          "description": "Optional Kubernetes label selector (e.g. 'app=myapp,env=prod' or 'app in (myapp,yourapp)'), use this option when you want to filter the pods by label",
+          "pattern": "^([/_.\\-A-Za-z0-9=, ()!])+$"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of items to return. Omit or set to 0 to list everything, which fails if the response exceeds max_backend_response_bytes. Retry with a smaller limit when that happens. The API may return fewer items than requested.",
+          "minimum": 0
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Namespace to list pods from"
+        }
+      },
+      "required": [
+        "namespace"
+      ]
+    },
+    "kubernetes_pods_get": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the Pod"
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Namespace to get the Pod from"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "kubernetes_events_list": {
+      "type": "object",
+      "properties": {
+        "continue": {
+          "type": "string",
+          "description": "Opaque token from the continue field of the previous page. Send it unchanged with the same limit, namespace, and selectors to retrieve the next page. Omit on the first call."
+        },
+        "fieldSelector": {
+          "type": "string",
+          "description": "Optional Kubernetes field selector to filter events by field values (e.g. 'type=Warning', 'involvedObject.name=my-pod'). Supported fields: involvedObject.kind, involvedObject.name, involvedObject.namespace, involvedObject.uid, involvedObject.apiVersion, involvedObject.resourceVersion, involvedObject.fieldPath, reason, reportingComponent, source, type. See https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/",
+          "pattern": "^[.\\-A-Za-z0-9]+([=!,]{1,2}[./\\-A-Za-z0-9]+)+$"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of items to return. Omit or set to 0 to list everything, which fails if the response exceeds max_backend_response_bytes. Retry with a smaller limit when that happens. The API may return fewer items than requested.",
+          "minimum": 0
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Optional Namespace to retrieve the events from. If not provided, will list events from all namespaces"
+        }
+      }
+    },
+    "kubernetes_resources_get": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "description": "apiVersion of the resource (examples of valid apiVersion are: v1, apps/v1, networking.k8s.io/v1)"
+        },
+        "kind": {
+          "type": "string",
+          "description": "kind of the resource (examples of valid kind are: Pod, Service, Deployment, Ingress)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the resource"
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Optional Namespace to retrieve the namespaced resource from (ignored in case of cluster scoped resources). If not provided, will get resource from configured namespace"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "name"
+      ]
+    },
+    "kubernetes_resources_list": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "description": "apiVersion of the resources (examples of valid apiVersion are: v1, apps/v1, networking.k8s.io/v1)"
+        },
+        "continue": {
+          "type": "string",
+          "description": "Opaque token from the continue field of the previous page. Send it unchanged with the same limit, namespace, and selectors to retrieve the next page. Omit on the first call."
+        },
+        "fieldSelector": {
+          "type": "string",
+          "description": "Optional Kubernetes field selector to filter resources by field values (e.g. 'status.phase=Running', 'metadata.name=myresource'). Supported fields vary by resource type. For Pods: metadata.name, metadata.namespace, spec.nodeName, spec.restartPolicy, spec.schedulerName, spec.serviceAccountName, status.phase (Pending/Running/Succeeded/Failed/Unknown), status.podIP, status.nominatedNodeName. See https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/",
+          "pattern": "^[.\\-A-Za-z0-9]+([=!,]{1,2}[./\\-A-Za-z0-9]+)+$"
+        },
+        "kind": {
+          "type": "string",
+          "description": "kind of the resources (examples of valid kind are: Pod, Service, Deployment, Ingress)"
+        },
+        "labelSelector": {
+          "type": "string",
+          "description": "Optional Kubernetes label selector (e.g. 'app=myapp,env=prod' or 'app in (myapp,yourapp)'), use this option when you want to filter the resources by label",
+          "pattern": "^([/_.\\-A-Za-z0-9=, ()!])+$"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of items to return. Omit or set to 0 to list everything, which fails if the response exceeds max_backend_response_bytes. Retry with a smaller limit when that happens. The API may return fewer items than requested.",
+          "minimum": 0
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Optional Namespace to retrieve the namespaced resources from (ignored in case of cluster scoped resources). If not provided, will list resources from all namespaces"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind"
+      ]
+    },
+    "github_pull_request_read": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "description": "Cursor for pagination, used only by the get_review_comments method. Pass the endCursor from the previous page's PageInfo to fetch the next page."
+        },
+        "method": {
+          "type": "string",
+          "description": "Action to specify what pull request data needs to be retrieved from GitHub. \nPossible options: \n 1. get - Get details of a specific pull request.\n 2. get_diff - Get the diff of a pull request.\n 3. get_status - Get combined commit status of a head commit in a pull request.\n 4. get_files - Get the list of files changed in a pull request. Use with pagination parameters to control the number of results returned.\n 5. get_commits - Get the list of commits on a pull request. Use with pagination parameters to control the number of results returned.\n 6. get_review_comments - Get review threads on a pull request. Each thread contains logically grouped review comments made on the same code location during pull request reviews. Returns thread metadata and comments with nullable current and original line-range coordinates (line, start_line, original_line, original_start_line). Current coordinates are omitted when unavailable, such as for outdated comments. Use cursor-based pagination (perPage, after) to control results.\n 7. get_reviews - Get the reviews on a pull request. When asked for review comments, use get_review_comments method. Use with pagination parameters to control the number of results returned.\n 8. get_comments - Get comments on a pull request. Use this if user doesn't specifically want review comments. Use with pagination parameters to control the number of results returned.\n 9. get_check_runs - Get check runs for the head commit of a pull request. Check runs are the individual CI/CD jobs and checks that run on the PR.\n",
+          "enum": [
+            "get",
+            "get_diff",
+            "get_status",
+            "get_files",
+            "get_commits",
+            "get_review_comments",
+            "get_reviews",
+            "get_comments",
+            "get_check_runs"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "description": "Repository owner",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "type": "number",
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1
+        },
+        "perPage": {
+          "type": "number",
+          "description": "Results per page for pagination (min 1, max 100)",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "pullNumber": {
+          "type": "number",
+          "description": "Pull request number"
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name",
+          "x-mcp-header": "repo"
+        }
+      },
+      "required": [
+        "method",
+        "owner",
+        "repo",
+        "pullNumber"
+      ]
+    },
+    "github_list_commits": {
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string",
+          "description": "Author username or email address to filter commits by"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sha",
+              "html_url",
+              "commit",
+              "author",
+              "committer"
+            ]
+          },
+          "description": "Subset of fields to return for each commit. If omitted, all fields are returned. Use this to reduce response size when you only need specific fields, e.g. just 'sha' and 'html_url'."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Repository owner",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "type": "number",
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1
+        },
+        "path": {
+          "type": "string",
+          "description": "Only commits containing this file path will be returned"
+        },
+        "perPage": {
+          "type": "number",
+          "description": "Results per page for pagination (min 1, max 100)",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name",
+          "x-mcp-header": "repo"
+        },
+        "sha": {
+          "type": "string",
+          "description": "Commit SHA, branch or tag name to list commits of. If not provided, uses the default branch of the repository. If a commit SHA is provided, will list commits up to that SHA."
+        },
+        "since": {
+          "type": "string",
+          "description": "Only commits after this date will be returned (ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ or YYYY-MM-DD)"
+        },
+        "until": {
+          "type": "string",
+          "description": "Only commits before this date will be returned (ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ or YYYY-MM-DD)"
+        }
+      },
+      "required": [
+        "owner",
+        "repo"
+      ]
+    },
+    "github_get_commit": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string",
+          "description": "Level of detail to include for changed files. \"none\" omits stats and files entirely. \"stats\" (default) includes per-file metadata: filename, status, and lines-of-code counts (additions, deletions, changes), with no patch content. \"full_patch\" additionally includes the unified diff content for each file and can be very large.",
+          "default": "stats",
+          "enum": [
+            "none",
+            "stats",
+            "full_patch"
+          ]
+        },
+        "owner": {
+          "type": "string",
+          "description": "Repository owner",
+          "x-mcp-header": "owner"
+        },
+        "page": {
+          "type": "number",
+          "description": "Page number for pagination (min 1)",
+          "minimum": 1
+        },
+        "perPage": {
+          "type": "number",
+          "description": "Results per page for pagination (min 1, max 100)",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name",
+          "x-mcp-header": "repo"
+        },
+        "sha": {
+          "type": "string",
+          "description": "Commit SHA, branch name, or tag name"
+        }
+      },
+      "required": [
+        "owner",
+        "repo",
+        "sha"
+      ]
+    }
+  },
+  "calls": [
+    {
+      "tool": "grafana_alerting_rules_read",
+      "arguments": {
+        "operation": "list",
+        "search_rule_name": "CheckoutHigh5xx"
+      },
+      "file": "grafana/alerting_rules_read_list.json",
+      "captured_at": "2026-11-17T22:47:26.574579+00:00",
+      "removed": []
+    },
+    {
+      "tool": "grafana_alerting_rules_read",
+      "arguments": {
+        "operation": "get",
+        "rule_uid": "mcgp-checkout-high-5xx"
+      },
+      "file": "grafana/alerting_rules_read_checkout.json",
+      "captured_at": "2026-11-17T22:47:26.673298+00:00",
+      "removed": []
+    },
+    {
+      "tool": "kubernetes_pods_list_in_namespace",
+      "arguments": {
+        "namespace": "mcgp-demo"
+      },
+      "file": "kubernetes/pods_list_in_namespace.json",
+      "captured_at": "2026-11-17T22:47:26.855222+00:00",
+      "removed": [
+        "content[0].text[0].spec.automountServiceAccountToken (removed)",
+        "content[0].text[0].spec.tolerations[0].key (removed)",
+        "content[0].text[0].spec.tolerations[1].key (removed)",
+        "content[0].text[0].status.containerStatuses[0].containerID (scrubbed)",
+        "content[0].text[0].status.containerStatuses[1].containerID (scrubbed)",
+        "content[0].text[1].spec.automountServiceAccountToken (removed)",
+        "content[0].text[1].spec.containers[0].env[1].valueFrom.secretKeyRef (removed)",
+        "content[0].text[1].spec.containers[0].env[2].valueFrom.secretKeyRef (removed)",
+        "content[0].text[1].spec.tolerations[0].key (removed)",
+        "content[0].text[1].spec.tolerations[1].key (removed)",
+        "content[0].text[1].status.containerStatuses[0].containerID (scrubbed)",
+        "content[0].text[2].spec.containers[0].image (scrubbed)",
+        "content[0].text[2].spec.containers[1].env[0].valueFrom.secretKeyRef (removed)",
+        "content[0].text[2].spec.tolerations[0].key (removed)",
+        "content[0].text[2].spec.tolerations[1].key (removed)",
+        "content[0].text[2].spec.volumes[3].projected.sources[0].serviceAccountToken (removed)",
+        "content[0].text[2].spec.volumes[3].projected.sources[1].configMap.items[0].key (removed)",
+        "content[0].text[2].status.containerStatuses[0].containerID (scrubbed)",
+        "content[0].text[2].status.containerStatuses[0].lastState.terminated.containerID (scrubbed)",
+        "content[0].text[2].status.containerStatuses[1].containerID (scrubbed)",
+        "content[0].text[2].status.containerStatuses[1].imageID (scrubbed)",
+        "content[0].text[1].spec.containers[0].env (credential reference entries removed)",
+        "content[0].text[2].spec.containers[1].env (credential reference entries removed)",
+        "content[0].text[0].spec.containers[1].command[2] (publication privacy value replaced or URL query removed)",
+        "content[0].text[0].spec.nodeName (publication privacy field removed)",
+        "content[0].text[0].spec.serviceAccount (publication privacy field removed)",
+        "content[0].text[0].spec.serviceAccountName (publication privacy field removed)",
+        "content[0].text[0].status.hostIP (publication privacy field removed)",
+        "content[0].text[0].status.hostIPs (publication privacy field removed)",
+        "content[0].text[0].status.podIP (publication privacy field removed)",
+        "content[0].text[0].status.podIPs (publication privacy field removed)",
+        "content[0].text[1].spec.containers[0].args[5] (publication privacy value replaced or URL query removed)",
+        "content[0].text[1].spec.containers[0].env[0].value (publication privacy value replaced or URL query removed)",
+        "content[0].text[1].spec.nodeName (publication privacy field removed)",
+        "content[0].text[1].spec.serviceAccount (publication privacy field removed)",
+        "content[0].text[1].spec.serviceAccountName (publication privacy field removed)",
+        "content[0].text[1].status.hostIP (publication privacy field removed)",
+        "content[0].text[1].status.hostIPs (publication privacy field removed)",
+        "content[0].text[1].status.podIP (publication privacy field removed)",
+        "content[0].text[1].status.podIPs (publication privacy field removed)",
+        "content[0].text[2].spec.nodeName (publication privacy field removed)",
+        "content[0].text[2].spec.serviceAccount (publication privacy field removed)",
+        "content[0].text[2].spec.serviceAccountName (publication privacy field removed)",
+        "content[0].text[2].status.hostIP (publication privacy field removed)",
+        "content[0].text[2].status.hostIPs (publication privacy field removed)",
+        "content[0].text[2].status.podIP (publication privacy field removed)",
+        "content[0].text[2].status.podIPs (publication privacy field removed)"
+      ]
+    },
+    {
+      "tool": "kubernetes_pods_get",
+      "arguments": {
+        "name": "checkout-c5d468fff-bfz7l",
+        "namespace": "mcgp-demo"
+      },
+      "file": "kubernetes/pods_get_checkout-c5d468fff-bfz7l.json",
+      "captured_at": "2026-11-17T22:47:27.031347+00:00",
+      "removed": [
+        "content[0].text.spec.automountServiceAccountToken (removed)",
+        "content[0].text.spec.tolerations[0].key (removed)",
+        "content[0].text.spec.tolerations[1].key (removed)",
+        "content[0].text.status.containerStatuses[0].containerID (scrubbed)",
+        "content[0].text.status.containerStatuses[1].containerID (scrubbed)",
+        "structuredContent.spec.automountServiceAccountToken (removed)",
+        "structuredContent.spec.tolerations[0].key (removed)",
+        "structuredContent.spec.tolerations[1].key (removed)",
+        "structuredContent.status.containerStatuses[0].containerID (scrubbed)",
+        "structuredContent.status.containerStatuses[1].containerID (scrubbed)",
+        "content[0].text.spec.containers[1].command[2] (publication privacy value replaced or URL query removed)",
+        "content[0].text.spec.nodeName (publication privacy field removed)",
+        "content[0].text.spec.serviceAccount (publication privacy field removed)",
+        "content[0].text.spec.serviceAccountName (publication privacy field removed)",
+        "content[0].text.status.hostIP (publication privacy field removed)",
+        "content[0].text.status.hostIPs (publication privacy field removed)",
+        "content[0].text.status.podIP (publication privacy field removed)",
+        "content[0].text.status.podIPs (publication privacy field removed)",
+        "structuredContent.spec.containers[1].command[2] (publication privacy value replaced or URL query removed)",
+        "structuredContent.spec.nodeName (publication privacy field removed)",
+        "structuredContent.spec.serviceAccount (publication privacy field removed)",
+        "structuredContent.spec.serviceAccountName (publication privacy field removed)",
+        "structuredContent.status.hostIP (publication privacy field removed)",
+        "structuredContent.status.hostIPs (publication privacy field removed)",
+        "structuredContent.status.podIP (publication privacy field removed)",
+        "structuredContent.status.podIPs (publication privacy field removed)"
+      ]
+    },
+    {
+      "tool": "kubernetes_pods_get",
+      "arguments": {
+        "name": "grafana-mcp-9966594d4-kd96w",
+        "namespace": "mcgp-demo"
+      },
+      "file": "kubernetes/pods_get_grafana-mcp-9966594d4-kd96w.json",
+      "captured_at": "2026-11-17T22:47:27.197728+00:00",
+      "removed": [
+        "content[0].text.spec.automountServiceAccountToken (removed)",
+        "content[0].text.spec.containers[0].env[1].valueFrom.secretKeyRef (removed)",
+        "content[0].text.spec.containers[0].env[2].valueFrom.secretKeyRef (removed)",
+        "content[0].text.spec.tolerations[0].key (removed)",
+        "content[0].text.spec.tolerations[1].key (removed)",
+        "content[0].text.status.containerStatuses[0].containerID (scrubbed)",
+        "structuredContent.spec.automountServiceAccountToken (removed)",
+        "structuredContent.spec.containers[0].env[1].valueFrom.secretKeyRef (removed)",
+        "structuredContent.spec.containers[0].env[2].valueFrom.secretKeyRef (removed)",
+        "structuredContent.spec.tolerations[0].key (removed)",
+        "structuredContent.spec.tolerations[1].key (removed)",
+        "structuredContent.status.containerStatuses[0].containerID (scrubbed)",
+        "content[0].text.spec.containers[0].env (credential reference entries removed)",
+        "structuredContent.spec.containers[0].env (credential reference entries removed)",
+        "content[0].text.spec.containers[0].args[5] (publication privacy value replaced or URL query removed)",
+        "content[0].text.spec.containers[0].env[0].value (publication privacy value replaced or URL query removed)",
+        "content[0].text.spec.nodeName (publication privacy field removed)",
+        "content[0].text.spec.serviceAccount (publication privacy field removed)",
+        "content[0].text.spec.serviceAccountName (publication privacy field removed)",
+        "content[0].text.status.hostIP (publication privacy field removed)",
+        "content[0].text.status.hostIPs (publication privacy field removed)",
+        "content[0].text.status.podIP (publication privacy field removed)",
+        "content[0].text.status.podIPs (publication privacy field removed)",
+        "structuredContent.spec.containers[0].args[5] (publication privacy value replaced or URL query removed)",
+        "structuredContent.spec.containers[0].env[0].value (publication privacy value replaced or URL query removed)",
+        "structuredContent.spec.nodeName (publication privacy field removed)",
+        "structuredContent.spec.serviceAccount (publication privacy field removed)",
+        "structuredContent.spec.serviceAccountName (publication privacy field removed)",
+        "structuredContent.status.hostIP (publication privacy field removed)",
+        "structuredContent.status.hostIPs (publication privacy field removed)",
+        "structuredContent.status.podIP (publication privacy field removed)",
+        "structuredContent.status.podIPs (publication privacy field removed)"
+      ]
+    },
+    {
+      "tool": "kubernetes_pods_get",
+      "arguments": {
+        "name": "kubernetes-mcp-655977cf69-sltkw",
+        "namespace": "mcgp-demo"
+      },
+      "file": "kubernetes/pods_get_kubernetes-mcp-655977cf69-sltkw.json",
+      "captured_at": "2026-11-17T22:47:27.364620+00:00",
+      "removed": [
+        "content[0].text.spec.containers[0].image (scrubbed)",
+        "content[0].text.spec.containers[1].env[0].valueFrom.secretKeyRef (removed)",
+        "content[0].text.spec.tolerations[0].key (removed)",
+        "content[0].text.spec.tolerations[1].key (removed)",
+        "content[0].text.spec.volumes[3].projected.sources[0].serviceAccountToken (removed)",
+        "content[0].text.spec.volumes[3].projected.sources[1].configMap.items[0].key (removed)",
+        "content[0].text.status.containerStatuses[0].containerID (scrubbed)",
+        "content[0].text.status.containerStatuses[0].lastState.terminated.containerID (scrubbed)",
+        "content[0].text.status.containerStatuses[1].containerID (scrubbed)",
+        "content[0].text.status.containerStatuses[1].imageID (scrubbed)",
+        "structuredContent.spec.containers[0].image (scrubbed)",
+        "structuredContent.spec.containers[1].env[0].valueFrom.secretKeyRef (removed)",
+        "structuredContent.spec.tolerations[0].key (removed)",
+        "structuredContent.spec.tolerations[1].key (removed)",
+        "structuredContent.spec.volumes[3].projected.sources[0].serviceAccountToken (removed)",
+        "structuredContent.spec.volumes[3].projected.sources[1].configMap.items[0].key (removed)",
+        "structuredContent.status.containerStatuses[0].containerID (scrubbed)",
+        "structuredContent.status.containerStatuses[0].lastState.terminated.containerID (scrubbed)",
+        "structuredContent.status.containerStatuses[1].containerID (scrubbed)",
+        "structuredContent.status.containerStatuses[1].imageID (scrubbed)",
+        "content[0].text.spec.containers[1].env (credential reference entries removed)",
+        "structuredContent.spec.containers[1].env (credential reference entries removed)",
+        "content[0].text.spec.nodeName (publication privacy field removed)",
+        "content[0].text.spec.serviceAccount (publication privacy field removed)",
+        "content[0].text.spec.serviceAccountName (publication privacy field removed)",
+        "content[0].text.status.hostIP (publication privacy field removed)",
+        "content[0].text.status.hostIPs (publication privacy field removed)",
+        "content[0].text.status.podIP (publication privacy field removed)",
+        "content[0].text.status.podIPs (publication privacy field removed)",
+        "structuredContent.spec.nodeName (publication privacy field removed)",
+        "structuredContent.spec.serviceAccount (publication privacy field removed)",
+        "structuredContent.spec.serviceAccountName (publication privacy field removed)",
+        "structuredContent.status.hostIP (publication privacy field removed)",
+        "structuredContent.status.hostIPs (publication privacy field removed)",
+        "structuredContent.status.podIP (publication privacy field removed)",
+        "structuredContent.status.podIPs (publication privacy field removed)"
+      ]
+    },
+    {
+      "tool": "kubernetes_events_list",
+      "arguments": {
+        "namespace": "mcgp-demo"
+      },
+      "file": "kubernetes/events_list.json",
+      "captured_at": "2026-11-17T22:47:27.520284+00:00",
+      "removed": []
+    },
+    {
+      "tool": "kubernetes_resources_get",
+      "arguments": {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "namespace": "mcgp",
+        "name": "checkout"
+      },
+      "file": "kubernetes/resources_get_stage.json",
+      "captured_at": "2026-11-17T22:47:27.988001+00:00",
+      "removed": [
+        "content[0].text.spec.promotionTemplate.spec.steps[1].config.path (scrubbed)",
+        "content[0].text.spec.promotionTemplate.spec.steps[1].config.updates[0].key (removed)",
+        "content[0].text.status.lastPromotion.status.state.open-pr.pr.url (scrubbed)",
+        "content[0].text.status.lastPromotion.status.state.push.commitURL (scrubbed)",
+        "content[0].text.status.lastPromotion.status.state.step-2.commitMessage (scrubbed)",
+        "content[0].text.status.lastPromotion.status.state.wait-for-pr.pr.url (scrubbed)",
+        "structuredContent.spec.promotionTemplate.spec.steps[1].config.path (scrubbed)",
+        "structuredContent.spec.promotionTemplate.spec.steps[1].config.updates[0].key (removed)",
+        "structuredContent.status.lastPromotion.status.state.open-pr.pr.url (scrubbed)",
+        "structuredContent.status.lastPromotion.status.state.push.commitURL (scrubbed)",
+        "structuredContent.status.lastPromotion.status.state.step-2.commitMessage (scrubbed)",
+        "structuredContent.status.lastPromotion.status.state.wait-for-pr.pr.url (scrubbed)",
+        "content[0].text.status.health.output[0].applicationStatuses[0].operationState.operation.initiatedBy.username (controller identity replaced)",
+        "structuredContent.status.health.output[0].applicationStatuses[0].operationState.operation.initiatedBy.username (controller identity replaced)"
+      ]
+    },
+    {
+      "tool": "kubernetes_resources_list",
+      "arguments": {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "namespace": "mcgp"
+      },
+      "file": "kubernetes/resources_list_stages.json",
+      "captured_at": "2026-11-17T22:47:28.212890+00:00",
+      "removed": [
+        "content[0].text[0].spec.promotionTemplate.spec.steps[1].config.path (scrubbed)",
+        "content[0].text[0].spec.promotionTemplate.spec.steps[1].config.updates[0].key (removed)",
+        "content[0].text[0].status.lastPromotion.status.state.open-pr.pr.url (scrubbed)",
+        "content[0].text[0].status.lastPromotion.status.state.push.commitURL (scrubbed)",
+        "content[0].text[0].status.lastPromotion.status.state.step-2.commitMessage (scrubbed)",
+        "content[0].text[0].status.lastPromotion.status.state.wait-for-pr.pr.url (scrubbed)",
+        "structuredContent.items[0].spec.promotionTemplate.spec.steps[1].config.path (scrubbed)",
+        "structuredContent.items[0].spec.promotionTemplate.spec.steps[1].config.updates[0].key (removed)",
+        "structuredContent.items[0].status.lastPromotion.status.state.open-pr.pr.url (scrubbed)",
+        "structuredContent.items[0].status.lastPromotion.status.state.push.commitURL (scrubbed)",
+        "structuredContent.items[0].status.lastPromotion.status.state.step-2.commitMessage (scrubbed)",
+        "structuredContent.items[0].status.lastPromotion.status.state.wait-for-pr.pr.url (scrubbed)",
+        "content[0].text[0].status.health.output[0].applicationStatuses[0].operationState.operation.initiatedBy.username (controller identity replaced)",
+        "structuredContent.items[0].status.health.output[0].applicationStatuses[0].operationState.operation.initiatedBy.username (controller identity replaced)"
+      ]
+    },
+    {
+      "tool": "kubernetes_resources_get",
+      "arguments": {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Freight",
+        "namespace": "mcgp",
+        "name": "04653c5b4f93543318ca34e29f4a55efd84674bc"
+      },
+      "file": "kubernetes/resources_get_freight.json",
+      "captured_at": "2026-11-17T22:47:28.403577+00:00",
+      "removed": []
+    },
+    {
+      "tool": "kubernetes_resources_list",
+      "arguments": {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Freight",
+        "namespace": "mcgp"
+      },
+      "file": "kubernetes/resources_list_freights.json",
+      "captured_at": "2026-11-17T22:47:28.565262+00:00",
+      "removed": []
+    },
+    {
+      "tool": "kubernetes_resources_get",
+      "arguments": {
+        "apiVersion": "argoproj.io/v1alpha1",
+        "kind": "Application",
+        "namespace": "argocd",
+        "name": "mcgp-demo"
+      },
+      "file": "kubernetes/resources_get_application.json",
+      "captured_at": "2026-11-17T22:47:28.735987+00:00",
+      "removed": [
+        "content[0].text.metadata.annotations.kubectl.kubernetes.io/last-applied-configuration.decoded.spec.destination.server (publication privacy value replaced or URL query removed)",
+        "content[0].text.spec.destination.server (publication privacy value replaced or URL query removed)",
+        "content[0].text.status.history[5].initiatedBy.username (controller identity replaced)",
+        "content[0].text.status.history[6].initiatedBy.username (controller identity replaced)",
+        "content[0].text.status.operationState.operation.initiatedBy.username (controller identity replaced)",
+        "content[0].text.status.sync.comparedTo.destination.server (publication privacy value replaced or URL query removed)",
+        "structuredContent.metadata.annotations.kubectl.kubernetes.io/last-applied-configuration.decoded.spec.destination.server (publication privacy value replaced or URL query removed)",
+        "structuredContent.spec.destination.server (publication privacy value replaced or URL query removed)",
+        "structuredContent.status.history[5].initiatedBy.username (controller identity replaced)",
+        "structuredContent.status.history[6].initiatedBy.username (controller identity replaced)",
+        "structuredContent.status.operationState.operation.initiatedBy.username (controller identity replaced)",
+        "structuredContent.status.sync.comparedTo.destination.server (publication privacy value replaced or URL query removed)"
+      ]
+    },
+    {
+      "tool": "github_pull_request_read",
+      "arguments": {
+        "owner": "alterminder",
+        "repo": "mcgp-demo",
+        "method": "get",
+        "pullNumber": 2
+      },
+      "file": "github/pull_request_read_2.json",
+      "captured_at": "2026-11-17T22:47:30.352289+00:00",
+      "removed": [
+        "content[0].text.body (scrubbed)",
+        "content[0].text.html_url (scrubbed)",
+        "structuredContent.body (scrubbed)",
+        "structuredContent.html_url (scrubbed)",
+        "_meta.io.modelcontextprotocol/serverInfo.icons (base64 SVGs removed in review)",
+        "_meta.io.modelcontextprotocol/serverInfo.version (build metadata scrubbed)",
+        "content[0].text.user.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent.user.avatar_url (publication privacy value replaced or URL query removed)"
+      ]
+    },
+    {
+      "tool": "github_pull_request_read",
+      "arguments": {
+        "owner": "alterminder",
+        "repo": "mcgp-demo",
+        "method": "get",
+        "pullNumber": 3
+      },
+      "file": "github/pull_request_read_3.json",
+      "captured_at": "2026-11-17T22:47:31.880482+00:00",
+      "removed": [
+        "content[0].text.body (scrubbed)",
+        "content[0].text.html_url (scrubbed)",
+        "content[0].text.title (scrubbed)",
+        "structuredContent.body (scrubbed)",
+        "structuredContent.html_url (scrubbed)",
+        "structuredContent.title (scrubbed)",
+        "_meta.io.modelcontextprotocol/serverInfo.icons (base64 SVGs removed in review)",
+        "_meta.io.modelcontextprotocol/serverInfo.version (build metadata scrubbed)",
+        "content[0].text.body (publication privacy value replaced or URL query removed)",
+        "content[0].text.user.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent.body (publication privacy value replaced or URL query removed)",
+        "structuredContent.user.avatar_url (publication privacy value replaced or URL query removed)"
+      ]
+    },
+    {
+      "tool": "github_pull_request_read",
+      "arguments": {
+        "owner": "alterminder",
+        "repo": "mcgp-demo",
+        "method": "get",
+        "pullNumber": 5
+      },
+      "file": "github/pull_request_read_5.json",
+      "captured_at": "2026-11-17T22:47:33.077511+00:00",
+      "removed": [
+        "content[0].text.html_url (scrubbed)",
+        "structuredContent.html_url (scrubbed)",
+        "_meta.io.modelcontextprotocol/serverInfo.icons (base64 SVGs removed in review)",
+        "_meta.io.modelcontextprotocol/serverInfo.version (build metadata scrubbed)",
+        "content[0].text.user.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent.user.avatar_url (publication privacy value replaced or URL query removed)"
+      ]
+    },
+    {
+      "tool": "github_list_commits",
+      "arguments": {
+        "owner": "alterminder",
+        "repo": "mcgp-demo",
+        "sha": "main",
+        "perPage": 20
+      },
+      "file": "github/list_commits.json",
+      "captured_at": "2026-11-17T22:47:34.449068+00:00",
+      "removed": [
+        "content[0].text[0].html_url (scrubbed)",
+        "content[0].text[1].html_url (scrubbed)",
+        "content[0].text[2].html_url (scrubbed)",
+        "content[0].text[3].html_url (scrubbed)",
+        "content[0].text[4].html_url (scrubbed)",
+        "content[0].text[4].commit.message (scrubbed)",
+        "content[0].text[5].html_url (scrubbed)",
+        "content[0].text[5].commit.message (scrubbed)",
+        "content[0].text[6].html_url (scrubbed)",
+        "content[0].text[7].html_url (scrubbed)",
+        "content[0].text[8].html_url (scrubbed)",
+        "content[0].text[9].html_url (scrubbed)",
+        "content[0].text[10].html_url (scrubbed)",
+        "structuredContent[0].html_url (scrubbed)",
+        "structuredContent[1].html_url (scrubbed)",
+        "structuredContent[2].html_url (scrubbed)",
+        "structuredContent[3].html_url (scrubbed)",
+        "structuredContent[4].html_url (scrubbed)",
+        "structuredContent[4].commit.message (scrubbed)",
+        "structuredContent[5].html_url (scrubbed)",
+        "structuredContent[5].commit.message (scrubbed)",
+        "structuredContent[6].html_url (scrubbed)",
+        "structuredContent[7].html_url (scrubbed)",
+        "structuredContent[8].html_url (scrubbed)",
+        "structuredContent[9].html_url (scrubbed)",
+        "structuredContent[10].html_url (scrubbed)",
+        "_meta.io.modelcontextprotocol/serverInfo.icons (base64 SVGs removed in review)",
+        "_meta.io.modelcontextprotocol/serverInfo.version (build metadata scrubbed)",
+        "content[0].text[0].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[0].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "content[0].text[0].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[0].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[1].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[1].commit.committer.name (human name replaced by GitHub login)",
+        "content[0].text[1].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[1].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[2].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[2].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "content[0].text[2].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[2].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[3].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[3].commit.committer.name (human name replaced by GitHub login)",
+        "content[0].text[3].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[3].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[4].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[4].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "content[0].text[4].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[4].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[5].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[5].commit.committer.name (human name replaced by GitHub login)",
+        "content[0].text[5].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[5].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[6].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[6].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "content[0].text[6].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[6].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[7].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[7].commit.committer.name (human name replaced by GitHub login)",
+        "content[0].text[7].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[7].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[8].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[8].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "content[0].text[8].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[8].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[9].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[9].commit.committer.name (human name replaced by GitHub login)",
+        "content[0].text[9].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[9].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[10].commit.author.name (human name replaced by GitHub login)",
+        "content[0].text[10].commit.committer.name (human name replaced by GitHub login)",
+        "content[0].text[10].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text[10].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[0].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[0].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "structuredContent[0].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[0].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[1].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[1].commit.committer.name (human name replaced by GitHub login)",
+        "structuredContent[1].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[1].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[2].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[2].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "structuredContent[2].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[2].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[3].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[3].commit.committer.name (human name replaced by GitHub login)",
+        "structuredContent[3].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[3].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[4].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[4].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "structuredContent[4].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[4].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[5].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[5].commit.committer.name (human name replaced by GitHub login)",
+        "structuredContent[5].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[5].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[6].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[6].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "structuredContent[6].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[6].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[7].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[7].commit.committer.name (human name replaced by GitHub login)",
+        "structuredContent[7].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[7].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[8].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[8].commit.committer.email (publication privacy value replaced or URL query removed)",
+        "structuredContent[8].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[8].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[9].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[9].commit.committer.name (human name replaced by GitHub login)",
+        "structuredContent[9].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[9].committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[10].commit.author.name (human name replaced by GitHub login)",
+        "structuredContent[10].commit.committer.name (human name replaced by GitHub login)",
+        "structuredContent[10].author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent[10].committer.avatar_url (publication privacy value replaced or URL query removed)"
+      ]
+    },
+    {
+      "tool": "github_get_commit",
+      "arguments": {
+        "owner": "alterminder",
+        "repo": "mcgp-demo",
+        "sha": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95",
+        "detail": "none"
+      },
+      "file": "github/get_commit_deployed.json",
+      "captured_at": "2026-11-17T22:47:36.067658+00:00",
+      "removed": [
+        "content[0].text.html_url (scrubbed)",
+        "structuredContent.html_url (scrubbed)",
+        "_meta.io.modelcontextprotocol/serverInfo.icons (base64 SVGs removed in review)",
+        "_meta.io.modelcontextprotocol/serverInfo.version (build metadata scrubbed)",
+        "content[0].text.author.avatar_url (publication privacy value replaced or URL query removed)",
+        "content[0].text.commit.author.name (human name replaced by GitHub login)",
+        "content[0].text.commit.committer.email (publication privacy value replaced or URL query removed)",
+        "content[0].text.committer.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent.author.avatar_url (publication privacy value replaced or URL query removed)",
+        "structuredContent.commit.author.name (human name replaced by GitHub login)",
+        "structuredContent.commit.committer.email (publication privacy value replaced or URL query removed)",
+        "structuredContent.committer.avatar_url (publication privacy value replaced or URL query removed)"
+      ]
+    }
+  ],
+  "rule_uid": "mcgp-checkout-high-5xx",
+  "pods": [
+    "checkout-c5d468fff-bfz7l",
+    "grafana-mcp-9966594d4-kd96w",
+    "kubernetes-mcp-655977cf69-sltkw"
+  ],
+  "deployed_sha": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95",
+  "checkout_pod": "checkout-c5d468fff-bfz7l",
+  "freight": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+  "completed_at": "2026-11-17T22:47:36.067712+00:00"
+}

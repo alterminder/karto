@@ -1,0 +1,25 @@
+id: 05-hotfix-outside-ci
+title: Hotfix deployed outside CI (data gap)
+question: Which pull request is running in catalog-6c7d in the shop namespace?
+intent: Show an honest partial path stopping at an image tag with no matching commit
+  in CI (eval q10).
+recorded_outcome:
+  start: Pod:shop/catalog-6c7d
+  end: PullRequest
+  found: false
+  partial: true
+  hops:
+  - from: Pod:shop/catalog-6c7d
+    edge: RUNS_IMAGE
+    to: ImageTag:ghcr.io/demo/shop-catalog:41dabae7b9269b285d97d343465fadf2fc075403
+kind: partial
+note: 'Intentional data gap: this image was built outside CI, and its commit 41dabae
+  is not in the demo GitHub data, so the chain stops at the image. The agent reports
+  the gap instead of guessing a pull request.'
+eval_id: q10
+model: claude-sonnet-5-5
+recorded_at: '2026-11-24T15:32:56.457918Z'
+mcgp_git_sha: 254f940dc44bb260d9efb2c47628f8058ba0db32
+run_id: a2ca954007f246f08ef954e6263d25bf
+tool_call_count: 5
+answer_unsupported_claims: []

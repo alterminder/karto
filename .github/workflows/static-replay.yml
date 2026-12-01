@@ -1,0 +1,45 @@
+name: static-replay
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # After the repository is public, uncomment the two permissions below and the
+  # deploy job to publish the static replay to GitHub Pages:
+  # pages: write
+  # id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.9"
+          python-version: "3.15.2"
+      - run: uv sync --frozen --no-dev --extra relate-viz
+      - run: |
+          uv run karto export-static --out dist/static-replay
+          uv run karto export-static --scenario homelab --out dist/static-replay/homelab
+      # One-line change after the repository is public: replace
+      # `actions/upload-artifact@v7.0.2` below with `actions/upload-pages-artifact@v5.0.0`
+      # (and uncomment the `deploy` job below) to publish to GitHub Pages.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: static-replay
+          path: dist/static-replay
+          if-no-files-found: error
+
+  # deploy:
+  #   needs: build
+  #   runs-on: ubuntu-latest
+  #   environment:
+  #     name: github-pages
+  #     url: ${{ steps.deployment.outputs.page_url }}
+  #   steps:
+  #     - id: deployment
+  #       uses: actions/deploy-pages@v5.0.1

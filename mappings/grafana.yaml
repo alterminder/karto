@@ -1,0 +1,125 @@
+server: grafana
+
+# Reviewed reads (the proxy is read-only; see policy.py). query_loki_logs is
+# listed so its classification never rests on the upstream readOnlyHint claim;
+# proxy.py bounds and redacts its log lines the same way as pods_log.
+# query_loki_patterns returns log-derived pattern strings, so it is bounded
+# and redacted too, with no graph mapping. The label/stats tools
+# (list_loki_label_names, list_loki_label_values, query_loki_stats,
+# analyze_loki_labels) return labels and index counts, never log lines, and
+# pass through unchanged.
+read_tools: [query_loki_logs, query_loki_patterns, query_loki_stats, list_loki_label_names, list_loki_label_values, analyze_loki_labels]
+
+# Write-first override (the proxy is read-only; see policy.py). mcp-grafana
+# v2.3.0 marks run_panel_query readOnlyHint: true, but it runs a dashboard
+# panel's stored SQL, with variable and datasource overrides, against the
+# datasource with no read-only transaction (tools/run_panel_query.go). A panel
+# query such as SELECT dangerous_function() can change data, so it is refused.
+write_tools: [run_panel_query]
+
+# alerting_rules_read (get) returns alertRuleDetail with one alert instance per
+# firing series. Prometheus labels serialize as a JSON map.
+#
+# time is activeAt, the "active since" instant. The demo rule sets for: 0s, so
+# the alert goes pending -> firing immediately and activeAt IS the firing start
+# (10:05). With a non-zero hold, activeAt would be the pending start, not the
+# firing start; do not relabel it without a real FiredAt source.
+#
+# root_props: the rule UID lives on the detail root, not on the alert instance.
+# Stage 2 records it so the fix scope can allow exactly one alert read
+# (alerting_rules_read operation=get, this rule_uid).
+#
+# query_prometheus (mcp-grafana v2.3.0, tools/prometheus.go:272) returns the
+# JSON payload as a text block and structured content. The wire shape is
+# bounded and documented in ui/mcp-apps/app/parsePrometheusResult.ts: an
+# instant query is {"data":[{"metric":{...},"value":[<unix seconds>,"<value>"]}]}
+# -- no resultType; matrix entries carry "values" and scalars a bare pair, and
+# neither shape is mapped here. The prom_instant_row transform validates that
+# bounded shape before mapping (non-empty namespace/pod/__name__ labels, a
+# two-element sample with a finite timestamp and a non-empty string reading);
+# a malformed sample maps nothing and never aborts its siblings. Each valid
+# sample becomes one Metric observation (declared in mappings/kubernetes.yaml,
+# shared across the mapping set), joined to its Pod and keyed by namespace,
+# pod, metric name and the sample's time bucket, dated by its sample time.
+# Only the container memory/CPU series below are mapped, and only when they
+# carry namespace and pod labels plus __name__: a free-form or aggregated
+# series without those labels is never mapped.
+types:
+  # Metadata only from a bounded, redacted query_loki_logs read (never log text).
+  LokiLog:
+    key: call_id
+    label: Loki log query
+    time_meaning: last_log_at
+
+tools:
+  # Metadata only: proxy.py bounds and redacts query_loki_logs lines before
+  # returning them to the agent, and hands only this metadata record (query
+  # hash, counts, time range; never the query text or log lines) to the mapper.
+  query_loki_logs:
+    node: LokiLog
+    key: call_id
+    props:
+      query_sha256: query_sha256
+      line_count: line_count
+      byte_count: byte_count
+      call_id: call_id
+      startRfc3339: startRfc3339
+      endRfc3339: endRfc3339
+      first_timestamp: first_timestamp
+      last_timestamp: last_timestamp
+      namespace: namespace
+      pod: pod
+    time: last_timestamp
+    time_meaning: last_log_at
+
+  alerting_rules_read:
+    each: "$.alerts[*]"
+    node: Alert
+    key: [labels.alertname, labels.namespace, labels.pod]
+    root_props:
+      rule_uid: uid
+    props:
+      name: labels.alertname
+      namespace: labels.namespace
+      pod: labels.pod
+      state: state
+    time: activeAt
+    time_meaning: active_since
+
+  query_prometheus:
+    - when:
+        metric: container_memory_working_set_bytes
+      each: "$.data[*] | prom_instant_row"
+      node: Metric
+      key: [namespace, pod, metric, bucket]
+      props:
+        namespace: namespace
+        pod: pod
+        metric: metric
+        value: value
+        unit: unit
+      time: time
+    - when:
+        metric: container_cpu_usage_seconds_total
+      each: "$.data[*] | prom_instant_row"
+      node: Metric
+      key: [namespace, pod, metric, bucket]
+      props:
+        namespace: namespace
+        pod: pod
+        metric: metric
+        value: value
+        unit: unit
+      time: time
+
+joins:
+  - from: Alert.namespace+pod
+    to: Pod.namespace+name
+    normalise: [lowercase]
+  # Loki log reads link to their Pod by the selector's exact namespace + pod
+  # labels when the Pod is in the graph; nothing is invented when absent or
+  # when the selector binds no single pod.
+  - from: LokiLog.namespace+pod
+    to: Pod.namespace+name
+    edge: LOGS_OF
+    normalise: [lowercase]

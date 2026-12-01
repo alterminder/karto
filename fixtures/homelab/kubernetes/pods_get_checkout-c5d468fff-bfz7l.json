@@ -1,0 +1,276 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  creationTimestamp: '2026-11-17T12:30:56Z'\n  generateName: checkout-c5d468fff-\n  generation: 1\n  labels:\n    app: checkout\n    pod-template-hash: c5d468fff\n  name: checkout-c5d468fff-bfz7l\n  namespace: mcgp-demo\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: checkout-c5d468fff\n    uid: 4cf7b6d3-c508-46e3-ad88-7eb8c6ab8041\n  resourceVersion: '136010872'\n  uid: cb519f7e-d653-4782-b2aa-00742a7ca1bf\nspec:\n  containers:\n  - image: registry.alter.lab/mcgp-demo/checkout:5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\n    imagePullPolicy: IfNotPresent\n    name: checkout\n    ports:\n    - containerPort: 8080\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /healthz\n        port: http\n        scheme: HTTP\n      periodSeconds: 10\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 200m\n        memory: 128Mi\n      requests:\n        cpu: 25m\n        memory: 32Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n  - command:\n    - python3\n    - -c\n    - \"import time, urllib.request\\nwhile True:\\n    for q in (\\\"items=10.00\\\", \\\"\\\n      items=0.05\\\"):\\n        try:\\n            urllib.request.urlopen(f\\\"http://127.0.0.1:8080/checkout\\\"\\\n      , timeout=2).read()\\n        except Exception:\\n            pass\\n    time.sleep(1)\\n\"\n    image: python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928\n    imagePullPolicy: IfNotPresent\n    name: traffic\n    resources:\n      limits:\n        cpu: 100m\n        memory: 64Mi\n      requests:\n        cpu: 10m\n        memory: 32Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsGroup: 10001\n    runAsNonRoot: true\n    runAsUser: 10001\n    seccompProfile:\n      type: RuntimeDefault\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    operator: Exists\n    tolerationSeconds: 300\nstatus:\n  allocatedResources:\n    cpu: 35m\n    memory: 64Mi\n  conditions:\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-17T12:30:57Z'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-17T12:30:56Z'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-17T12:31:09Z'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-17T12:31:09Z'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-17T12:30:56Z'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 25m\n      memory: 32Mi\n    containerID: containerd:[REDACTED]\n    image: registry.alter.lab/mcgp-demo/checkout:5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\n    imageID: registry.alter.lab/mcgp-demo/checkout@sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f\n    lastState: {}\n    name: checkout\n    ready: true\n    resources:\n      limits:\n        cpu: 200m\n        memory: 128Mi\n      requests:\n        cpu: 25m\n        memory: 32Mi\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-11-17T12:30:57Z'\n    user:\n      linux:\n        gid: 10001\n        supplementalGroups:\n        - 10001\n        uid: 10001\n  - allocatedResources:\n      cpu: 10m\n      memory: 32Mi\n    containerID: containerd:[REDACTED]\n    image: sha256:e2aa284468eb08cc555832ab1b9680a40ee2ef995ef6339bd2891e7a9ceb4aa3\n    imageID: docker.io/library/python@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928\n    lastState: {}\n    name: traffic\n    ready: true\n    resources:\n      limits:\n        cpu: 100m\n        memory: 64Mi\n      requests:\n        cpu: 10m\n        memory: 32Mi\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-11-17T12:30:58Z'\n    user:\n      linux:\n        gid: 10001\n        supplementalGroups:\n        - 10001\n        uid: 10001\n  observedGeneration: 1\n  phase: Running\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: 300m\n      memory: 192Mi\n    requests:\n      cpu: 28m\n      memory: 64Mi\n  startTime: '2026-11-17T12:30:56Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "creationTimestamp": "2026-11-17T12:30:56Z",
+      "generateName": "checkout-c5d468fff-",
+      "generation": 1,
+      "labels": {
+        "app": "checkout",
+        "pod-template-hash": "c5d468fff"
+      },
+      "name": "checkout-c5d468fff-bfz7l",
+      "namespace": "mcgp-demo",
+      "ownerReferences": [
+        {
+          "apiVersion": "apps/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "ReplicaSet",
+          "name": "checkout-c5d468fff",
+          "uid": "4cf7b6d3-c508-46e3-ad88-7eb8c6ab8041"
+        }
+      ],
+      "resourceVersion": "136010872",
+      "uid": "cb519f7e-d653-4782-b2aa-00742a7ca1bf"
+    },
+    "spec": {
+      "containers": [
+        {
+          "image": "registry.alter.lab/mcgp-demo/checkout:5d72f4f5d56731458b37b859ba19e1bfcaa5ba95",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "checkout",
+          "ports": [
+            {
+              "containerPort": 8080,
+              "name": "http",
+              "protocol": "TCP"
+            }
+          ],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "httpGet": {
+              "path": "/healthz",
+              "port": "http",
+              "scheme": "HTTP"
+            },
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "timeoutSeconds": 1
+          },
+          "resources": {
+            "limits": {
+              "cpu": "200m",
+              "memory": "128Mi"
+            },
+            "requests": {
+              "cpu": "25m",
+              "memory": "32Mi"
+            }
+          },
+          "securityContext": {
+            "allowPrivilegeEscalation": false,
+            "capabilities": {
+              "drop": [
+                "ALL"
+              ]
+            },
+            "readOnlyRootFilesystem": true
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File"
+        },
+        {
+          "command": [
+            "python3",
+            "-c",
+            "import time, urllib.request\nwhile True:\n    for q in (\"items=10.00\", \"items=0.05\"):\n        try:\n            urllib.request.urlopen(f\"http://127.0.0.1:8080/checkout\", timeout=2).read()\n        except Exception:\n            pass\n    time.sleep(1)\n"
+          ],
+          "image": "python:3.15.2-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "traffic",
+          "resources": {
+            "limits": {
+              "cpu": "100m",
+              "memory": "64Mi"
+            },
+            "requests": {
+              "cpu": "10m",
+              "memory": "32Mi"
+            }
+          },
+          "securityContext": {
+            "allowPrivilegeEscalation": false,
+            "capabilities": {
+              "drop": [
+                "ALL"
+              ]
+            },
+            "readOnlyRootFilesystem": true
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File"
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Always",
+      "schedulerName": "default-scheduler",
+      "securityContext": {
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001,
+        "seccompProfile": {
+          "type": "RuntimeDefault"
+        }
+      },
+      "terminationGracePeriodSeconds": 30,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        }
+      ]
+    },
+    "status": {
+      "allocatedResources": {
+        "cpu": "35m",
+        "memory": "64Mi"
+      },
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-17T12:30:57Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-17T12:30:56Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-17T12:31:09Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-17T12:31:09Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-17T12:30:56Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "25m",
+            "memory": "32Mi"
+          },
+          "containerID": "containerd:[REDACTED]",
+          "image": "registry.alter.lab/mcgp-demo/checkout:5d72f4f5d56731458b37b859ba19e1bfcaa5ba95",
+          "imageID": "registry.alter.lab/mcgp-demo/checkout@sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f",
+          "lastState": {},
+          "name": "checkout",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "200m",
+              "memory": "128Mi"
+            },
+            "requests": {
+              "cpu": "25m",
+              "memory": "32Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": true,
+          "state": {
+            "running": {
+              "startedAt": "2026-11-17T12:30:57Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 10001,
+              "supplementalGroups": [
+                10001
+              ],
+              "uid": 10001
+            }
+          }
+        },
+        {
+          "allocatedResources": {
+            "cpu": "10m",
+            "memory": "32Mi"
+          },
+          "containerID": "containerd:[REDACTED]",
+          "image": "sha256:e2aa284468eb08cc555832ab1b9680a40ee2ef995ef6339bd2891e7a9ceb4aa3",
+          "imageID": "docker.io/library/python@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928",
+          "lastState": {},
+          "name": "traffic",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "100m",
+              "memory": "64Mi"
+            },
+            "requests": {
+              "cpu": "10m",
+              "memory": "32Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": true,
+          "state": {
+            "running": {
+              "startedAt": "2026-11-17T12:30:58Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 10001,
+              "supplementalGroups": [
+                10001
+              ],
+              "uid": 10001
+            }
+          }
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Running",
+      "qosClass": "Burstable",
+      "resources": {
+        "limits": {
+          "cpu": "300m",
+          "memory": "192Mi"
+        },
+        "requests": {
+          "cpu": "28m",
+          "memory": "64Mi"
+        }
+      },
+      "startTime": "2026-11-17T12:30:56Z"
+    }
+  }
+}

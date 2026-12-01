@@ -1,0 +1,84 @@
+# One graph per process/run UUID; all HTTP clients share it.
+# Deploy one agent per process/port; reset per unrelated incident, reuse follow-ups.
+#
+# `karto serve`: these upstreams seed the Connections store (karto.db) on the
+# first start only. After that the store is the only source of truth for
+# upstreams (edit them on the viewer's Connections page); the other settings
+# below are always read from this file. `karto demo` always uses this file.
+#
+# Each upstream is either:
+#   command: [...]   a stdio MCP server the proxy launches as a subprocess
+#   url: "..."       a streamable-HTTP MCP server the proxy connects to
+#
+# YAML credential headers use ${ENV_VAR}; metadata headers may be literal.
+# Environment credentials remain stored templates; page tokens live in owner-only SQLite.
+# See README.md, Credential handling and Connections page.
+#
+# Credential headers: Authorization, Proxy-Authorization, Cookie, and any
+# header whose name contains token, key, secret, password, auth or credential.
+# Their secret must come from ${VAR} (an auth scheme before it is fine:
+# "Bearer ${TOKEN}") or from the Connections page. A literal credential here is
+# refused at startup, and every credential must be at least 8 characters.
+# Other headers (Accept, User-Agent, X-Request-Source, ...) may be literal or
+# ${VAR} and have no minimum.
+#
+# The bundled stubs are replay-only. Live servers are user-managed; an explicit
+# command launches their stdio transport, not a provisioned live deployment.
+# To use URLs, configure before the first serve seed, or edit Connections after.
+# See proxy.homelab.example.yaml; homelab manifests belong in the homelab repo.
+
+mappings: mappings
+node_cap: 500
+
+# Per-session evidence ledger root: <evidence_root>/<run_uuid>/.
+evidence_root: ./evidence
+# Read-only graph_path query timeout in seconds.
+query_timeout: 2.0
+
+# All upstream writes denied; write_tools overrides are write-first, Other MCP fails closed.
+# Use `writes: hide` to omit refused write tools from tools/list (calls are still refused).
+# fix_scope restricts proposal reads, never permits writes (README.md, Read-only policy).
+writes: deny
+
+# Optional single-repository pin, applied to GitHub reads from startup.
+# Only reviewed owner/repo-addressed methods can pass; query/search tools,
+# foreign repositories and GitHub resources/prompts are refused.
+# fix_scope needs this setting and repository provenance in the answer path.
+# Kept optional for the investigation-only replay; uncomment for "fix it".
+# repository: demo/shop
+
+# Handoff bundle targets for the viewer's Hand off panel (handoff_bundle.py).
+# Each command is shown and copied, never executed by the proxy. {repo} and
+# {brief} must be whole words; other words only letters, digits and
+# _ @ % + = : , . / - — quoted or embedded placeholders and shell
+# metacharacters are rejected. Values are filled in single-quote-escaped.
+# Kodbot is the documented first target:
+# its PR is approved by a person. Add your own agent's command the same way.
+handoff:
+  targets:
+    - name: Kodbot
+      command: "submit.sh {repo} from_spec {brief}"
+
+upstreams:
+  github:
+    prefix: github
+    command: ["python", "-m", "karto.stubs.fixtures", "github"]
+    env: [GITHUB_PERSONAL_ACCESS_TOKEN]
+
+  kubernetes:
+    prefix: kubernetes
+    command: ["python", "-m", "karto.stubs.fixtures", "kubernetes"]
+    env: [KUBECONFIG]
+
+  grafana:
+    prefix: grafana
+    command: ["python", "-m", "karto.stubs.fixtures", "grafana"]
+    env: [GRAFANA_URL, GRAFANA_SERVICE_ACCOUNT_TOKEN]
+
+# A URL upstream with an auth header looks like this:
+#
+#   grafana:
+#     prefix: grafana
+#     url: "http://127.0.0.1:8082/mcp"
+#     headers:
+#       Authorization: "Bearer ${MCP_GRAFANA_SERVER_TOKEN}"

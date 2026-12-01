@@ -1,0 +1,84 @@
+[
+  {
+    "seq": 1,
+    "tool": "kubernetes_pods_list",
+    "arguments": {},
+    "started_at": "2026-11-24T15:30:37.146671Z",
+    "ended_at": "2026-11-24T15:30:37.162418Z",
+    "is_error": false
+  },
+  {
+    "seq": 2,
+    "tool": "kubernetes_resources_list",
+    "arguments": {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "namespace": ""
+    },
+    "started_at": "2026-11-24T15:30:37.539690Z",
+    "ended_at": "2026-11-24T15:30:37.543554Z",
+    "is_error": false
+  },
+  {
+    "seq": 3,
+    "tool": "hubble_flows_query",
+    "arguments": {
+      "namespace": "shop",
+      "pod": "checkout-7f9c",
+      "to_pod": "payments-9a1b",
+      "since": "30m"
+    },
+    "started_at": "2026-11-24T15:30:39.663207Z",
+    "ended_at": "2026-11-24T15:30:39.671602Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "kubernetes_pods_log",
+    "arguments": {
+      "name": "payments-9a1b",
+      "namespace": "shop",
+      "previous": true
+    },
+    "started_at": "2026-11-24T15:30:40.140309Z",
+    "ended_at": "2026-11-24T15:30:40.149507Z",
+    "is_error": false
+  },
+  {
+    "seq": 5,
+    "tool": "kubernetes_pods_log",
+    "arguments": {
+      "name": "checkout-7f9c",
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T15:30:40.401719Z",
+    "ended_at": "2026-11-24T15:30:40.407253Z",
+    "is_error": false
+  },
+  {
+    "seq": 6,
+    "tool": "kubernetes_resources_get",
+    "arguments": {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "name": "deny-payments",
+      "namespace": "shop"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": true
+  },
+  {
+    "seq": 7,
+    "tool": "kubernetes_resources_get",
+    "arguments": {
+      "apiVersion": "cilium.io/v2",
+      "kind": "CiliumNetworkPolicy",
+      "name": "deny-payments",
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T15:30:41.723827Z",
+    "ended_at": "2026-11-24T15:30:41.727076Z",
+    "is_error": false
+  }
+]

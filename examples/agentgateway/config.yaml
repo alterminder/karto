@@ -1,0 +1,36 @@
+config:
+  adminAddr: "off"
+  statsAddr: "off"
+  readinessAddr: "off"
+gateways:
+  replay:
+    port: 3000
+    bindAddress: 127.0.0.1
+    apiKey:
+      mode: strict
+      keys:
+        - keyHash: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+routes:
+  - gateways: [replay]
+    policies:
+      mcpAuthorization:
+        rules:
+          - 'mcp.tool.target == "github" && mcp.tool.name in ["get_commit", "list_commits", "pull_request_read", "list_tags"]'
+          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_list", "pods_get", "pods_log", "events_list", "resources_get", "resources_list"]'
+          - 'mcp.tool.target == "grafana" && mcp.tool.name == "alerting_rules_read"'
+    backends:
+      - mcp:
+          prefixMode: always
+          targets:
+            - name: github
+              stdio:
+                cmd: uv
+                args: [run, python, -m, karto.stubs.fixtures, github]
+            - name: kubernetes
+              stdio:
+                cmd: uv
+                args: [run, python, -m, karto.stubs.fixtures, kubernetes]
+            - name: grafana
+              stdio:
+                cmd: uv
+                args: [run, python, -m, karto.stubs.fixtures, grafana]

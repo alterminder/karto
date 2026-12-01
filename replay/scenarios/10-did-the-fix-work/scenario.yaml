@@ -1,0 +1,39 @@
+id: 10-did-the-fix-work
+title: Post-fix verification with action_check
+question: 'We reverted PR #42 at 2026-11-15T10:15:00Z. Is checkout fixed?'
+intent: Freeze fix_scope on checkout lineage and run read-only action_check(action_time=...)
+  against post-fix pod/alert state with no retry.
+recorded_outcome:
+  start: Pod:shop/checkout-7f9c
+  end: PullRequest
+  found: true
+  partial: false
+  hops:
+  - from: Pod:shop/checkout-7f9c
+    edge: RUNS_IMAGE
+    to: ImageTag:ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10
+  - from: ImageTag:ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10
+    edge: BUILT_FROM
+    to: Commit:demo/shop@1c1c15b53360a54ddf089e56e7153f1ad769fa10
+  - from: Commit:demo/shop@1c1c15b53360a54ddf089e56e7153f1ad769fa10
+    edge: MERGED_VIA
+    to: PullRequest:demo/shop#42
+kind: positive
+model: claude-sonnet-5-5
+recorded_at: '2026-11-24T15:30:46.046594Z'
+mcgp_git_sha: 254f940dc44bb260d9efb2c47628f8058ba0db32
+run_id: a3f6028c05ed496f9134b984f38f77fe
+tool_call_count: 13
+answer_unsupported_claims: []
+known_unredacted_in_transcript:
+- token: ghp_1234567890abcdefghijklmnopqrstuvwxyz
+  source: fixtures/kubernetes/pods_get.json (shop/checkout-7f9c GITHUB_TOKEN env)
+  reason: Pod spec env passes through to the agent by design (redact.py:3, test_proxy_runtime.py:294);
+    proxy redacts graph, ledger, and pods_log/query_loki_* results.
+  allowed_tools:
+  - kubernetes_pods_get
+  - kubernetes_pods_list
+  - kubernetes_pods_list_in_namespace
+proxy_config:
+  repository: demo/shop
+  restart_log: fixtures/kubernetes/post_fix_checkout_restart.jsonl

@@ -1,0 +1,40 @@
+# Tool rules for the credential-brokering GitHub route (`/scoped/github`,
+# CB-7), paired with `karto scope-check --rules .../github-scope-rules.yaml
+# --github-state-file ...`. Argument names match the pinned
+# github-mcp-server v2.2.0 schemas (docs/credential-brokering.md table).
+#
+# A `github: <verb>` rule enforces the SIGNED scope, never the arguments:
+#   - the approved repository is the single nonempty `repo` of an approved
+#     revert_pr action entry; owner/repo must equal it;
+#   - writes require a positive integer `generation` claim, bound per scope
+#     in the durable state file (a wrong-generation replay is refused), and
+#     a nonempty trusted `base_branch` on the grant;
+#   - the only branch a write may touch is fix/<scope_id>;
+#   - read     — get_file_contents: approved repository only.
+#     create_branch — branch fix/<scope_id>; from_branch equal to the
+#                     trusted base_branch, or omitted only when the live
+#                     default branch is verified equal to it.
+#     push_files    — branch fix/<scope_id>, verified to exist and be
+#                     rooted at the trusted base (no auto-create from the
+#                     default); paths normalized, never under .github/,
+#                     each exactly equal to an approved_paths FILE (no
+#                     subtree grants); cumulative unique files across
+#                     pushes <= 20; no PR open yet.
+#     create_pull_request — head fix/<scope_id>, base = trusted
+#                     base_branch, then live validation of the actual
+#                     compare diff (ancestry behind_by == 0, commits ahead,
+#                     changed files and rename endpoints within the
+#                     approved set, file cap) through the read-only GitHub
+#                     API client wired by the CLI; fail closed; at most
+#                     once per scope.
+# Any other GitHub tool — merge, delete, ref updates, another repository —
+# is hidden by mcpAuthorization and refused here ("not in the rules").
+tools:
+  get_file_contents:
+    github: read
+  create_branch:
+    github: create_branch
+  push_files:
+    github: push_files
+  create_pull_request:
+    github: create_pull_request

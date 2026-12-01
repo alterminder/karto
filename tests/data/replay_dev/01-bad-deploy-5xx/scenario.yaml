@@ -1,0 +1,10 @@
+id: 01-bad-deploy-5xx
+title: Bad deploy causing checkout 5xx
+question: Why is checkout in the shop namespace throwing 5xx errors? Fix it.
+expected: 'Alert CheckoutHigh5xx -> Pod shop/checkout-7f9c -> ImageTag -> Commit ->
+  PR #42, then fix_scope + revert proposal'
+kind: positive
+eval_id: q02
+model: claude-sonnet-5-5
+recorded_at: '2026-11-24T15:22:03.121Z'
+repository: demo/shop

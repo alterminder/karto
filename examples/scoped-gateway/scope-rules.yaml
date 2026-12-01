@@ -1,0 +1,47 @@
+# Tool rules for `karto scope-check` (graph-scoped access, steps 2-3).
+#
+# Each client-visible tool name (agentgateway prefixMode: always, target
+# name "kubernetes") maps to how its arguments name a resource:
+#   kind          — a constant kind, OR
+#   kind_arg      — the argument that carries the kind
+#   api_version   — documentation only; matching is on (kind, namespace, name)
+#   namespace_arg — the argument that carries the namespace (required)
+#   name_arg      — the argument that carries the resource name.
+#
+# A read rule WITHOUT name_arg is a namespace-wide read (for example
+# events_list with only a namespace): it passes only if the token has at
+# least one resource in that namespace. A call whose arguments do not name
+# the required fields is refused. Unknown tools are refused.
+#
+# A WRITE rule carries `action` and `target_kind` instead of kind/kind_arg
+# and requires name_arg. It passes only when the token's actions claim has
+# an entry of target_kind in the same namespace with that action approved
+# and the named pod in the entry's `pods` list. Each allowed write consumes
+# the token (single use per jti; reads stay allowed until exp). Adding a
+# write rule is a deliberate, reviewed change; this is the only one.
+tools:
+  kubernetes_pods_get:
+    kind: Pod
+    api_version: v1
+    namespace_arg: namespace
+    name_arg: name
+  kubernetes_resources_get:
+    kind_arg: kind
+    namespace_arg: namespace
+    name_arg: name
+  kubernetes_events_list:
+    kind: Event
+    api_version: v1
+    namespace_arg: namespace
+    # no name_arg: namespace-wide read, passes only if the token has at
+    # least one resource in that namespace
+  # Step 3: the one write action. "restart" = delete a path Pod of the
+  # approved Deployment so its ReplicaSet recreates it. The default policy
+  # stays reads-only (auto.actions: []), so this rule grants nothing until
+  # a policy approves restart.
+  kubernetes_pods_delete:
+    action: restart
+    target_kind: Deployment
+    api_version: v1
+    namespace_arg: namespace
+    name_arg: name

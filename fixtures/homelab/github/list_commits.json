@@ -1,0 +1,336 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "github-mcp-server",
+      "title": "GitHub MCP Server"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "[{\"sha\":\"5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Merge pull request #5 from alterminder/fix/amd64-demo-build\\n\\nfix: build checkout image for the amd64 homelab\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-17T12:24:48Z\"},\"committer\":{\"name\":\"GitHub\",\"email\":\"author@example.invalid\",\"date\":\"2026-11-17T12:24:48Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"web-flow\",\"id\":19864447,\"profile_url\":\"https://github.com/web-flow\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/19864447\"}},{\"sha\":\"a930c86eff620ff3ff4cd8f94ff0cb3a38472f77\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"fix: build checkout image for the amd64 homelab\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-17T12:20:32Z\"},\"committer\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-17T12:20:32Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"}},{\"sha\":\"7caff362ef85cdb36b5978019f4d779474dd7dda\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Merge pull request #4 from alterminder/build-no-cache\\n\\nbuild: --no-cache so the build time orders Kargo Freight\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-17T10:01:25Z\"},\"committer\":{\"name\":\"GitHub\",\"email\":\"author@example.invalid\",\"date\":\"2026-11-17T10:01:25Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"web-flow\",\"id\":19864447,\"profile_url\":\"https://github.com/web-flow\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/19864447\"}},{\"sha\":\"1ca668f49aa7694f752dcf0956dfad8f9422679d\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"build: --no-cache so the build time orders Kargo Freight\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-17T09:50:13Z\"},\"committer\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-17T09:50:13Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"}},{\"sha\":\"ffe0289d47908c106fbf8bef9bc15190828be180\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Merge pull request #3 from alterminder/demo/revert-tax-rounding\\n\\nRevert \\\"Merge pull request #2 from [REDACTED]\\\"\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T21:26:02Z\"},\"committer\":{\"name\":\"GitHub\",\"email\":\"author@example.invalid\",\"date\":\"2026-11-16T21:26:02Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"web-flow\",\"id\":19864447,\"profile_url\":\"https://github.com/web-flow\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/19864447\"}},{\"sha\":\"94dbd66a85ee620aa6e4f317d060d18f1015cdac\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Revert \\\"Merge pull request #2 from [REDACTED]\\\"\\n\\nThis reverts commit 1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c, reversing\\nchanges made to 00eea750e2ee6c4f1fbc1a8db5d129d11e24586e.\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T21:25:18Z\"},\"committer\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T21:25:18Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"}},{\"sha\":\"1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Merge pull request #2 from alterminder/demo/strict-tax-rounding\\n\\ncheckout: require exact tax rounding\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T21:09:07Z\"},\"committer\":{\"name\":\"GitHub\",\"email\":\"author@example.invalid\",\"date\":\"2026-11-16T21:09:07Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"web-flow\",\"id\":19864447,\"profile_url\":\"https://github.com/web-flow\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/19864447\"}},{\"sha\":\"79289dc593ba775ba62dd003e18dc0b8c47de320\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"checkout: require exact tax rounding\\n\\nRehearses the strict-tax-rounding regression (docs/bad-pr.patch) for the live context graph proxy demo.\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T21:02:47Z\"},\"committer\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T21:02:47Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"}},{\"sha\":\"00eea750e2ee6c4f1fbc1a8db5d129d11e24586e\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Merge pull request #1 from alterminder/demo/oci-push\\n\\nbuild: push OCI manifests via skopeo\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T20:49:26Z\"},\"committer\":{\"name\":\"GitHub\",\"email\":\"author@example.invalid\",\"date\":\"2026-11-16T20:49:26Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"web-flow\",\"id\":19864447,\"profile_url\":\"https://github.com/web-flow\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/19864447\"}},{\"sha\":\"bba21786d05903e09c9ea1187cea1ca03ef4cf62\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"build: push OCI manifests via skopeo\\n\\nZot rejects Docker v2 schema 2 manifests pushed by docker push with 'manifest invalid'. Use skopeo copy --format oci when PUSH=1 so built images are pushed as OCI manifests.\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T20:33:42Z\"},\"committer\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T20:33:42Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"}},{\"sha\":\"04630c9d8e19fb790144d36b664ad3ab66965a3e\",\"html_url\":\"https://github.[REDACTED]\",\"commit\":{\"message\":\"Add checkout workload for the live context graph demo\",\"author\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T17:14:13Z\"},\"committer\":{\"name\":\"alterminder\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"date\":\"2026-11-16T17:14:13Z\"}},\"author\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"},\"committer\":{\"login\":\"alterminder\",\"id\":3813840,\"profile_url\":\"https://github.com/alterminder\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\"}}]"
+    }
+  ],
+  "structuredContent": [
+    {
+      "sha": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Merge pull request #5 from alterminder/fix/amd64-demo-build\n\nfix: build checkout image for the amd64 homelab",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-17T12:24:48Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "author@example.invalid",
+          "date": "2026-11-17T12:24:48Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "profile_url": "https://github.com/web-flow",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447"
+      }
+    },
+    {
+      "sha": "a930c86eff620ff3ff4cd8f94ff0cb3a38472f77",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "fix: build checkout image for the amd64 homelab",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-17T12:20:32Z"
+        },
+        "committer": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-17T12:20:32Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      }
+    },
+    {
+      "sha": "7caff362ef85cdb36b5978019f4d779474dd7dda",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Merge pull request #4 from alterminder/build-no-cache\n\nbuild: --no-cache so the build time orders Kargo Freight",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-17T10:01:25Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "author@example.invalid",
+          "date": "2026-11-17T10:01:25Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "profile_url": "https://github.com/web-flow",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447"
+      }
+    },
+    {
+      "sha": "1ca668f49aa7694f752dcf0956dfad8f9422679d",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "build: --no-cache so the build time orders Kargo Freight",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-17T09:50:13Z"
+        },
+        "committer": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-17T09:50:13Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      }
+    },
+    {
+      "sha": "ffe0289d47908c106fbf8bef9bc15190828be180",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Merge pull request #3 from alterminder/demo/revert-tax-rounding\n\nRevert \"Merge pull request #2 from [REDACTED]\"",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T21:26:02Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "author@example.invalid",
+          "date": "2026-11-16T21:26:02Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "profile_url": "https://github.com/web-flow",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447"
+      }
+    },
+    {
+      "sha": "94dbd66a85ee620aa6e4f317d060d18f1015cdac",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Revert \"Merge pull request #2 from [REDACTED]\"\n\nThis reverts commit 1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c, reversing\nchanges made to 00eea750e2ee6c4f1fbc1a8db5d129d11e24586e.",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T21:25:18Z"
+        },
+        "committer": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T21:25:18Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      }
+    },
+    {
+      "sha": "1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Merge pull request #2 from alterminder/demo/strict-tax-rounding\n\ncheckout: require exact tax rounding",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T21:09:07Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "author@example.invalid",
+          "date": "2026-11-16T21:09:07Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "profile_url": "https://github.com/web-flow",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447"
+      }
+    },
+    {
+      "sha": "79289dc593ba775ba62dd003e18dc0b8c47de320",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "checkout: require exact tax rounding\n\nRehearses the strict-tax-rounding regression (docs/bad-pr.patch) for the live context graph proxy demo.",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T21:02:47Z"
+        },
+        "committer": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T21:02:47Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      }
+    },
+    {
+      "sha": "00eea750e2ee6c4f1fbc1a8db5d129d11e24586e",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Merge pull request #1 from alterminder/demo/oci-push\n\nbuild: push OCI manifests via skopeo",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T20:49:26Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "author@example.invalid",
+          "date": "2026-11-16T20:49:26Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "profile_url": "https://github.com/web-flow",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447"
+      }
+    },
+    {
+      "sha": "bba21786d05903e09c9ea1187cea1ca03ef4cf62",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "build: push OCI manifests via skopeo\n\nZot rejects Docker v2 schema 2 manifests pushed by docker push with 'manifest invalid'. Use skopeo copy --format oci when PUSH=1 so built images are pushed as OCI manifests.",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T20:33:42Z"
+        },
+        "committer": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T20:33:42Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      }
+    },
+    {
+      "sha": "04630c9d8e19fb790144d36b664ad3ab66965a3e",
+      "html_url": "https://github.[REDACTED]",
+      "commit": {
+        "message": "Add checkout workload for the live context graph demo",
+        "author": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T17:14:13Z"
+        },
+        "committer": {
+          "name": "alterminder",
+          "email": "3813840+alterminder@users.noreply.github.com",
+          "date": "2026-11-16T17:14:13Z"
+        }
+      },
+      "author": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      },
+      "committer": {
+        "login": "alterminder",
+        "id": 3813840,
+        "profile_url": "https://github.com/alterminder",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3813840"
+      }
+    }
+  ],
+  "resultType": "complete"
+}

@@ -1,0 +1,4 @@
+{
+  "content": [{"type": "text", "text": "[{\"src_namespace\":\"shop\",\"src_pod\":\"checkout-7f9c\",\"dst_namespace\":\"shop\",\"dst_pod\":\"payments-9a1b\",\"port\":8080,\"protocol\":\"TCP\",\"verdict\":\"DROPPED\",\"drop_reason_desc\":\"POLICY_DENIED\",\"count\":3,\"first_seen\":\"2026-11-15T10:10:00Z\",\"last_seen\":\"2026-11-15T10:12:00Z\",\"ingress_denied_by\":[],\"egress_denied_by\":[\"shop/deny-payments\"]}]"}],
+  "structuredContent": {"result": [{"src_namespace":"shop","src_pod":"checkout-7f9c","dst_namespace":"shop","dst_pod":"payments-9a1b","port":8080,"protocol":"TCP","verdict":"DROPPED","drop_reason_desc":"POLICY_DENIED","count":3,"first_seen":"2026-11-15T10:10:00Z","last_seen":"2026-11-15T10:12:00Z","ingress_denied_by":[],"egress_denied_by":["shop/deny-payments"]}]}
+}

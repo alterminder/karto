@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"2026-11-15T10:02:00Z\":{\"data\":[{\"metric\":{\"__name__\":\"container_memory_working_set_bytes\",\"namespace\":\"shop\",\"pod\":\"payments-9a1b\",\"container\":\"payments\",\"job\":\"kubelet\",\"instance\":\"10.0.0.11:10250\"},\"value\":[1794736920.0,\"402653184\"]}]},\"2026-11-15T10:04:00Z\":{\"data\":[{\"metric\":{\"__name__\":\"container_memory_working_set_bytes\",\"namespace\":\"shop\",\"pod\":\"payments-9a1b\",\"container\":\"payments\",\"job\":\"kubelet\",\"instance\":\"10.0.0.11:10250\"},\"value\":[1794737040.0,\"473956352\"]}]},\"2026-11-15T10:06:00Z\":{\"data\":[{\"metric\":{\"__name__\":\"container_memory_working_set_bytes\",\"namespace\":\"shop\",\"pod\":\"payments-9a1b\",\"container\":\"payments\",\"job\":\"kubelet\",\"instance\":\"10.0.0.11:10250\"},\"value\":[1794737160.0,\"529530880\"]}]}}"
+    }
+  ]
+}

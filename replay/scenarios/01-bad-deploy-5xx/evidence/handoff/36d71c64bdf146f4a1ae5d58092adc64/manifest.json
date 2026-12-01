@@ -1,0 +1,70 @@
+{
+  "action_targets": [
+    {
+      "actions": [
+        "revert_pr"
+      ],
+      "api_version": null,
+      "derivation": "app_commit",
+      "from": [
+        "demo/shop@1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+      ],
+      "human_review": true,
+      "kind": "Commit",
+      "name": "1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+      "namespace": null,
+      "repo": "demo/shop"
+    },
+    {
+      "actions": [
+        "restart",
+        "scale"
+      ],
+      "api_version": "apps/v1",
+      "derivation": "pod_owner_replicaset",
+      "from": [
+        "shop/checkout-7f9c"
+      ],
+      "kind": "Deployment",
+      "name": "checkout",
+      "namespace": "shop"
+    },
+    {
+      "actions": [
+        "revert_pr"
+      ],
+      "api_version": null,
+      "derivation": "app_pull_request",
+      "from": [
+        "demo/shop#42"
+      ],
+      "human_review": true,
+      "kind": "PullRequest",
+      "name": "42",
+      "namespace": null,
+      "repo": "demo/shop"
+    }
+  ],
+  "approved_paths": [
+    "src/checkout/tax.py",
+    "tests/test_tax.py"
+  ],
+  "created_at": "2026-11-24T16:08:56.187643Z",
+  "files": [
+    {
+      "name": "brief.md",
+      "sha256": "db0bc9a2291eb823edc71a6410841f14631081fe3c87b703989a65ff41974bde"
+    },
+    {
+      "name": "path_0001.rl",
+      "sha256": "5c5a66e644978dbae2e8ac62e9bc6d601ccb5fc30ae59361455539c3f1e8a753"
+    },
+    {
+      "name": "mcp.json",
+      "sha256": "0c3ddb17ea006d61368924a465ad4df6c845b3894905ce0aaecd0e4ba466037a"
+    }
+  ],
+  "generation": 1,
+  "run_id": "e399755d9d5a46709d25007ade5e93b0",
+  "scope_id": "36d71c64bdf146f4a1ae5d58092adc64"
+}

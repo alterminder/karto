@@ -1,0 +1,36 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# The following events (YAML format) were found:\n- Namespace: shop\n  Timestamp: 2026-11-15 10:06:00 +0000 UTC\n  Type: Warning\n  Reason: OOMKilling\n  InvolvedObject:\n    apiVersion: v1\n    Kind: Pod\n    Name: payments-9a1b\n  Message: Memory limit reached; container payments was OOMKilled\n- Namespace: shop\n  Timestamp: 2026-11-15 10:07:00 +0000 UTC\n  Type: Warning\n  Reason: BackOff\n  InvolvedObject:\n    apiVersion: v1\n    Kind: Pod\n    Name: payments-9a1b\n  Message: Back-off restarting failed container payments in pod payments-9a1b_shop\n"
+    }
+  ],
+  "structuredContent": {
+    "columns": [
+      "Namespace",
+      "Timestamp",
+      "Type",
+      "Reason",
+      "InvolvedObject",
+      "Message"
+    ],
+    "items": [
+      {
+        "Namespace": "shop",
+        "Timestamp": "2026-11-15 10:06:00 +0000 UTC",
+        "Type": "Warning",
+        "Reason": "OOMKilling",
+        "InvolvedObject": "Pod/payments-9a1b",
+        "Message": "Memory limit reached; container payments was OOMKilled"
+      },
+      {
+        "Namespace": "shop",
+        "Timestamp": "2026-11-15 10:07:00 +0000 UTC",
+        "Type": "Warning",
+        "Reason": "BackOff",
+        "InvolvedObject": "Pod/payments-9a1b",
+        "Message": "Back-off restarting failed container payments in pod payments-9a1b_shop"
+      }
+    ]
+  }
+}

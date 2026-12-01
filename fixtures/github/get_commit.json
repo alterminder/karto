@@ -1,0 +1,58 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"sha\": \"1c1c15b53360a54ddf089e56e7153f1ad769fa10\",\n  \"html_url\": \"https://github.com/demo/shop/commit/1c1c15b53360a54ddf089e56e7153f1ad769fa10\",\n  \"commit\": {\n    \"message\": \"checkout: new tax rounding (#42)\",\n    \"author\": {\n      \"name\": \"Maya Chen\",\n      \"email\": \"maya@example.com\",\n      \"date\": \"2026-11-15T10:01:00Z\"\n    },\n    \"committer\": {\n      \"name\": \"GitHub\",\n      \"email\": \"noreply@github.com\",\n      \"date\": \"2026-11-15T10:01:00Z\"\n    }\n  },\n  \"author\": {\n    \"login\": \"maya\",\n    \"id\": 1001,\n    \"profile_url\": \"https://github.com/maya\",\n    \"avatar_url\": \"https://avatars.githubusercontent.com/u/1001?v=4\"\n  },\n  \"committer\": {\n    \"login\": \"web-flow\",\n    \"id\": 19864447,\n    \"profile_url\": \"https://github.com/web-flow\",\n    \"avatar_url\": \"https://avatars.githubusercontent.com/u/19864447?v=4\"\n  },\n  \"stats\": {\n    \"additions\": 48,\n    \"deletions\": 12,\n    \"total\": 60\n  },\n  \"files\": [\n    {\n      \"filename\": \"src/checkout/tax.py\",\n      \"status\": \"modified\",\n      \"additions\": 40,\n      \"deletions\": 8,\n      \"changes\": 48\n    },\n    {\n      \"filename\": \"tests/test_tax.py\",\n      \"status\": \"modified\",\n      \"additions\": 8,\n      \"deletions\": 4,\n      \"changes\": 12\n    }\n  ]\n}\n"
+    }
+  ],
+  "structuredContent": {
+    "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+    "html_url": "https://github.com/demo/shop/commit/1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+    "commit": {
+      "message": "checkout: new tax rounding (#42)",
+      "author": {
+        "name": "Maya Chen",
+        "email": "maya@example.com",
+        "date": "2026-11-15T10:01:00Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-15T10:01:00Z"
+      }
+    },
+    "author": {
+      "login": "maya",
+      "id": 1001,
+      "profile_url": "https://github.com/maya",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4"
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "profile_url": "https://github.com/web-flow",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4"
+    },
+    "stats": {
+      "additions": 48,
+      "deletions": 12,
+      "total": 60
+    },
+    "files": [
+      {
+        "filename": "src/checkout/tax.py",
+        "status": "modified",
+        "additions": 40,
+        "deletions": 8,
+        "changes": 48
+      },
+      {
+        "filename": "tests/test_tax.py",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 4,
+        "changes": 12
+      }
+    ]
+  }
+}

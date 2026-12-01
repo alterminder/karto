@@ -1,0 +1,9 @@
+{
+  "content": [{"type": "text", "text": "apiVersion: cilium.io/v2\nkind: CiliumNetworkPolicy\nmetadata:\n  name: deny-payments\n  namespace: shop\n  creationTimestamp: '2026-11-15T10:09:00Z'\nspec:\n  endpointSelector:\n    matchLabels:\n      app: checkout\n  egress:\n    - toEndpoints:\n        - matchLabels:\n            app: catalog\n  egressDeny:\n    - toEndpoints:\n        - matchLabels:\n            app: payments\n"}],
+  "structuredContent": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumNetworkPolicy",
+    "metadata": {"name": "deny-payments", "namespace": "shop", "creationTimestamp": "2026-11-15T10:09:00Z"},
+    "spec": {"endpointSelector": {"matchLabels": {"app": "checkout"}}, "egress": [{"toEndpoints": [{"matchLabels": {"app": "catalog"}}]}], "egressDeny": [{"toEndpoints": [{"matchLabels": {"app": "payments"}}]}]}
+  }
+}

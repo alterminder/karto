@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Try it — Karto</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+  @font-face{font-family:"Instrument Sans";src:url("assets/fonts/instrument-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+  @font-face{font-family:"Geist Mono";src:url("assets/fonts/geist-mono-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Momo Trust Display";src:url("assets/fonts/momo-trust-display-karto.woff2") format("woff2");font-weight:400;font-display:swap}
+
+  :root {
+    color-scheme: light;
+    --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+    --bg: #fafafa;
+    --panel: #ffffff;
+    --panel-2: #f4f4f5;
+    --ink: #111214;
+    --muted: #62666d;
+    --soft: #8a8f98;
+    --line: #e6e6e9;
+    --line-strong: #d4d4d8;
+    --chip: #f1f1f3;
+    --accent: #e2500e;
+    --accent-hover: #c8450b;
+    --accent-tint: #fff0e8;
+    --path: #2f7a3b;
+    --join: #8a5a00;
+    --danger: #b42318;
+    --path-bg: #e8f4ea;
+    --warn-bg: #fbf1dc;
+    --code-bg: #f4f4f5;
+    --lg-ink: #111214;
+    --m: clamp(16px, 3vw, 40px);
+    accent-color: var(--accent);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.55 var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 2px;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  [tabindex="-1"]:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .skip-link:focus {
+    position: fixed;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 20;
+    padding: 0.5rem 0.75rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    text-decoration: none;
+    font: 500 13px/1 var(--mono);
+  }
+
+  .site-wrap {
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: 0 var(--m);
+  }
+
+  header.site {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 18px 0;
+    flex-wrap: wrap;
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 23px/1 "Momo Trust Display", var(--font);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    margin-right: auto;
+    color: var(--ink);
+  }
+
+  .wordmark .lg {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: block;
+  }
+
+  .site-nav {
+    display: flex;
+    gap: 2px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .site-nav a {
+    padding: 9px 14px;
+    border-radius: 999px;
+    text-decoration: none;
+    font: 500 13px/1 var(--mono);
+    color: var(--muted);
+  }
+
+  .site-nav a:hover {
+    color: var(--ink);
+    background: var(--chip);
+  }
+
+  .site-nav a[aria-current="page"] {
+    color: var(--ink);
+    background: var(--chip);
+  }
+
+  .gh {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    color: var(--ink);
+    margin-left: 4px;
+    flex: none;
+  }
+
+  .gh:hover {
+    background: var(--chip);
+  }
+
+  .ghm {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+
+  @media (max-width: 700px) {
+    .site-nav a {
+      padding: 9px 9px;
+    }
+  }
+
+  .try-head {
+    padding-top: 12px;
+  }
+
+  .try-head .eyebrow {
+    margin: 0 0 10px;
+    font: 500 12px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .try-head h1 {
+    margin: 0 0 8px;
+    font: 600 clamp(30px, 3.6vw, 44px)/1.05 var(--font);
+    letter-spacing: -0.035em;
+  }
+
+  .try-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16.5px;
+  }
+
+  main {
+    max-width: 960px;
+    margin-inline: auto;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  form.picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 1.15rem 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    min-width: 0;
+  }
+
+  legend {
+    font: 500 12px/1 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 0 0.35rem;
+  }
+
+  .sub-fieldset {
+    margin-block-start: 0.85rem;
+    padding: 0.7rem 0.85rem;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+
+  .sub-fieldset legend {
+    font-size: 0.8rem;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .choice-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-block-start: 0.35rem;
+  }
+
+  .choice-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    min-block-size: 2.25rem;
+    padding: 0.3rem 0.45rem;
+    border-radius: 6px;
+  }
+
+  .choice-row:hover {
+    background: var(--chip);
+  }
+
+  .choice-row input {
+    flex: 0 0 auto;
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+    margin-block-start: 0.2rem;
+    cursor: pointer;
+  }
+
+  .choice-row label {
+    flex: 1 1 auto;
+    cursor: pointer;
+    line-height: 1.35;
+    font-size: 0.95rem;
+  }
+
+  .choice-hint {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .gateway-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-block-start: 0.25rem;
+  }
+
+  .gateway-row .choice-row {
+    flex: 0 0 auto;
+    padding-inline: 0.35rem;
+  }
+
+  /* Fallback for older browsers without accent-color */
+  @supports not (accent-color: var(--accent)) {
+    .choice-row {
+      position: relative;
+    }
+    .choice-row input {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    .choice-row label {
+      position: relative;
+      padding-inline-start: 1.7rem;
+    }
+    .choice-row input + label::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 0.15rem;
+      inline-size: 1.1rem;
+      block-size: 1.1rem;
+      border: 2px solid var(--muted);
+      background: var(--panel);
+      border-radius: 3px;
+    }
+    .choice-row input[type="radio"] + label::before {
+      border-radius: 50%;
+    }
+    .choice-row input:checked + label::before {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .choice-row input:focus-visible + label::before {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .result-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .result-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    padding-block-end: 0.85rem;
+  }
+
+  .result-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 650;
+    flex: 1 1 240px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--chip);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .badge.path-id {
+    color: var(--path);
+    border-color: var(--path);
+    background: var(--path-bg);
+  }
+
+  .badge.time {
+    color: var(--ink);
+  }
+
+  .badge.warn {
+    color: var(--join);
+    border-color: var(--join);
+    background: var(--warn-bg);
+  }
+
+  .banner {
+    border-inline-start: 3px solid var(--join);
+    background: var(--warn-bg);
+    padding: 0.7rem 0.9rem;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.92rem;
+  }
+
+  .banner.info {
+    border-inline-start-color: var(--accent);
+    background: var(--chip);
+  }
+
+  .banner strong {
+    display: block;
+    margin-block-end: 0.2rem;
+  }
+
+  .banner p {
+    margin: 0.2rem 0 0;
+  }
+
+  .result-summary {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .steps-list {
+    margin: 0;
+    padding-inline-start: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .steps-list > li {
+    padding-inline-start: 0.25rem;
+  }
+
+  .step-title {
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+  }
+
+  .step-detail {
+    margin: 0.2rem 0 0.45rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .step-note {
+    margin: 0.45rem 0 0;
+    padding: 0.45rem 0.7rem;
+    background: var(--chip);
+    border-radius: 6px;
+    font-size: 0.87rem;
+    color: var(--ink);
+  }
+
+  .cmd-block {
+    margin-block: 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--code-bg);
+    overflow: hidden;
+  }
+
+  .cmd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.65rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--chip);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .cmd-block pre {
+    margin: 0;
+    padding: 0.7rem 0.8rem;
+    overflow-x: auto;
+    font: 0.84rem/1.45 var(--mono);
+    color: var(--ink);
+  }
+
+  .step-detail code,
+  .step-note code,
+  .expect-box code,
+  .banner code,
+  footer code {
+    font: 0.88em/1.3 var(--mono);
+    background: var(--chip);
+    padding: 0.05rem 0.3rem;
+    border-radius: 4px;
+  }
+
+  .copy-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  button.copy-button {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 550;
+    min-inline-size: 3.5rem;
+    min-block-size: 1.85rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  button.copy-button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  button.copy-button[data-copied] {
+    border-color: var(--path);
+    color: var(--path);
+  }
+
+  button.copy-button[data-failed] {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .copy-tip {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--path);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .copy-button[data-copied] + .copy-tip {
+    opacity: 1;
+    color: var(--path);
+  }
+
+  .copy-button[data-failed] + .copy-tip {
+    opacity: 1;
+    color: var(--danger);
+  }
+
+  .placeholder-box {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    font-size: 0.9rem;
+    margin-block: 0.35rem;
+  }
+
+  .expectations {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    border-top: 1px solid var(--line);
+    padding-block-start: 1rem;
+  }
+
+  .expect-box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.8rem 0.95rem;
+  }
+
+  .expect-box h3 {
+    margin: 0 0 0.45rem;
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+
+  .expect-box.see h3 {
+    color: var(--path);
+  }
+
+  .expect-box.wont h3 {
+    color: var(--muted);
+  }
+
+  .expect-box ul {
+    margin: 0;
+    padding-inline-start: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+  }
+
+  .doc-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    font-size: 0.88rem;
+    border-top: 1px solid var(--line);
+    padding-block-start: 0.8rem;
+  }
+
+  .doc-links span {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  footer {
+    max-width: 960px;
+    margin-inline: auto;
+    padding: 0 1.25rem 1.75rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 720px) {
+    form.picker,
+    .expectations {
+      grid-template-columns: 1fr;
+    }
+    main {
+      padding: 0.85rem;
+    }
+    .result-card {
+      padding: 0.95rem;
+    }
+    .choice-row {
+      min-block-size: 2.75rem;
+      align-items: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .copy-tip {
+      transition: none;
+    }
+  }
+</style>
+</head>
+<body>
+<a href="#result-heading" id="skip-to-steps" class="skip-link visually-hidden">Skip to steps</a>
+
+<header class="site">
+  <div class="site-wrap" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%">
+    <a class="wordmark" href="index.html"><svg class="lg" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><mask id="karto-logo-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><line x1="9.8" y1="6.5" x2="9.8" y2="25.5" stroke="#000" stroke-width="2" stroke-linecap="round"/><line x1="9.8" y1="16" x2="23" y2="6.5" stroke="#000" stroke-width="2" stroke-linecap="round"/><line x1="9.8" y1="16" x2="23" y2="25.5" stroke="#000" stroke-width="2" stroke-linecap="round"/><circle cx="9.8" cy="16" r="3.9" fill="#000"/><circle cx="9.8" cy="6.5" r="2.7" fill="#000"/><circle cx="9.8" cy="25.5" r="2.7" fill="#000"/><circle cx="23" cy="6.5" r="2.7" fill="#000"/><circle cx="23" cy="25.5" r="2.7" fill="#000"/></mask><rect mask="url(#karto-logo-m)" x="0" y="0" width="32" height="32" rx="7" fill="var(--lg-ink, #111214)"/></svg>Karto</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="scenarios.html">Scenarios</a>
+      <a href="docs/index.html">Docs</a>
+      <a href="try.html" aria-current="page">Try it</a>
+    </nav>
+    <a class="gh" href="https://github.com/alterminder/karto" target="_blank" rel="noopener" aria-label="Karto on GitHub"><svg class="ghm" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23 .82 .72 1.21 1.87 .87 2.33 .66 .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2 .82 .64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
+</header>
+
+<main>
+  <div class="try-head">
+    <p class="eyebrow">Try it</p>
+    <h1>Pick your path.</h1>
+    <p>Tick what you have and pick what you want to see; get the shortest path that works.</p>
+  </div>
+  <form id="try-form" class="picker" aria-label="Choose your environment and goal">
+    <fieldset>
+      <legend>What do you have?</legend>
+      <div class="choice-group">
+        <div class="choice-row">
+          <input type="checkbox" id="have-docker" name="have" value="docker" checked>
+          <label for="have-docker">Docker</label>
+        </div>
+        <div class="choice-row">
+          <input type="checkbox" id="have-uv" name="have" value="uv">
+          <label for="have-uv">uv / Python</label>
+        </div>
+        <div class="choice-row">
+          <input type="checkbox" id="have-agent" name="have" value="agent">
+          <label for="have-agent">
+            An MCP-capable agent
+            <span class="choice-hint">Claude Code, Cursor, Codex, or another MCP client</span>
+          </label>
+        </div>
+        <div class="choice-row">
+          <input type="checkbox" id="have-k8s" name="have" value="k8s">
+          <label for="have-k8s">
+            A Kubernetes cluster
+            <span class="choice-hint">kind, minikube, k3d, Docker Desktop, or cloud</span>
+          </label>
+        </div>
+        <div class="choice-row">
+          <input type="checkbox" id="have-github" name="have" value="github">
+          <label for="have-github">A GitHub token</label>
+        </div>
+        <div class="choice-row">
+          <input type="checkbox" id="have-grafana" name="have" value="grafana">
+          <label for="have-grafana">Grafana</label>
+        </div>
+      </div>
+
+      <fieldset class="sub-fieldset">
+        <legend>An MCP gateway</legend>
+        <div class="gateway-row">
+          <div class="choice-row">
+            <input type="radio" id="gw-none" name="gateway" value="none" checked>
+            <label for="gw-none">None</label>
+          </div>
+          <div class="choice-row">
+            <input type="radio" id="gw-agentgateway" name="gateway" value="agentgateway">
+            <label for="gw-agentgateway">agentgateway</label>
+          </div>
+          <div class="choice-row">
+            <input type="radio" id="gw-other" name="gateway" value="other">
+            <label for="gw-other">Other</label>
+          </div>
+        </div>
+      </fieldset>
+    </fieldset>
+
+    <fieldset>
+      <legend>What do you want to see?</legend>
+      <div class="choice-group">
+        <div class="choice-row">
+          <input type="radio" id="want-replay" name="want" value="replay" checked>
+          <label for="want-replay">
+            Watch a replay (no setup)
+            <span class="choice-hint">Three fixture questions, live or static session viewer</span>
+          </label>
+        </div>
+        <div class="choice-row">
+          <input type="radio" id="want-agent-demo" name="want" value="agent-demo">
+          <label for="want-agent-demo">
+            Ask my own agent on demo data
+            <span class="choice-hint">Point your agent at fixture stubs, ask the 3 questions, then "fix it"</span>
+          </label>
+        </div>
+        <div class="choice-row">
+          <input type="radio" id="want-own-cluster" name="want" value="own-cluster">
+          <label for="want-own-cluster">
+            Investigate my own cluster
+            <span class="choice-hint">Read-only proxy against your Kubernetes cluster</span>
+          </label>
+        </div>
+        <div class="choice-row">
+          <input type="radio" id="want-full-loop" name="want" value="full-loop">
+          <label for="want-full-loop">
+            The full loop including the scoped fixer
+            <span class="choice-hint">Investigation, fix_scope, handoff bundle, scoped JWT, and restart</span>
+          </label>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+  <section id="result" class="result-card" aria-live="polite" aria-atomic="false" aria-labelledby="result-heading">
+    <div class="result-head">
+      <span id="path-badge" class="badge path-id">Path A1</span>
+      <h2 id="result-heading" tabindex="-1">Local demo replay</h2>
+      <span id="time-badge" class="badge time">~2 min</span>
+      <span class="copy-wrap">
+        <button type="button" id="copy-link-btn" class="copy-button" command="--copy" commandfor="share-url-value" aria-label="Copy link to this path">Copy link</button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+      <span id="share-url-value" class="visually-hidden"></span>
+    </div>
+    <div id="result-body"></div>
+  </section>
+</main>
+
+<footer>
+  Self-contained page · works offline from <code>file://</code> and GitHub Pages · selections are stored in the URL hash.
+</footer>
+
+<script id="karto-try-it-logic">
+(function (root) {
+  'use strict';
+
+  // --- Release constants --------------------------------------------------
+  const RELEASE_IMAGE = 'ghcr.io/alterminder/karto:latest';
+  // One-line release switch: change 'karto:dev' to RELEASE_IMAGE once GHCR is public.
+  const DOCKER_IMAGE = 'karto:dev';
+  const NEEDS_LOCAL_BUILD = DOCKER_IMAGE !== RELEASE_IMAGE;
+
+  const REPO_URL = 'https://github.com/alterminder/karto';
+  // Placeholder until GitHub Pages is enabled after the repository becomes public.
+  const STATIC_REPLAY_URL = '';
+
+  const HAVE_KEYS = ['docker', 'uv', 'agent', 'k8s', 'github', 'grafana'];
+  const GATEWAY_VALUES = ['none', 'agentgateway', 'other'];
+  const WANT_VALUES = ['replay', 'agent-demo', 'own-cluster', 'full-loop'];
+
+  const DEFAULT_STATE = {
+    docker: true,
+    uv: false,
+    agent: false,
+    k8s: false,
+    github: false,
+    grafana: false,
+    gateway: 'none',
+    want: 'replay',
+  };
+
+  function docUrl(relPath, hash) {
+    return REPO_URL + '/blob/main/' + relPath + (hash ? '#' + hash : '');
+  }
+
+  function normalizeState(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      docker: Boolean(src.docker),
+      uv: Boolean(src.uv),
+      agent: Boolean(src.agent),
+      k8s: Boolean(src.k8s),
+      github: Boolean(src.github),
+      grafana: Boolean(src.grafana),
+      gateway: GATEWAY_VALUES.includes(src.gateway) ? src.gateway : 'none',
+      want: WANT_VALUES.includes(src.want) ? src.want : 'replay',
+    };
+  }
+
+  function isStateHash(hashStr) {
+    const clean = (hashStr || '').replace(/^#/, '');
+    if (!clean) return false;
+    const params = new URLSearchParams(clean);
+    return params.has('want') || params.has('have') || params.has('gw');
+  }
+
+  function parseHash(hashStr) {
+    const clean = (hashStr || '').replace(/^#/, '');
+    if (!clean || !isStateHash(clean)) return normalizeState(DEFAULT_STATE);
+    const params = new URLSearchParams(clean);
+    const haveSet = new Set(
+      (params.get('have') || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    const state = {
+      docker: haveSet.has('docker'),
+      uv: haveSet.has('uv'),
+      agent: haveSet.has('agent'),
+      k8s: haveSet.has('k8s'),
+      github: haveSet.has('github'),
+      grafana: haveSet.has('grafana'),
+      gateway: params.get('gw') || 'none',
+      want: params.get('want') || 'replay',
+    };
+    return normalizeState(state);
+  }
+
+  function serializeHash(raw) {
+    const s = normalizeState(raw);
+    const params = new URLSearchParams();
+    const ticked = HAVE_KEYS.filter((k) => s[k]);
+    if (ticked.length > 0) params.set('have', ticked.join(','));
+    if (s.gateway !== 'none') params.set('gw', s.gateway);
+    params.set('want', s.want);
+    return '#' + params.toString();
+  }
+
+  // --- Path resolver: shortest path that works ----------------------------
+  function resolvePath(raw, opts) {
+    const s = normalizeState(raw);
+    const hasRuntime = s.docker || s.uv;
+    const staticUrl = opts && 'staticReplayUrl' in opts ? opts.staticReplayUrl : STATIC_REPLAY_URL;
+
+    if (s.want === 'replay') {
+      if (!hasRuntime) {
+        if (staticUrl) {
+          return { pathId: 'A0', reachedGoal: true, missing: [], note: null };
+        }
+        return {
+          pathId: 'A0',
+          reachedGoal: false,
+          missing: [
+            'the hosted GitHub Pages static replay (pending public release) — or Docker / uv + Python to run Path A1 locally now',
+          ],
+          note: null,
+        };
+      }
+      return { pathId: 'A1', reachedGoal: true, missing: [], note: null };
+    }
+
+    if (s.want === 'agent-demo') {
+      if (s.agent && hasRuntime) {
+        return { pathId: 'A2', reachedGoal: true, missing: [], note: null };
+      }
+      const missing = [];
+      if (!s.agent) missing.push('an MCP-capable agent (Claude Code, Cursor, Codex, or similar)');
+      if (!hasRuntime) missing.push('Docker or uv / Python to run karto serve');
+      return {
+        pathId: hasRuntime ? 'A1' : 'A0',
+        reachedGoal: false,
+        missing,
+        note: null,
+      };
+    }
+
+    if (s.want === 'own-cluster') {
+      if (s.gateway === 'agentgateway') {
+        if (s.k8s && s.agent && hasRuntime) {
+          return { pathId: 'C', reachedGoal: true, missing: [], note: null };
+        }
+        const missing = [];
+        if (!s.k8s) missing.push('a Kubernetes cluster');
+        if (!s.agent) missing.push('an MCP-capable agent');
+        if (!hasRuntime) missing.push('Docker or uv / Python to run karto serve');
+        const fallback = (s.agent && hasRuntime) ? 'A2' : (hasRuntime ? 'A1' : 'A0');
+        return { pathId: fallback, reachedGoal: false, missing, note: null };
+      }
+
+      if (s.gateway === 'other') {
+        if (s.k8s && s.agent && hasRuntime) {
+          return { pathId: 'E', reachedGoal: true, missing: [], note: null };
+        }
+        const missing = [];
+        if (!s.k8s) missing.push('a Kubernetes cluster');
+        if (!s.agent) missing.push('an MCP-capable agent');
+        if (!hasRuntime) missing.push('Docker or uv / Python to run karto serve');
+        const fallback = (s.agent && hasRuntime) ? 'A2' : (hasRuntime ? 'A1' : 'A0');
+        return { pathId: fallback, reachedGoal: false, missing, note: null };
+      }
+
+      // gateway === 'none' -> Path B (compose.yaml --profile k8s)
+      if (s.k8s && s.agent && s.docker) {
+        return { pathId: 'B', reachedGoal: true, missing: [], note: null };
+      }
+      const missing = [];
+      if (!s.k8s) missing.push('a Kubernetes cluster');
+      if (!s.agent) missing.push('an MCP-capable agent');
+      if (!s.docker) {
+        missing.push(
+          s.uv
+            ? 'Docker for the compose.yaml --profile k8s bundle (or run kubernetes-mcp-server natively and point uv run karto serve --http at it on Connections)'
+            : 'Docker to run compose.yaml --profile k8s'
+        );
+      }
+      const fallback = (s.agent && hasRuntime) ? 'A2' : (hasRuntime ? 'A1' : 'A0');
+      return { pathId: fallback, reachedGoal: false, missing, note: null };
+    }
+
+    // s.want === 'full-loop'
+    if (s.gateway === 'agentgateway' && s.k8s && s.agent && hasRuntime) {
+      return {
+        pathId: 'D',
+        reachedGoal: true,
+        missing: [],
+        note: !s.github
+          ? 'Note: fix_scope requires an app repository pin (`repository: owner/repo`) and verified GitHub provenance on the answer path; configure the direct GitHub tile with a PAT before freezing a scope.'
+          : null,
+      };
+    }
+
+    if (hasRuntime) {
+      const missingForLive = [];
+      if (!s.k8s) missingForLive.push('a Kubernetes cluster');
+      if (!s.agent) missingForLive.push('an MCP-capable agent');
+      if (s.gateway !== 'agentgateway') {
+        missingForLive.push(
+          s.gateway === 'other'
+            ? 'agentgateway v1.7.0 (the /scoped/mcp extAuthz metadata split route is only tested on agentgateway)'
+            : 'agentgateway v1.7.0 (for the /scoped/mcp extAuthz sidecar route)'
+        );
+      }
+      const wantedClusterFixer = s.k8s || s.gateway !== 'none';
+      return {
+        pathId: 'A1+',
+        reachedGoal: !wantedClusterFixer,
+        missing: wantedClusterFixer ? missingForLive : [],
+        note: !wantedClusterFixer
+          ? 'Runs the full investigation-to-scoped-restart loop locally with real agentgateway v1.7.0, real scope-check, and a loopback stub writer (no cluster needed). For a real pod restart on your own cluster, you also need ' + missingForLive.join(', ') + ' (Path D).'
+          : null,
+      };
+    }
+
+    return {
+      pathId: 'A0',
+      reachedGoal: false,
+      missing: [
+        'Docker or uv / Python (for karto demo --fixer locally)',
+        'or Kubernetes + agentgateway + an MCP agent (for a real scoped cluster restart in Path D)',
+      ],
+      note: null,
+    };
+  }
+
+  // --- Shared command helpers ---------------------------------------------
+  function resolveBuildOpts(opts) {
+    const dockerImage = opts && opts.dockerImage ? opts.dockerImage : DOCKER_IMAGE;
+    const needsLocalBuild = opts && 'needsLocalBuild' in opts
+      ? Boolean(opts.needsLocalBuild)
+      : dockerImage !== RELEASE_IMAGE;
+    const staticReplayUrl = opts && 'staticReplayUrl' in opts
+      ? opts.staticReplayUrl
+      : STATIC_REPLAY_URL;
+    return { dockerImage, needsLocalBuild, staticReplayUrl };
+  }
+
+  function dockerBuildStep(dockerImage) {
+    return {
+      title: 'Build the local Docker image',
+      detail: 'While the GHCR package is private, build `' + dockerImage + '` from a local checkout.',
+      commands: [
+        { label: 'Shell', code: 'docker build -t ' + dockerImage + ' .' },
+      ],
+    };
+  }
+
+  function dockerServeCmd(dockerImage, mountPath) {
+    const line1 = 'docker run --rm -p 127.0.0.1:8000:8000 -p 127.0.0.1:8765:8765 \\';
+    const mounts = mountPath
+      ? '  -v "$PWD/' + mountPath + ':/app/proxy.yaml:ro" -v karto-data:/app/data -v karto-evidence:/app/evidence \\'
+      : '  -v karto-data:/app/data -v karto-evidence:/app/evidence \\';
+    const line3 = '  ' + dockerImage + ' serve --http --host 0.0.0.0 --port 8000 --viewer-host 0.0.0.0';
+    return [line1, mounts, line3].join('\n');
+  }
+
+  // --- Path definitions (table keyed by path ID) --------------------------
+  const PATHS = {
+    A0: {
+      id: 'A0',
+      name: 'Static replay in the browser',
+      timeEstimate: '2 min',
+      summary: 'Click through a recorded three-question investigation in your browser with zero installs.',
+      build(_state, env) {
+        const steps = [
+          {
+            title: 'Open the hosted static replay',
+            detail: env.staticReplayUrl
+              ? 'Open the published GitHub Pages static replay in any browser.'
+              : 'Not yet published: GitHub Pages goes live once the repository is public (see `.github/workflows/static-replay.yml`). Until then, install Docker or uv / Python to run Path A1 locally, or export the site from a checkout with `uv run karto export-static --out dist/static-replay`.',
+            placeholderUrl: env.staticReplayUrl || null,
+            placeholderLabel: env.staticReplayUrl
+              ? 'Open hosted static replay'
+              : 'Static replay link (placeholder until published)',
+            commands: [],
+          },
+          {
+            title: 'Step through the three questions and inspect the evidence',
+            detail: 'Use the Step bar (`Question 1`, `Question 2`, `Question 3`) to see the graph grow. Click any node or dashed join edge for tool-call provenance, open the Incidents tab for digest-verified saved paths, and inspect Connections (read-only).',
+            commands: [],
+          },
+        ];
+
+        return {
+          steps,
+          willSee: [
+            'The answer-only path lane (`Alert -> Pod -> ImageTag -> Commit -> PullRequest`), dashed cross-server joins with rule names, and the UTC source-time strip ("linked, not caused").',
+            'Saved runs and verified path subgraphs on the Incidents tab, with no external network requests.',
+          ],
+          wontSee: [
+            'No live proxy process, no new Relate `.rl` ledger files written on your machine, and no live agent queries.',
+            'All Connections write controls are disabled, and there is no scoped fixer or real cluster restart.',
+            ...(env.staticReplayUrl
+              ? []
+              : ['Until the repository is public, the hosted link above is a placeholder and not yet clickable.']),
+          ],
+          links: [
+            { label: 'README.md — Open the static replay', href: docUrl('README.md', 'open-the-static-replay') },
+          ],
+        };
+      },
+    },
+
+    A1: {
+      id: 'A1',
+      name: 'Local demo replay',
+      timeEstimate: '2 min',
+      summary: 'Run the scripted three-question replay locally with the live session viewer and a real Relate evidence ledger.',
+      build(state, env) {
+        const steps = [];
+        const preferDocker = state.docker;
+
+        if (preferDocker) {
+          if (env.needsLocalBuild) steps.push(dockerBuildStep(env.dockerImage));
+          steps.push({
+            title: 'Start the demo container',
+            detail: 'Runs `karto demo` against bundled fixture stubs, binds the viewer on loopback (`127.0.0.1:8765`), and keeps the evidence ledger in the named `karto-evidence` volume.',
+            commands: [
+              {
+                label: 'Docker',
+                code: 'docker run --rm -p 127.0.0.1:8765:8765 -v karto-evidence:/app/evidence ' + env.dockerImage,
+              },
+              ...(state.uv
+                ? [
+                    {
+                      label: 'uv / Python alternative (checkout)',
+                      code: 'uv sync && uv run karto demo',
+                    },
+                    {
+                      label: 'uvx alternative (once repo is public)',
+                      code: 'uvx --from git+' + REPO_URL + ' karto demo',
+                    },
+                  ]
+                : [
+                    {
+                      label: 'uvx alternative (no Docker, once repo is public)',
+                      code: 'uvx --from git+' + REPO_URL + ' karto demo',
+                    },
+                  ]),
+            ],
+          });
+        } else {
+          steps.push({
+            title: 'Start the demo with uv',
+            detail: 'From a checkout, sync dependencies and launch the scripted three-question replay.',
+            commands: [
+              { label: 'uv (checkout)', code: 'uv sync && uv run karto demo' },
+              {
+                label: 'uvx (without cloning, once repo is public)',
+                code: 'uvx --from git+' + REPO_URL + ' karto demo',
+              },
+            ],
+          });
+        }
+
+        steps.push({
+          title: 'Open the session viewer',
+          detail: 'Open `http://127.0.0.1:8765` (or the printed fallback port if 8765 is busy). Steps land 1.5 s apart; press `Answer only` to toggle the full type-column graph, and check the Incidents tab and printed ledger path.',
+          commands: [],
+          note: 'Prefer redacted live homelab captures? Add `--scenario homelab` (for example `uv run karto demo --scenario homelab`).',
+        });
+
+        return {
+          steps,
+          willSee: [
+            'Live viewer updates across 3 questions: PR #42 -> Pod, Alert `CheckoutHigh5xx` -> PR #42, and Event `BackOff` -> Pod `payments-9a1b` -> ImageTag (25 nodes / 31 edges).',
+            'Real in-memory Relate graph and SHA-256 verified path files (`answers.jsonl` and `path_0001.rl` through `path_0005.rl`) saved to the evidence ledger.',
+          ],
+          wontSee: [
+            'Bundled fixture data only — no live Kubernetes cluster, GitHub API, or Grafana calls.',
+            'Scripted replay rather than your own agent calling tools in chat (choose "Ask my own agent on demo data" for Path A2).',
+            'No fixer execution or real pod restart (use Path A1+ for the local stub fixer or Path D for a real scoped restart).',
+          ],
+          links: [
+            { label: 'README.md — Run it (judge route)', href: docUrl('README.md', 'run-it-judge-route') },
+            { label: 'README.md — Homelab replay', href: docUrl('README.md', 'homelab-replay') },
+          ],
+        };
+      },
+    },
+
+    'A1+': {
+      id: 'A1+',
+      name: 'Local demo with stub fixer (karto demo --fixer)',
+      timeEstimate: '3 min',
+      summary: 'Run the complete investigation, fix_scope freeze, handoff bundle, scoped JWT issuance, and single-use stub restart through local agentgateway + scope-check with no cluster.',
+      build(state, env) {
+        const steps = [];
+        if (state.docker) {
+          if (env.needsLocalBuild) steps.push(dockerBuildStep(env.dockerImage));
+          steps.push({
+            title: 'Run the demo with the --fixer loop',
+            detail: 'Runs the three-question replay followed by `fix_scope`, `handoff_bundle`, scoped token issuance, local `agentgateway` v1.7.0 + `scope-check`, and a loopback stub writer. The image bakes the checksum-verified `agentgateway` binary (no runtime download) and binds the viewer to `0.0.0.0` inside the container.',
+            commands: [
+              {
+                label: 'Docker',
+                code: 'docker run --rm -p 127.0.0.1:8765:8765 ' + env.dockerImage + ' demo --fixer',
+              },
+              ...(state.uv
+                ? [
+                    { label: 'uv / Python alternative', code: 'uv sync && uv run karto demo --fixer' },
+                    {
+                      label: 'uvx alternative (once repo is public)',
+                      code: 'uvx --from git+' + REPO_URL + ' karto demo --fixer',
+                    },
+                  ]
+                : []),
+            ],
+          });
+        } else {
+          steps.push({
+            title: 'Run the demo with the --fixer loop',
+            detail: 'Runs the three-question replay followed by `fix_scope`, `handoff_bundle`, scoped token issuance, local `agentgateway` v1.7.0 + `scope-check`, and a loopback stub writer. On `uv`/`uvx`, `--fixer` downloads the official `agentgateway` v1.7.0 binary once, verifies its committed SHA-256, and caches it under `~/.cache/mcgp/agentgateway/v1.7.0/`; set `AGENTGATEWAY_BINARY=/path/to/agentgateway` to skip the download.',
+            commands: [
+              { label: 'uv (checkout)', code: 'uv sync && uv run karto demo --fixer' },
+              {
+                label: 'uvx (once repo is public)',
+                code: 'uvx --from git+' + REPO_URL + ' karto demo --fixer',
+              },
+            ],
+          });
+        }
+
+        steps.push({
+          title: 'Inspect the viewer and printed fixer output',
+          detail: 'Open `http://127.0.0.1:8765` to review the answer path, frozen `fix_scope`, verified handoff bundle, and the fixer step list showing one allowed stub restart, out-of-scope and replay `-32001` refusals, and a post-refusal read in one MCP session.',
+          commands: [],
+        });
+
+        return {
+          steps,
+          willSee: [
+            'The three-question investigation graph, verified `.rl` evidence exports, and frozen `fix_scope` with derived `action_targets`.',
+            'Real `karto issue-token`, real `karto scope-check`, and real `agentgateway` v1.7.0 running the POST-only `/scoped/mcp` split route locally: one allowed stub restart, out-of-scope and single-use replay `-32001` refusals, and a post-refusal read.',
+          ],
+          wontSee: [
+            'No real Kubernetes cluster writer or real pod restart — `--fixer` calls a loopback stub writer and touches no cluster.',
+            'No independent fixing agent session (the four MCP calls are scripted in the demo; for a real cluster restart by your own fixing agent, use Path D).',
+          ],
+          links: [
+            { label: 'README.md — Graph-scoped gateway access', href: docUrl('README.md', 'graph-scoped-gateway-access-issue-token-and-scope-check') },
+            { label: 'docs/graph-scoped-gateway-access.md', href: docUrl('docs/graph-scoped-gateway-access.md') },
+          ],
+        };
+      },
+    },
+
+    A2: {
+      id: 'A2',
+      name: 'Your own agent on fixture stubs',
+      timeEstimate: '5 min',
+      summary: 'Connect your MCP-capable agent to karto serve backed by the bundled fixture stubs, ask the three questions, then say "fix it".',
+      build(state, env) {
+        const steps = [
+          {
+            title: 'Enable the repository pin for "fix it"',
+            detail: 'In `proxy.yaml`, uncomment `repository: demo/shop` so `fix_scope` has an `app` repository pin when you ask the agent to fix the incident.',
+            commands: [],
+          },
+        ];
+
+        if (state.uv) {
+          steps.push({
+            title: 'Connect your agent over stdio (or HTTP)',
+            detail: 'Use `examples/claude/.mcp.json` (stdio) or register directly with Claude Code. For Cursor, Codex, or another MCP client, copy the command/args from `examples/claude/.mcp.json`.',
+            commands: [
+              {
+                label: 'Claude Code (stdio, from checkout)',
+                code: 'claude mcp add karto -- uv run --directory /path/to/karto karto serve --stdio',
+              },
+              {
+                label: 'Run stdio proxy directly',
+                code: 'uv run karto serve --stdio --config proxy.yaml',
+              },
+              {
+                label: 'HTTP alternative (with examples/claude/mcp.http.json)',
+                code: 'uv run karto serve --http --port 8000\nclaude mcp add --transport http karto http://127.0.0.1:8000/mcp',
+              },
+            ],
+          });
+        } else {
+          if (env.needsLocalBuild) steps.push(dockerBuildStep(env.dockerImage));
+          steps.push({
+            title: 'Start karto serve in Docker (HTTP)',
+            detail: 'Mounts `proxy.yaml` (with the bundled fixture stubs) and publishes the MCP endpoint on `127.0.0.1:8000` plus the viewer on `127.0.0.1:8765`.',
+            commands: [
+              { label: 'Docker', code: dockerServeCmd(env.dockerImage, 'proxy.yaml') },
+            ],
+          });
+          steps.push({
+            title: 'Connect your agent to http://127.0.0.1:8000/mcp',
+            detail: 'Copy `examples/claude/mcp.http.json` into your client config, or register it in Claude Code.',
+            commands: [
+              {
+                label: 'Claude Code (HTTP)',
+                code: 'claude mcp add --transport http karto http://127.0.0.1:8000/mcp',
+              },
+            ],
+          });
+        }
+
+        steps.push({
+          title: 'Ask the three investigation questions in chat',
+          detail: 'Open `http://127.0.0.1:8765` if you want to watch the graph grow live. Ask each question in turn:',
+          commands: [
+            {
+              label: 'Prompts to paste',
+              code: 'Is pull request #42 live, and where?\nWhy is checkout failing?\nWhy does payments keep restarting?',
+            },
+          ],
+        });
+
+        steps.push({
+          title: 'Ask the agent to "fix it"',
+          detail: 'Saying "fix it" triggers `fix_scope` on the verified answer path, restricts further reads to exact path resources, refuses any write call, and yields a bounded rollback proposal.',
+          commands: [
+            { label: 'Follow-up prompt', code: 'fix it' },
+          ],
+        });
+
+        return {
+          steps,
+          willSee: [
+            'Your own agent fetching fixture tools, following `graph_path` hints across servers, and replying with a Mermaid path and source-time order ("linked, not caused").',
+            'Hard read-only enforcement (any upstream write tool is refused), `fix_scope` read restriction, and a verified handoff bundle.',
+          ],
+          wontSee: [
+            'Live cluster, GitHub, or Grafana data — all upstream responses come from bundled fixture stubs.',
+            'Any real upstream write or pod restart ("fix it" proposes a change and writes nothing upstream; real scoped restarts require Path D).',
+          ],
+          links: [
+            { label: 'README.md — Use it from Claude', href: docUrl('README.md', 'use-it-from-claude') },
+            { label: 'examples/claude/.mcp.json', href: docUrl('examples/claude/.mcp.json') },
+            { label: 'examples/claude/mcp.http.json', href: docUrl('examples/claude/mcp.http.json') },
+          ],
+        };
+      },
+    },
+
+    B: {
+      id: 'B',
+      name: 'Investigate your own cluster (Docker Compose)',
+      timeEstimate: '10 min',
+      summary: 'Run karto serve alongside a read-only kubernetes-mcp-server via compose.yaml --profile k8s (verified on Docker Desktop macOS/Windows) and point your agent at http://127.0.0.1:8000/mcp.',
+      build(state, env) {
+        const steps = [];
+
+        if (state.github) {
+          steps.push({
+            title: 'Export your GitHub token and repository pin',
+            detail: 'Both variables are optional, but exporting them enables cross-server `ImageTag -> Commit -> PullRequest` joins for your app repository.',
+            commands: [
+              {
+                label: 'Shell',
+                code: 'export GITHUB_PERSONAL_ACCESS_TOKEN="ghp_..."\nexport KARTO_REPOSITORY="owner/repo"',
+              },
+            ],
+          });
+        } else {
+          steps.push({
+            title: 'Optionally export GitHub variables (skip if cluster-only)',
+            detail: 'Both `GITHUB_PERSONAL_ACCESS_TOKEN` and `KARTO_REPOSITORY` are optional. Skip this step to investigate Kubernetes records alone.',
+            commands: [
+              {
+                label: 'Optional',
+                code: 'export GITHUB_PERSONAL_ACCESS_TOKEN="ghp_..."\nexport KARTO_REPOSITORY="owner/repo"',
+              },
+            ],
+          });
+        }
+
+        steps.push({
+          title: 'If using minikube or external cert files, flatten a copy of your kubeconfig',
+          detail: 'The `k8s` Compose profile mounts only the single kubeconfig file (`~/.kube/config`, override via `KUBECONFIG_PATH`), so configs that reference host-side CA or client certificate files (the default for `minikube`, under `~/.minikube`) must be flattened on the host into a private `0600` temporary file first. Skip this step if your kubeconfig already embeds cert data (`kind`, `k3d`, Docker Desktop Kubernetes). Remove the temporary file once finished — it holds inline cluster credentials.',
+          commands: [
+            {
+              label: 'minikube / external cert files only',
+              code: 'tmp=$(mktemp) && chmod 0600 "$tmp"\nkubectl config view --context=minikube --minify --raw --flatten > "$tmp"\nexport KUBECONFIG_PATH="$tmp"',
+            },
+          ],
+          note: 'Once you finish investigating, remove the temporary file (`rm -f "$tmp"`) — it holds inline cluster credentials.',
+        });
+
+        steps.push({
+          title: 'Start the proxy and Kubernetes MCP profile from compose.yaml (Docker Desktop macOS/Windows)',
+          detail: (env.needsLocalBuild
+            ? 'Uses `compose.yaml` with `--profile k8s` and `--build` so Docker builds the local proxy image while the GHCR package is private (Compose references the release image tag, so `--build` is required here).'
+            : 'Starts the read-only `proxy-k8s` service and `kubernetes-mcp-server` from `compose.yaml`.'),
+          commands: [
+            {
+              label: 'Docker Compose',
+              code: env.needsLocalBuild
+                ? 'docker compose --profile k8s up --build'
+                : 'docker compose --profile k8s up',
+            },
+          ],
+          note: 'Native Linux & cloud exec-plugin kubeconfigs (EKS, GKE, AKS): native Linux loopback API servers cannot generally be reached via Docker `host-gateway`, and cloud `exec` auth plugins (`aws`, `gke-gcloud-auth-plugin`, `kubelogin`) are refused by `kubeconfig-prep` because host binaries cannot run inside the container. In either case, run both servers natively on the host (this fallback needs uv / Python): `kubernetes-mcp-server` v0.1.3 on `127.0.0.1:8081` (`read_only = true`, `list_output = "yaml"`, `Secret` denied, matching `compose/kubernetes-mcp-server.toml`) and `uv run karto serve --http --port 8000`, then set `http://127.0.0.1:8081/mcp` on the Connections page (`http://127.0.0.1:8765/#connections`). Do not substitute `docker compose up` here: a containerized proxy cannot reach the host-only `127.0.0.1:8081` upstream. The native viewer binds loopback, so no admin token is required — skip the `docker compose logs proxy-k8s` step below and edit Connections directly. Never expose your cluster API publicly.',
+        });
+
+        steps.push({
+          title: 'Point your agent at http://127.0.0.1:8000/mcp',
+          detail: 'Add the Streamable HTTP endpoint in your MCP client (see `examples/claude/mcp.http.json`).',
+          commands: [
+            {
+              label: 'Claude Code (HTTP)',
+              code: 'claude mcp add --transport http karto http://127.0.0.1:8000/mcp',
+            },
+          ],
+        });
+
+        steps.push({
+          title: state.grafana
+            ? 'Open the viewer and connect Grafana on Connections'
+            : 'Open the session viewer and ask your agent to investigate',
+          detail: state.grafana
+            ? 'Open `http://127.0.0.1:8765/#connections`, enter the one-time admin token from `docker compose logs proxy-k8s`, add your Grafana MCP URL and token, click `Test`, then `Apply & restart session`. Ask your agent about pods, events, or alerts.'
+            : 'Open `http://127.0.0.1:8765` to watch the graph build as you ask your agent about failing pods, events, or rollouts. (If you edit Connections, copy the one-time admin token from `docker compose logs proxy-k8s`.)',
+          commands: [
+            { label: 'Get viewer admin token (if editing Connections)', code: 'docker compose logs proxy-k8s' },
+          ],
+        });
+
+        const willSee = [
+          'Live Pods, container termination status, Events (and Argo CD / Kargo / cert-manager / Longhorn resources if present and permitted by RBAC) mapped into a per-session Relate graph.',
+          'Defense-in-depth read-only enforcement: `kubernetes-mcp-server` runs read-only with Secrets denied, and `karto` enforces `writes: deny`.',
+        ];
+        if (state.github) {
+          willSee.push('Cross-server joins from running `ImageTag` SHAs to GitHub Commits and Pull Requests in your pinned repository.');
+        }
+        if (state.grafana) {
+          willSee.push('Grafana alerts and bounded Prometheus pod metrics joined to Pods once connected on the Connections page.');
+        }
+
+        const wontSee = [
+          'No real writes or scoped pod restarts — the proxy is read-only; a real scoped restart requires Path D (`agentgateway` + `scope-check` + a write-capable Kubernetes MCP).',
+        ];
+        if (!state.github) {
+          wontSee.push('No GitHub commit/PR lineage until `GITHUB_PERSONAL_ACCESS_TOKEN` and `KARTO_REPOSITORY` are exported.');
+        }
+        if (!state.grafana) {
+          wontSee.push('No Grafana alert or Prometheus metric joins until a Grafana MCP server is added on Connections.');
+        }
+
+        return {
+          steps,
+          willSee,
+          wontSee,
+          links: [
+            { label: 'README.md — Live mode', href: docUrl('README.md', 'live-mode') },
+            { label: 'README.md — Connections page', href: docUrl('README.md', 'connections-page') },
+            { label: 'examples/claude/mcp.http.json', href: docUrl('examples/claude/mcp.http.json') },
+          ],
+        };
+      },
+    },
+
+    C: {
+      id: 'C',
+      name: 'Behind your agentgateway (read-only)',
+      timeEstimate: '15 min',
+      summary: 'Route Kubernetes, Grafana, and Hubble through agentgateway v1.7.0 into karto serve in Gateway mode; GitHub reads can go through the gateway\'s /github-read/mcp read route (CB-13) or stay direct.',
+      build(state, env) {
+        const steps = [
+          {
+            title: 'Verify agentgateway target names and prefixMode',
+            detail: 'In your `agentgateway` v1.7.0 config, set `prefixMode: always` and name targets `kubernetes`, `grafana`, and `hubble` (no underscores in target names — prefix resolution splits at the first underscore).',
+            commands: [],
+            note: 'Integration-tested with `agentgateway` v1.7.0, which preserves upstream `readOnlyHint` annotations.',
+          },
+        ];
+
+        if (state.docker) {
+          if (env.needsLocalBuild) steps.push(dockerBuildStep(env.dockerImage));
+          steps.push({
+            title: 'Start karto serve',
+            detail: 'Publishes the agent MCP endpoint on `127.0.0.1:8000` and the session viewer / Connections page on `127.0.0.1:8765`.',
+            commands: [
+              { label: 'Docker', code: dockerServeCmd(env.dockerImage, null) },
+              ...(state.uv ? [{ label: 'uv / Python alternative', code: 'uv sync && uv run karto serve --http --port 8000' }] : []),
+            ],
+          });
+        } else {
+          steps.push({
+            title: 'Start karto serve',
+            detail: 'Starts the Streamable HTTP proxy on `127.0.0.1:8000` and the viewer on `127.0.0.1:8765`.',
+            commands: [
+              { label: 'uv', code: 'uv sync && uv run karto serve --http --port 8000' },
+            ],
+          });
+        }
+
+        steps.push({
+          title: 'Configure Gateway mode on Connections and Apply',
+          detail: 'Open `http://127.0.0.1:8765/#connections`' +
+            (state.docker ? ' (paste the one-time admin token printed on container stderr)' : '') +
+            '. Switch Connection mode to `Gateway (e.g. agentgateway)`, enter your gateway URL and bearer token, click `Save`, click `Test` to confirm `kubernetes_` / `grafana_` / `hubble_` routes, then click `Apply & restart session`.' +
+            (state.github ? ' For credential-free GitHub reads (CB-13), point the GitHub tile at your gateway\'s `/github-read/mcp` route with only its caller token — the gateway injects the read-only GitHub credential (`examples/github-read/`). Otherwise leave the direct GitHub tile enabled with your PAT.' : ''),
+          commands: [],
+        });
+
+        steps.push({
+          title: 'Connect your agent to http://127.0.0.1:8000/mcp',
+          detail: 'Point your agent at `karto` (not directly at `agentgateway`) so every read builds the session graph.',
+          commands: [
+            {
+              label: 'Claude Code (HTTP)',
+              code: 'claude mcp add --transport http karto http://127.0.0.1:8000/mcp',
+            },
+          ],
+        });
+
+        const willSee = [
+          'Gateway-centralized identity, authorization, guardrails, and telemetry paired with `karto`\'s session graph, ledger, and independent read-only boundary.',
+          'Call records carrying `src_gateway`, `src_server`, and `src_tool`, with routed direct tiles cleanly disabled while unrouted direct tiles (such as GitHub) stay active.',
+        ];
+        const wontSee = [
+          'No real writes or pod restarts — `karto` never trusts the gateway to block writes and enforces `writes: deny` itself. Pick "The full loop including the scoped fixer" (Path D) for a scoped restart.',
+        ];
+        if (!state.github) {
+          wontSee.push('No GitHub commit/PR joins unless you configure the GitHub tile (a token, or the gateway\'s /github-read/mcp read route).');
+        }
+        if (!state.grafana) {
+          wontSee.push('No Grafana alert/metric joins unless a `grafana` target is routed through `agentgateway`.');
+        }
+
+        return {
+          steps,
+          willSee,
+          wontSee,
+          links: [
+            { label: 'README.md — Recommended: behind agentgateway', href: docUrl('README.md', 'recommended-behind-agentgateway') },
+            { label: 'README.md — Connections page', href: docUrl('README.md', 'connections-page') },
+          ],
+        };
+      },
+    },
+
+    D: {
+      id: 'D',
+      name: 'Full loop: agentgateway + scoped fixer',
+      timeEstimate: '25 min',
+      summary: 'Investigate read-only through Path C with an app repository pin, freeze fix_scope and handoff_bundle, then execute one real single-use pod restart through agentgateway\'s /scoped/mcp POST-only split route.',
+      build(state, env) {
+        const useHostUv = state.uv;
+        const steps = [];
+
+        if (!useHostUv && env.needsLocalBuild) {
+          steps.push(dockerBuildStep(env.dockerImage));
+        }
+
+        steps.push({
+          title: 'Pin your app repository and start karto serve behind agentgateway (Path C)',
+          detail: '`fix_scope` requires an `app` repository pin (`repository: owner/repo`) in the proxy YAML and verified GitHub provenance on the answer path; Connections edits upstreams, not the repository pin. Copy `proxy.yaml` to `proxy.scoped.yaml`, uncomment and set `repository: owner/repo`, start `karto serve`, configure Gateway mode (`prefixMode: always`, targets `kubernetes`/`grafana`/`hubble`) plus the GitHub tile (your PAT, or the gateway\'s `/github-read/mcp` read route with only its caller token — CB-13) on `http://127.0.0.1:8765/#connections`, investigate a pod issue in your agent, say "fix it" to freeze `fix_scope`, and call `handoff_bundle`.',
+          commands: useHostUv
+            ? [
+                {
+                  label: 'Prepare pinned config & start karto serve (uv)',
+                  code: 'cp proxy.yaml proxy.scoped.yaml\n# Edit proxy.scoped.yaml: uncomment and set `repository: owner/repo`\nuv sync && uv run karto serve --http --port 8000 --config proxy.scoped.yaml',
+                },
+              ]
+            : [
+                {
+                  label: 'Prepare pinned config & start karto serve (Docker)',
+                  code: 'cp proxy.yaml proxy.scoped.yaml\n# Edit proxy.scoped.yaml: uncomment and set `repository: owner/repo`\n' + dockerServeCmd(env.dockerImage, 'proxy.scoped.yaml'),
+                },
+              ],
+          note: useHostUv
+            ? 'The proxy writes the bundle on the host at `evidence/<run>/handoff/<scope_id>`.'
+            : 'The container writes the bundle (`0600`, uid 10001) inside the `karto-evidence` volume at `/app/evidence/<run>/handoff/<scope_id>`; the Docker issuer command below mounts the same volume directly. The `proxy.yaml` and `examples/scoped-gateway/scope-rules.yaml` files mounted below come from a repository checkout.',
+        });
+
+        steps.push({
+          title: 'Generate the ES256 signing key and JWKS',
+          detail: useHostUv
+            ? 'Creates `keys/key.pem` (mode `0600`, stays with the operator/issuer) and `keys/jwks.json` (mounted into `agentgateway` at `/etc/scope/jwks.json` and passed to `scope-check`).'
+            : 'Creates `/app/data/keys/key.pem` (`0600`) and `/app/data/keys/jwks.json` (`0644`) inside the `karto-data` volume (owned by uid 10001), then exports only the public `jwks.json` for `agentgateway` to mount at `/etc/scope/jwks.json`.',
+          commands: useHostUv
+            ? [
+                {
+                  label: 'Keygen (uv)',
+                  code: 'uv run karto issue-token --keygen keys/',
+                },
+              ]
+            : [
+                {
+                  label: 'Keygen & export public JWKS (Docker)',
+                  code: 'docker run --rm -v karto-data:/app/data ' + env.dockerImage + ' issue-token --keygen /app/data/keys\ndocker run --rm --entrypoint cat -v karto-data:/app/data:ro ' + env.dockerImage + ' /app/data/keys/jwks.json > jwks.json',
+                },
+              ],
+        });
+
+        steps.push({
+          title: 'Run the karto scope-check extAuthz sidecar on port 8085 in agentgateway\'s network namespace',
+          detail: 'Must listen on `127.0.0.1:8085` inside the same network namespace as `agentgateway` (a sidecar container in the `agentgateway` pod on Kubernetes, or `--network container:<agentgateway-container>` in Docker) and match the split-route audience `agentgateway-scoped`.',
+          commands: useHostUv
+            ? [
+                {
+                  label: 'Sidecar (host / same network namespace as agentgateway)',
+                  code: 'uv run karto scope-check --jwks keys/jwks.json --issuer karto-scope-issuer \\\n  --audience agentgateway-scoped --rules examples/scoped-gateway/scope-rules.yaml --port 8085',
+                },
+              ]
+            : [
+                {
+                  label: 'Sidecar (Docker, sharing agentgateway network namespace)',
+                  code: 'docker run --rm --network container:<agentgateway-container> \\\n  -v karto-data:/app/data:ro \\\n  -v "$PWD/examples/scoped-gateway/scope-rules.yaml:/etc/scope/scope-rules.yaml:ro" \\\n  ' + env.dockerImage + ' scope-check --jwks /app/data/keys/jwks.json \\\n  --issuer karto-scope-issuer --audience agentgateway-scoped \\\n  --rules /etc/scope/scope-rules.yaml --port 8085',
+                },
+              ],
+          note: 'In Kubernetes, deploy `karto scope-check` as a second container in the `agentgateway` pod with the same `--audience agentgateway-scoped --port 8085` flags (add `--state-file` on a `0600` volume to preserve single-use across sidecar restarts).',
+        });
+
+        steps.push({
+          title: 'Configure the /scoped/mcp POST-only split route + write-capable Kubernetes MCP',
+          detail: 'In `agentgateway` v1.7.0, add the POST-only `/scoped/mcp` route (`audiences: [agentgateway-scoped]`, `extAuthz` host `127.0.0.1:8085`, `x-scope-check-mode: "metadata"`, and `directResponse` returning JSON-RPC `-32001` on refused `tools/call` without closing the MCP session) paired with a plain fail-closed non-POST route (so GET SSE streams never buffer), both targeting one shared named MCP backend (`scoped-mcp`) backed by a write-capable `kubernetes-mcp-server` (RBAC restricted to pod delete in the target namespace, authenticated via `backendAuth`).',
+          commands: [],
+          note: 'Copy the complete, tested split-route YAML from `docs/graph-scoped-gateway-access.md#agentgateway-configuration-v170-sidecar`.',
+        });
+
+        steps.push({
+          title: 'Create a manual approval policy and mint a short-lived scoped JWT',
+          detail: '`examples/scoped-gateway/policy.yaml` ships in `mode: auto` with `actions: []` (reads-only by default) and `namespaces: [shop, argocd]`, so `--approve-action` has no effect with that file. Write a `mode: manual` policy file first, inspect `brief.md` and `manifest.json` in the bundle, then sign only the approved Deployment restart with audience `agentgateway-scoped` (tokens cap at 15 minutes).',
+          commands: useHostUv
+            ? [
+                {
+                  label: 'Create manual approval policy',
+                  code: "cat <<'EOF' > manual-policy.yaml\nmode: manual\nttl_seconds: 600\ndeny_kinds: [Secret]\nEOF",
+                },
+                {
+                  label: 'Issue token (uv)',
+                  code: 'uv run karto issue-token --bundle evidence/<run>/handoff/<scope_id> \\\n  --policy manual-policy.yaml --key keys/key.pem \\\n  --issuer karto-scope-issuer --audience agentgateway-scoped --subject "operator" \\\n  --approve <scope_id> --approve-action Deployment:<ns>/<name>:restart',
+                },
+              ]
+            : [
+                {
+                  label: 'Create manual approval policy',
+                  code: "cat <<'EOF' > manual-policy.yaml\nmode: manual\nttl_seconds: 600\ndeny_kinds: [Secret]\nEOF",
+                },
+                {
+                  label: 'Issue token (Docker, reading bundle from karto-evidence)',
+                  code: 'docker run --rm -v karto-evidence:/app/evidence -v karto-data:/app/data:ro \\\n  -v "$PWD/manual-policy.yaml:/etc/scope/manual-policy.yaml:ro" \\\n  ' + env.dockerImage + ' issue-token --bundle /app/evidence/<run>/handoff/<scope_id> \\\n  --policy /etc/scope/manual-policy.yaml --key /app/data/keys/key.pem \\\n  --issuer karto-scope-issuer --audience agentgateway-scoped --subject "operator" \\\n  --approve <scope_id> --approve-action Deployment:<ns>/<name>:restart',
+                },
+              ],
+        });
+
+        steps.push({
+          title: 'Run the separate fixing agent against /scoped/mcp',
+          detail: 'Connect your fixing agent directly to `agentgateway`\'s `/scoped/mcp` with `Authorization: Bearer <token>`. Trigger the approved pod restart, then confirm in the same session that an out-of-scope pod delete and a second delete with the same token both return JSON-RPC `-32001` while subsequent in-scope reads still succeed.',
+          commands: [],
+        });
+
+        return {
+          steps,
+          willSee: [
+            'Full separation of duties: read-only investigator proxy produces a digest-verified bundle; separate issuer signs a narrow single-use JWT; separate fixer executes one real pod restart.',
+            'Deployment recreates the deleted pod while out-of-scope calls and single-use replays are refused with JSON-RPC `-32001` without dropping the MCP session.',
+            'Audit records written to `issued/` (never storing the token) and one INFO log line per tool-call decision in `scope-check`.',
+          ],
+          wontSee: [
+            'Post-action health checks are invoked explicitly via the read-only `action_check` tool on the proxy (never automatic, never retries).',
+            'This path configures only `/scoped/mcp` (`kubernetes_pods_delete` / `restart`); Kargo `promote`, Argo CD `sync`, and `scale` are not executable yet.',
+            'GitHub PR writes (`revert_pr` behind `agentgateway` on `/scoped/github` via `contrib/fixer-issuer`) are set up separately — see `docs/credential-brokering.md`.',
+          ],
+          links: [
+            { label: 'README.md — Graph-scoped gateway access', href: docUrl('README.md', 'graph-scoped-gateway-access-issue-token-and-scope-check') },
+            { label: 'docs/graph-scoped-gateway-access.md — /scoped/mcp split route', href: docUrl('docs/graph-scoped-gateway-access.md', 'agentgateway-configuration-v170-sidecar') },
+            { label: 'README.md — Recommended: behind agentgateway', href: docUrl('README.md', 'recommended-behind-agentgateway') },
+          ],
+        };
+      },
+    },
+
+    E: {
+      id: 'E',
+      name: 'Behind another MCP gateway (untested)',
+      timeEstimate: '20 min',
+      summary: 'Same Gateway mode setup as Path C, with the caveat that your gateway must preserve upstream tool names and payloads unchanged.',
+      build(state, env) {
+        const steps = [];
+
+        if (state.docker) {
+          if (env.needsLocalBuild) steps.push(dockerBuildStep(env.dockerImage));
+          steps.push({
+            title: 'Start karto serve',
+            detail: 'Publishes the agent MCP endpoint on `127.0.0.1:8000` and the session viewer / Connections page on `127.0.0.1:8765`.',
+            commands: [
+              { label: 'Docker', code: dockerServeCmd(env.dockerImage, null) },
+              ...(state.uv ? [{ label: 'uv / Python alternative', code: 'uv sync && uv run karto serve --http --port 8000' }] : []),
+            ],
+          });
+        } else {
+          steps.push({
+            title: 'Start karto serve',
+            detail: 'Starts the Streamable HTTP proxy on `127.0.0.1:8000` and the viewer on `127.0.0.1:8765`.',
+            commands: [
+              { label: 'uv', code: 'uv sync && uv run karto serve --http --port 8000' },
+            ],
+          });
+        }
+
+        steps.push({
+          title: 'Configure Gateway mode and route assignments on Connections',
+          detail: 'Open `http://127.0.0.1:8765/#connections`' +
+            (state.docker ? ' (paste the one-time admin token from container stderr)' : '') +
+            '. Select Gateway mode, enter your gateway URL and auth credential, `Save`, and click `Test`. Assign each detected tool prefix (stripped) or exact-name group (unchanged) to `kubernetes`, `grafana`, or `hubble`, `Save`, `Test` again to confirm read classification, then `Apply & restart session`.' +
+            (state.github ? ' Keep the direct GitHub tile enabled so your GitHub PAT stays local.' : ''),
+          commands: [],
+          note: 'Untested gateway caveat: only FastMCP aggregation and `agentgateway` v1.7.0 are integration-tested. Your gateway must preserve upstream tool names and JSON/YAML payloads verbatim; if it strips `readOnlyHint`, only tools listed in each mapping\'s `read_tools` will pass.',
+        });
+
+        steps.push({
+          title: 'Connect your agent to http://127.0.0.1:8000/mcp',
+          detail: 'Point your MCP client at `karto` and ask it to investigate a workload in your cluster.',
+          commands: [
+            {
+              label: 'Claude Code (HTTP)',
+              code: 'claude mcp add --transport http karto http://127.0.0.1:8000/mcp',
+            },
+          ],
+        });
+
+        return {
+          steps,
+          willSee: [
+            'Deterministic Relate graph, viewer, and read-only policy (`writes: deny`) provided your gateway preserves tool names and response payloads.',
+            'Test inventory on Connections showing exactly which tools mapped, passed as reads, or stayed refused.',
+          ],
+          wontSee: [
+            'Integration-tested gateway compatibility — other gateways are untested, and rewritten tool names or wrapped payloads will prevent mappings from matching.',
+            'No live scoped fixer loop (the `/scoped/mcp` `extAuthz` metadata split route is built and tested for `agentgateway` v1.7.0 only; use Path A1+ for a local stub fixer or switch to `agentgateway` for Path D).',
+          ],
+          links: [
+            { label: 'README.md — Where it sits', href: docUrl('README.md', 'where-it-sits') },
+            { label: 'README.md — Recommended: behind agentgateway', href: docUrl('README.md', 'recommended-behind-agentgateway') },
+            { label: 'README.md — Connections page', href: docUrl('README.md', 'connections-page') },
+          ],
+        };
+      },
+    },
+  };
+
+  function buildPlan(raw, opts) {
+    const state = normalizeState(raw);
+    const env = resolveBuildOpts(opts);
+    const resolution = resolvePath(state, env);
+    const def = PATHS[resolution.pathId];
+    const built = def.build(state, env);
+    return {
+      state,
+      pathId: def.id,
+      name: def.name,
+      timeEstimate: def.timeEstimate,
+      summary: def.summary,
+      reachedGoal: resolution.reachedGoal,
+      missing: resolution.missing,
+      note: resolution.note,
+      steps: built.steps,
+      willSee: built.willSee,
+      wontSee: built.wontSee,
+      links: built.links,
+    };
+  }
+
+  // Export for Node / automated verification
+  root.KARTO_TRY_IT = {
+    RELEASE_IMAGE,
+    DOCKER_IMAGE,
+    NEEDS_LOCAL_BUILD,
+    STATIC_REPLAY_URL,
+    HAVE_KEYS,
+    GATEWAY_VALUES,
+    WANT_VALUES,
+    PATHS,
+    normalizeState,
+    isStateHash,
+    parseHash,
+    serializeHash,
+    resolvePath,
+    buildPlan,
+  };
+
+  if (typeof document === 'undefined') return;
+
+  // --- Copy button (Invoker Commands + click fallback + VoiceOver dedupe) --
+  const copyTimers = new WeakMap();
+  let lastCopyAnnouncement = '';
+
+  function legacyCopy(text) {
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    try {
+      return document.execCommand('copy');
+    } finally {
+      field.remove();
+    }
+  }
+
+  function reportCopy(button, ok) {
+    const tip = button.nextElementSibling;
+    clearTimeout(copyTimers.get(button));
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+    let message = ok ? 'Copied' : 'Copy failed';
+    if (message === lastCopyAnnouncement) message += '\u00A0';
+    lastCopyAnnouncement = message;
+    if (tip) tip.textContent = '';
+    void button.offsetWidth;
+    button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+    if (tip) tip.textContent = message;
+    copyTimers.set(button, setTimeout(() => {
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      if (tip) tip.textContent = '';
+    }, 2000));
+  }
+
+  async function copyFromTarget(button, target) {
+    const text = target.matches('input, textarea')
+      ? target.value
+      : (target.textContent || '').trim();
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else if (!legacyCopy(text)) {
+        throw new Error('Copy failed');
+      }
+      reportCopy(button, true);
+    } catch {
+      try {
+        if (legacyCopy(text)) {
+          reportCopy(button, true);
+          return;
+        }
+      } catch {
+        // fall through to failure feedback
+      }
+      reportCopy(button, false);
+    }
+  }
+
+  if ('CommandEvent' in window) {
+    document.addEventListener('command', (event) => {
+      if (event.command === '--copy' && event.source && event.target) {
+        copyFromTarget(event.source, event.target);
+      }
+    }, true);
+  } else {
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('button[command="--copy"]');
+      if (!button) return;
+      const target = document.getElementById(button.getAttribute('commandfor'));
+      if (target) copyFromTarget(button, target);
+    });
+  }
+
+  // --- DOM rendering ------------------------------------------------------
+  const form = document.getElementById('try-form');
+  const skipLink = document.getElementById('skip-to-steps');
+  const pathBadge = document.getElementById('path-badge');
+  const heading = document.getElementById('result-heading');
+  const timeBadge = document.getElementById('time-badge');
+  const resultBody = document.getElementById('result-body');
+  const shareUrlEl = document.getElementById('share-url-value');
+
+  function el(tag, attrs, text) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function appendInlineText(parent, text) {
+    const parts = String(text).split(/`([^`]+)`/);
+    parts.forEach((part, idx) => {
+      if (!part) return;
+      if (idx % 2 === 1) {
+        parent.append(el('code', null, part));
+      } else {
+        parent.append(document.createTextNode(part));
+      }
+    });
+  }
+
+  function richEl(tag, attrs, text) {
+    const node = el(tag, attrs);
+    if (text !== undefined && text !== null) appendInlineText(node, text);
+    return node;
+  }
+
+  function readFormState() {
+    const state = {
+      docker: document.getElementById('have-docker').checked,
+      uv: document.getElementById('have-uv').checked,
+      agent: document.getElementById('have-agent').checked,
+      k8s: document.getElementById('have-k8s').checked,
+      github: document.getElementById('have-github').checked,
+      grafana: document.getElementById('have-grafana').checked,
+      gateway: (form.querySelector('input[name="gateway"]:checked') || {}).value || 'none',
+      want: (form.querySelector('input[name="want"]:checked') || {}).value || 'replay',
+    };
+    return normalizeState(state);
+  }
+
+  function applyStateToForm(state) {
+    const s = normalizeState(state);
+    for (const k of HAVE_KEYS) {
+      const box = document.getElementById('have-' + k);
+      if (box) box.checked = s[k];
+    }
+    const gw = form.querySelector('input[name="gateway"][value="' + s.gateway + '"]');
+    if (gw) gw.checked = true;
+    const w = form.querySelector('input[name="want"][value="' + s.want + '"]');
+    if (w) w.checked = true;
+  }
+
+  function renderPlan(plan) {
+    pathBadge.textContent = 'Path ' + plan.pathId;
+    pathBadge.className = 'badge ' + (plan.reachedGoal ? 'path-id' : 'warn');
+    heading.textContent = plan.name;
+    timeBadge.textContent = '~' + plan.timeEstimate;
+
+    const hash = serializeHash(plan.state);
+    const shareHref = window.location.href.split('#')[0] + hash;
+    shareUrlEl.textContent = shareHref;
+
+    resultBody.textContent = '';
+
+    if (!plan.reachedGoal && plan.missing.length > 0) {
+      const banner = el('div', { class: 'banner' });
+      banner.append(
+        el('strong', null, 'Closest path with what you have: Path ' + plan.pathId),
+        richEl('p', null, 'Missing for your selected goal: ' + plan.missing.join('; ') + '.')
+      );
+      resultBody.append(banner);
+    } else if (plan.note) {
+      const banner = el('div', { class: 'banner info' });
+      banner.append(richEl('p', null, plan.note));
+      resultBody.append(banner);
+    }
+
+    resultBody.append(richEl('p', { class: 'result-summary' }, plan.summary));
+
+    const ol = el('ol', { class: 'steps-list' });
+    let cmdIndex = 0;
+
+    plan.steps.forEach((step, idx) => {
+      const li = el('li');
+      li.append(el('p', { class: 'step-title' }, step.title));
+      if (step.detail) {
+        li.append(richEl('p', { class: 'step-detail' }, step.detail));
+      }
+      if (step.placeholderLabel) {
+        const box = el('div', { class: 'placeholder-box' });
+        if (step.placeholderUrl) {
+          box.append(el('a', { href: step.placeholderUrl }, step.placeholderLabel));
+        } else {
+          box.append(
+            el('span', { class: 'badge warn' }, 'Placeholder'),
+            el('span', null, step.placeholderLabel)
+          );
+        }
+        li.append(box);
+      }
+      (step.commands || []).forEach((cmd) => {
+        cmdIndex += 1;
+        const codeId = 'cmd-' + cmdIndex;
+        const block = el('div', { class: 'cmd-block' });
+        const bar = el('div', { class: 'cmd-bar' });
+        bar.append(el('span', null, cmd.label || 'Command'));
+
+        const copyWrap = el('span', { class: 'copy-wrap' });
+        const btnLabel = 'Copy step ' + (idx + 1) + (cmd.label ? ' ' + cmd.label : '') + ' command';
+        const btn = el('button', {
+          type: 'button',
+          class: 'copy-button',
+          command: '--copy',
+          commandfor: codeId,
+          'aria-label': btnLabel,
+        }, 'Copy');
+        const tip = el('span', { class: 'copy-tip', role: 'status' });
+        copyWrap.append(btn, tip);
+        bar.append(copyWrap);
+
+        const pre = el('pre');
+        const code = el('code', { id: codeId }, cmd.code);
+        pre.append(code);
+        block.append(bar, pre);
+        li.append(block);
+      });
+      if (step.note) {
+        li.append(richEl('p', { class: 'step-note' }, step.note));
+      }
+      ol.append(li);
+    });
+    resultBody.append(ol);
+
+    const exp = el('div', { class: 'expectations' });
+
+    const seeBox = el('div', { class: 'expect-box see' });
+    seeBox.append(el('h3', null, "What you'll see"));
+    const seeUl = el('ul');
+    plan.willSee.forEach((item) => seeUl.append(richEl('li', null, item)));
+    seeBox.append(seeUl);
+
+    const wontBox = el('div', { class: 'expect-box wont' });
+    wontBox.append(el('h3', null, "What you won't see"));
+    const wontUl = el('ul');
+    plan.wontSee.forEach((item) => wontUl.append(richEl('li', null, item)));
+    wontBox.append(wontUl);
+
+    exp.append(seeBox, wontBox);
+    resultBody.append(exp);
+
+    if (plan.links && plan.links.length > 0) {
+      const linkBar = el('div', { class: 'doc-links' });
+      linkBar.append(el('span', null, 'Docs:'));
+      plan.links.forEach((link) => {
+        linkBar.append(el('a', { href: link.href }, link.label));
+      });
+      resultBody.append(linkBar);
+    }
+  }
+
+  function updateHash(state) {
+    const nextHash = serializeHash(state);
+    if (window.location.hash === nextHash) return;
+    try {
+      window.history.replaceState(null, '', nextHash);
+    } catch {
+      window.location.hash = nextHash;
+    }
+  }
+
+  function syncFromForm() {
+    const state = readFormState();
+    updateHash(state);
+    renderPlan(buildPlan(state));
+  }
+
+  function syncFromHash() {
+    const rawHash = window.location.hash;
+    // Ignore in-page navigation anchors (e.g. #result, #result-heading) so
+    // keyboard skip links never erase the user's selections.
+    if (rawHash && !isStateHash(rawHash)) {
+      // A fresh #result / #result-heading URL still needs the default plan
+      // rendered before the anchor is treated as navigation.
+      if (resultBody.children.length === 0) {
+        const state = parseHash('');
+        applyStateToForm(state);
+        renderPlan(buildPlan(state));
+      }
+      const anchor = document.getElementById(rawHash.slice(1));
+      if (anchor) anchor.focus();
+      return;
+    }
+    const state = parseHash(rawHash);
+    applyStateToForm(state);
+    renderPlan(buildPlan(state));
+  }
+
+  if (skipLink) {
+    skipLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      heading.focus();
+      if (typeof heading.scrollIntoView === 'function') {
+        heading.scrollIntoView({ block: 'start' });
+      }
+    });
+  }
+
+  form.addEventListener('submit', (event) => event.preventDefault());
+  form.addEventListener('change', syncFromForm);
+  window.addEventListener('hashchange', syncFromHash);
+
+  syncFromHash();
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+</body>
+</html>

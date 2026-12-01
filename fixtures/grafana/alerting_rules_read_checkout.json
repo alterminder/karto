@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"uid\": \"checkout-high-5xx\",\n  \"title\": \"CheckoutHigh5xx\",\n  \"folder_uid\": \"shop-alerts\",\n  \"rule_group\": \"checkout\",\n  \"condition\": \"C\",\n  \"no_data_state\": \"NoData\",\n  \"exec_err_state\": \"Error\",\n  \"for\": \"0s\",\n  \"annotations\": {\n    \"summary\": \"CheckoutHigh5xx is firing\"\n  },\n  \"labels\": {\n    \"team\": \"shop\",\n    \"severity\": \"critical\"\n  },\n  \"is_paused\": false,\n  \"state\": \"firing\",\n  \"health\": \"ok\",\n  \"type\": \"alerting\",\n  \"last_evaluation\": \"2026-11-15T10:05:30Z\",\n  \"alerts\": [\n    {\n      \"labels\": {\n        \"alertname\": \"CheckoutHigh5xx\",\n        \"namespace\": \"shop\",\n        \"pod\": \"checkout-7f9c\",\n        \"severity\": \"critical\"\n      },\n      \"annotations\": {\n        \"summary\": \"CheckoutHigh5xx is firing\"\n      },\n      \"state\": \"firing\",\n      \"activeAt\": \"2026-11-15T10:05:00Z\",\n      \"value\": \"0.42\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

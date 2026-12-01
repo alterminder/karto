@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[{\"uid\":\"checkout-high-5xx\",\"title\":\"CheckoutHigh5xx\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"shop-alerts\",\"rule_group\":\"checkout\",\"last_evaluation\":\"2026-11-15T10:05:30Z\",\"labels\":{\"severity\":\"critical\",\"team\":\"shop\"},\"annotations\":{\"summary\":\"CheckoutHigh5xx is firing\"}},{\"uid\":\"prometheus-config-reload\",\"title\":\"PrometheusConfigReloadFailed\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"shop-alerts\",\"rule_group\":\"checkout\",\"last_evaluation\":\"2026-11-15T10:20:30Z\",\"labels\":{\"severity\":\"warning\",\"team\":\"platform\"},\"annotations\":{\"summary\":\"PrometheusConfigReloadFailed is firing\"}}]"
+    }
+  ]
+}

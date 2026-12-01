@@ -1,0 +1,123 @@
+[
+  {
+    "seq": 1,
+    "tool": "kubernetes_resources_list",
+    "arguments": {
+      "apiVersion": "kargo.akuity.io/v1alpha1",
+      "kind": "Stage"
+    },
+    "started_at": "2026-11-24T16:08:40.794591Z",
+    "ended_at": "2026-11-24T16:08:40.806433Z",
+    "is_error": false
+  },
+  {
+    "seq": 2,
+    "tool": "past_routes",
+    "arguments": {
+      "start_type": "Stage"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  },
+  {
+    "seq": 3,
+    "tool": "github_pull_request_read",
+    "arguments": {
+      "method": "get",
+      "owner": "alterminder",
+      "repo": "homelab",
+      "pullNumber": 294
+    },
+    "started_at": "2026-11-24T16:08:43.657583Z",
+    "ended_at": "2026-11-24T16:08:43.674789Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "alterminder",
+      "repo": "homelab",
+      "sha": "b291db73e00a2d3d87993faf0a899d1f254ae390",
+      "detail": "files"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": true
+  },
+  {
+    "seq": 5,
+    "tool": "kubernetes_resources_get",
+    "arguments": {
+      "apiVersion": "kargo.akuity.io/v1alpha1",
+      "kind": "Freight",
+      "name": "704a163bf8688c157b396993ac5ed673cd56d539",
+      "namespace": "mcgp"
+    },
+    "started_at": "2026-11-24T16:08:45.800140Z",
+    "ended_at": "2026-11-24T16:08:45.807334Z",
+    "is_error": false
+  },
+  {
+    "seq": 6,
+    "tool": "kubernetes_resources_get",
+    "arguments": {
+      "apiVersion": "argoproj.io/v1alpha1",
+      "kind": "Application",
+      "name": "mcgp-demo",
+      "namespace": "argocd"
+    },
+    "started_at": "2026-11-24T16:08:46.555027Z",
+    "ended_at": "2026-11-24T16:08:46.562165Z",
+    "is_error": false
+  },
+  {
+    "seq": 7,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "alterminder",
+      "repo": "homelab",
+      "sha": "b291db73e00a2d3d87993faf0a899d1f254ae390"
+    },
+    "started_at": "2026-11-24T16:08:48.802788Z",
+    "ended_at": "2026-11-24T16:08:48.808175Z",
+    "is_error": false
+  },
+  {
+    "seq": 8,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "alterminder",
+      "repo": "homelab",
+      "sha": "d0bda0026a182ab8e48212d52a3a5a0e16af0069"
+    },
+    "started_at": "2026-11-24T16:08:49.692400Z",
+    "ended_at": "2026-11-24T16:08:49.696958Z",
+    "is_error": false
+  },
+  {
+    "seq": 9,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "demo",
+      "repo": "shop",
+      "sha": "7caff362ef85cdb36b5978019f4d779474dd7dda"
+    },
+    "started_at": "2026-11-24T16:08:50.308442Z",
+    "ended_at": "2026-11-24T16:08:50.312140Z",
+    "is_error": false
+  },
+  {
+    "seq": 10,
+    "tool": "graph_path",
+    "arguments": {
+      "start": "Stage:mcgp/checkout",
+      "end_type": "Commit",
+      "question": "What did the last Kargo promotion to mcgp-demo deploy, and which config change does it carry?"
+    },
+    "started_at": "2026-11-24T16:08:54.477715Z",
+    "ended_at": "2026-11-24T16:08:54.477715Z",
+    "is_error": false
+  }
+]

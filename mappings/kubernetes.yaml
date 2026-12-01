@@ -1,0 +1,669 @@
+server: kubernetes
+
+# Read tools only (see policy.py): the mapping is the review of this server.
+read_tools: [pods_list, pods_list_in_namespace, pods_get, pods_log, pods_top, events_list, resources_get, resources_list]
+
+# Cut 4c declared types, shared across the mapping set: grafana.yaml maps its
+# own Metric observations onto the Metric declared here. Every declared type is
+# context only in fix_scope (decisions.md #26): none of them is ever a fix
+# candidate.
+types:
+  # A dated measurement on a Pod (pods_top rows and Prometheus instant
+  # series), keyed by namespace, pod, metric name and its time bucket.
+  Metric:
+    key: [namespace, pod, metric, time_bucket]
+    label: Metric observation
+    time_meaning: observed_at
+  # Metadata only from a bounded, redacted pods_log read (never log text).
+  PodLog:
+    key: call_id
+    label: Pod log
+    time_meaning: last_log_at
+  Certificate:
+    key: [namespace, name]
+    time_meaning: expires_at
+  Volume:
+    key: [namespace, name]
+  PVC:
+    key: [namespace, name]
+  Ingress:
+    key: [namespace, name]
+  Gateway:
+    key: [namespace, name]
+
+# Pod identity is namespace plus name: pod names repeat across namespaces.
+# The image tag is the full commit SHA in this demo.
+#
+# Owner capture (action targets, graph-scoped access step 1): owner_kind and
+# owner_name come from metadata.ownerReferences[0]. The path language cannot
+# filter on controller: true, so the first reference is used as a fallback and
+# may not be the controller. The hash-suffix check in action_targets.py is what
+# keeps a Deployment from being guessed: only a ReplicaSet owner whose name ends
+# with -<template_hash> derives one. template_hash is the pod-template-hash
+# label, used to strip the ReplicaSet name's hash suffix back to the Deployment
+# name.
+#
+# The list tools run with list_output: yaml on the upstream. v0.1.3 always
+# replaces list structuredContent with compact table rows (no image, no start
+# time), so the lists deliberately map the full YAML text envelope instead.
+# pods_get keeps the full-object structuredContent path.
+tools:
+  pods_list:
+    source: text
+    each: "$[*]"
+    node: Pod
+    key: [metadata.namespace, metadata.name]
+    props:
+      name: metadata.name
+      namespace: metadata.namespace
+      uid: metadata.uid
+      restart_count: status.containerStatuses[0].restartCount
+      state: 'status.containerStatuses[0].state | container_state'
+      waiting_reason: status.containerStatuses[0].state.waiting.reason
+      last_termination_reason: status.containerStatuses[0].lastState.terminated.reason
+      last_exit_code: status.containerStatuses[0].lastState.terminated.exitCode
+      last_terminated_at: status.containerStatuses[0].lastState.terminated.finishedAt
+      memory_limit: spec.containers[0].resources.limits.memory
+      owner_kind: metadata.ownerReferences[0].kind
+      owner_name: metadata.ownerReferences[0].name
+      template_hash: 'metadata.labels["pod-template-hash"]'
+    time: status.startTime
+    time_meaning: started_at
+    edges:
+      - type: RUNS_IMAGE
+        to: ImageTag
+        key: "spec.containers[0].image | image_ref"
+        props:
+          repository: "spec.containers[0].image | image_repository"
+          tag: "spec.containers[0].image | tag"
+
+  pods_list_in_namespace:
+    source: text
+    each: "$[*]"
+    node: Pod
+    key: [metadata.namespace, metadata.name]
+    props:
+      name: metadata.name
+      namespace: metadata.namespace
+      uid: metadata.uid
+      restart_count: status.containerStatuses[0].restartCount
+      state: 'status.containerStatuses[0].state | container_state'
+      waiting_reason: status.containerStatuses[0].state.waiting.reason
+      last_termination_reason: status.containerStatuses[0].lastState.terminated.reason
+      last_exit_code: status.containerStatuses[0].lastState.terminated.exitCode
+      last_terminated_at: status.containerStatuses[0].lastState.terminated.finishedAt
+      memory_limit: spec.containers[0].resources.limits.memory
+      owner_kind: metadata.ownerReferences[0].kind
+      owner_name: metadata.ownerReferences[0].name
+      template_hash: 'metadata.labels["pod-template-hash"]'
+    time: status.startTime
+    time_meaning: started_at
+    edges:
+      - type: RUNS_IMAGE
+        to: ImageTag
+        key: "spec.containers[0].image | image_ref"
+        props:
+          repository: "spec.containers[0].image | image_repository"
+          tag: "spec.containers[0].image | tag"
+
+  pods_get:
+    each: "$"
+    node: Pod
+    key: [metadata.namespace, metadata.name]
+    props:
+      name: metadata.name
+      namespace: metadata.namespace
+      uid: metadata.uid
+      restart_count: status.containerStatuses[0].restartCount
+      state: 'status.containerStatuses[0].state | container_state'
+      waiting_reason: status.containerStatuses[0].state.waiting.reason
+      last_termination_reason: status.containerStatuses[0].lastState.terminated.reason
+      last_exit_code: status.containerStatuses[0].lastState.terminated.exitCode
+      last_terminated_at: status.containerStatuses[0].lastState.terminated.finishedAt
+      memory_limit: spec.containers[0].resources.limits.memory
+      owner_kind: metadata.ownerReferences[0].kind
+      owner_name: metadata.ownerReferences[0].name
+      template_hash: 'metadata.labels["pod-template-hash"]'
+    time: status.startTime
+    time_meaning: started_at
+    edges:
+      - type: RUNS_IMAGE
+        to: ImageTag
+        key: "spec.containers[0].image | image_ref"
+        props:
+          repository: "spec.containers[0].image | image_repository"
+          tag: "spec.containers[0].image | tag"
+
+  # pods_top (kubernetes-mcp-server v0.1.3, pkg/toolsets/core/pods.go:161,
+  # :442) returns {Namespace, Name, CPU, Memory} items aggregated over
+  # containers, and no observation timestamp anywhere in the result. The
+  # pod_top_rows melt makes one Metric observation per pod and metric. With no
+  # source timestamp, the sample records no source time (the viewer card says
+  # "sampled at call time"): the call time is kept only as the separately
+  # labelled observed_at property, and the call-time bucket in the key merely
+  # identifies the fetch. The value keeps the raw Kubernetes quantity
+  # (25m = 0.025 cores).
+  pods_top:
+    each: "$ | pod_top_rows"
+    node: Metric
+    key: [namespace, pod, metric, '["@called_at"] | time_bucket']
+    props:
+      namespace: namespace
+      pod: pod
+      metric: metric
+      value: value
+      unit: unit
+      observed_at: '["@called_at"] | iso_time'
+
+  # v0.1.3 strips Event name/uid/count and first/last timestamps from both
+  # envelopes. This is a summary identity: same namespace/Pod/reason merges.
+  # Timestamp is the upstream's selected observation, not a call time.
+  events_list:
+    source: text
+    each: "$[*]"
+    when:
+      InvolvedObject.Kind: Pod
+    node: Event
+    key: [Namespace, InvolvedObject.Name, Reason]
+    props:
+      namespace: Namespace
+      reason: Reason
+      type: Type
+      message: 'Message | bounded_message'
+      object_kind: InvolvedObject.Kind
+      object_name: InvolvedObject.Name
+    time: 'Timestamp | go_timestamp'
+    time_meaning: event_time
+
+  # Argo CD and Kargo kinds, captured live 17 Nov 2026 (fixtures/kubernetes/
+  # resources_*.json). ``when`` picks the variant by record kind/apiVersion;
+  # a record no variant matches is not mapped. resources_list maps the full
+  # YAML text envelope like the pod lists and resources_get the structured
+  # full object like pods_get; both envelopes carry the full objects here.
+  # These are evidence-only nodes: fix_scope never offers them as fix
+  # candidates. Application.sync_revision follows into the config repository
+  # its spec.source.repoURL names (SYNCED_FROM join, config role only).
+  #
+  # Every resources_get/resources_list variant shares the longhorn_volume_rows
+  # melt in ``each``: it passes each record through unchanged except a Longhorn
+  # Volume, which also yields the derived PVC row below. The other areas
+  # (cert-manager Certificate, Longhorn Volume) map from the real CRD schemas:
+  # cert-manager.io/v1 Certificate and longhorn.io/v1beta2 Volume.
+  resources_get:
+    - when:
+        kind: CiliumNetworkPolicy
+        apiVersion: cilium.io/v2
+      each: "$ | longhorn_volume_rows"
+      node: Policy
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        kind: kind
+        selector_summary: '$ | policy_selector_summary'
+        ingress_rule_count: '$ | ingress_rule_count'
+        egress_rule_count: '$ | egress_rule_count'
+      time: metadata.creationTimestamp
+      time_meaning: created_at
+    - when:
+        kind: NetworkPolicy
+        apiVersion: networking.k8s.io/v1
+      each: "$ | longhorn_volume_rows"
+      node: Policy
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        kind: kind
+        selector_summary: '$ | policy_selector_summary'
+        ingress_rule_count: '$ | ingress_rule_count'
+        egress_rule_count: '$ | egress_rule_count'
+      time: metadata.creationTimestamp
+      time_meaning: created_at
+    - when:
+        kind: Event
+        apiVersion: v1
+        involvedObject.kind: Pod
+      each: "$ | longhorn_volume_rows"
+      node: Event
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        reason: reason
+        type: type
+        message: 'message | bounded_message'
+        count: '$ | event_count'
+        first_timestamp: '$ | event_first_timestamp'
+        last_timestamp: '$ | event_last_timestamp'
+        object_kind: involvedObject.kind
+        object_name: involvedObject.name
+      time: '$ | event_last_timestamp'
+      time_meaning: last_seen
+    - when:
+        kind: Event
+        apiVersion: events.k8s.io/v1
+        regarding.kind: Pod
+      each: "$ | longhorn_volume_rows"
+      node: Event
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        reason: reason
+        type: type
+        message: 'note | bounded_message'
+        count: '$ | event_count'
+        first_timestamp: '$ | event_first_timestamp'
+        last_timestamp: '$ | event_last_timestamp'
+        object_kind: regarding.kind
+        object_name: regarding.name
+      time: '$ | event_last_timestamp'
+      time_meaning: last_seen
+    - when:
+        kind: Application
+        apiVersion: argoproj.io/v1alpha1
+      each: "$ | longhorn_volume_rows"
+      node: Application
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        destination_namespace: spec.destination.namespace
+        sync_status: status.sync.status
+        sync_revision: status.sync.revision
+        source_repo: 'spec.source.repoURL | repo_slug'
+        health: status.health.status
+        authorized_stage: 'metadata.annotations["kargo.akuity.io/authorized-stage"]'
+    - when:
+        kind: Stage
+        apiVersion: kargo.akuity.io/v1alpha1
+      each: "$ | longhorn_volume_rows"
+      node: Stage
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        health: status.health.status
+        # shortcut: the current deployed freight only (freightSummary, the
+        # controller's summary of the current freightHistory entry); a
+        # multi-origin summary is not a scalar Freight join, and a history
+        # fan-out needs per-item joins, upgrade when an answer needs either
+        freight: status.freightSummary
+    - when:
+        kind: Freight
+        apiVersion: kargo.akuity.io/v1alpha1
+      each: "$ | longhorn_volume_rows"
+      node: Freight
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        alias: 'metadata.labels["kargo.akuity.io/alias"]'
+        # shortcut: images[0] only; a multi-image freight maps its first
+        # image, upgrade when a Warehouse tracks several images
+        tag: images[0].tag
+        image_repo: images[0].repoURL
+        image_digest: images[0].digest
+        origin: origin.name
+    # cert-manager Certificate (cert-manager.io/v1). secretName is mapped as a
+    # name only: the Secret object is never fetched or mapped. dnsNames are
+    # bounded (bounded_names); the Ready condition and its reason come from
+    # the type=Ready entry of status.conditions wherever it sits in the list.
+    - when:
+        kind: Certificate
+        apiVersion: cert-manager.io/v1
+      each: "$ | longhorn_volume_rows"
+      node: Certificate
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        secret_name: spec.secretName
+        dns_names: 'spec.dnsNames | bounded_names'
+        not_after: status.notAfter
+        renewal_time: status.renewalTime
+        ready: '$ | certificate_ready'
+        ready_reason: '$ | certificate_ready_reason'
+      time: status.notAfter
+    - when:
+        kind: Ingress
+        apiVersion: networking.k8s.io/v1
+      each: "$ | longhorn_volume_rows"
+      node: Ingress
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        secret_names: '$ | ingress_secret_names'
+    - when:
+        kind: Gateway
+        apiVersion: gateway.networking.k8s.io/v1
+      each: "$ | longhorn_volume_rows"
+      node: Gateway
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        secret_refs: '$ | gateway_secret_refs'
+    # Longhorn Volume (longhorn.io/v1beta2): robustness, state and size, plus
+    # the pvc name/namespace from status.kubernetesStatus for the PVC join.
+    - when:
+        kind: Volume
+        apiVersion: longhorn.io/v1beta2
+      each: "$ | longhorn_volume_rows"
+      node: Volume
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        robustness: status.robustness
+        state: status.state
+        size: spec.size
+        pvc_name: status.kubernetesStatus.pvcName
+        pvc_namespace: status.kubernetesStatus.namespace
+      time: metadata.creationTimestamp
+      time_meaning: created_at
+    # The PVC row the longhorn_volume_rows melt derives from the same
+    # status.kubernetesStatus (namespace, pvcName, workloadsStatus pod names).
+    # ``@row: pvc`` is a reserved marker only that transform mints; the melt
+    # removes one an upstream supplies, so no real record takes this variant.
+    - when:
+        '["@row"]': pvc
+      each: "$ | longhorn_volume_rows"
+      node: PVC
+      key: [namespace, name]
+      props:
+        name: name
+        namespace: namespace
+        volume_name: volume_name
+        pod_names: pod_names
+  resources_list:
+    - when:
+        kind: CiliumNetworkPolicy
+        apiVersion: cilium.io/v2
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Policy
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        kind: kind
+        selector_summary: '$ | policy_selector_summary'
+        ingress_rule_count: '$ | ingress_rule_count'
+        egress_rule_count: '$ | egress_rule_count'
+      time: metadata.creationTimestamp
+      time_meaning: created_at
+    - when:
+        kind: NetworkPolicy
+        apiVersion: networking.k8s.io/v1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Policy
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        kind: kind
+        selector_summary: '$ | policy_selector_summary'
+        ingress_rule_count: '$ | ingress_rule_count'
+        egress_rule_count: '$ | egress_rule_count'
+      time: metadata.creationTimestamp
+      time_meaning: created_at
+    - when:
+        kind: Event
+        apiVersion: v1
+        involvedObject.kind: Pod
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Event
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        reason: reason
+        type: type
+        message: 'message | bounded_message'
+        count: '$ | event_count'
+        first_timestamp: '$ | event_first_timestamp'
+        last_timestamp: '$ | event_last_timestamp'
+        object_kind: involvedObject.kind
+        object_name: involvedObject.name
+      time: '$ | event_last_timestamp'
+      time_meaning: last_seen
+    - when:
+        kind: Event
+        apiVersion: events.k8s.io/v1
+        regarding.kind: Pod
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Event
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        reason: reason
+        type: type
+        message: 'note | bounded_message'
+        count: '$ | event_count'
+        first_timestamp: '$ | event_first_timestamp'
+        last_timestamp: '$ | event_last_timestamp'
+        object_kind: regarding.kind
+        object_name: regarding.name
+      time: '$ | event_last_timestamp'
+      time_meaning: last_seen
+    - when:
+        kind: Application
+        apiVersion: argoproj.io/v1alpha1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Application
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        destination_namespace: spec.destination.namespace
+        sync_status: status.sync.status
+        sync_revision: status.sync.revision
+        source_repo: 'spec.source.repoURL | repo_slug'
+        health: status.health.status
+        authorized_stage: 'metadata.annotations["kargo.akuity.io/authorized-stage"]'
+    - when:
+        kind: Stage
+        apiVersion: kargo.akuity.io/v1alpha1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Stage
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        health: status.health.status
+        freight: status.freightSummary
+    - when:
+        kind: Freight
+        apiVersion: kargo.akuity.io/v1alpha1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Freight
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        alias: 'metadata.labels["kargo.akuity.io/alias"]'
+        tag: images[0].tag
+        image_repo: images[0].repoURL
+        image_digest: images[0].digest
+        origin: origin.name
+    - when:
+        kind: Certificate
+        apiVersion: cert-manager.io/v1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Certificate
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        secret_name: spec.secretName
+        dns_names: 'spec.dnsNames | bounded_names'
+        not_after: status.notAfter
+        renewal_time: status.renewalTime
+        ready: '$ | certificate_ready'
+        ready_reason: '$ | certificate_ready_reason'
+      time: status.notAfter
+    - when:
+        kind: Ingress
+        apiVersion: networking.k8s.io/v1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Ingress
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        secret_names: '$ | ingress_secret_names'
+    - when:
+        kind: Gateway
+        apiVersion: gateway.networking.k8s.io/v1
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Gateway
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        secret_refs: '$ | gateway_secret_refs'
+    - when:
+        kind: Volume
+        apiVersion: longhorn.io/v1beta2
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: Volume
+      key: [metadata.namespace, metadata.name]
+      props:
+        name: metadata.name
+        namespace: metadata.namespace
+        uid: metadata.uid
+        robustness: status.robustness
+        state: status.state
+        size: spec.size
+        pvc_name: status.kubernetesStatus.pvcName
+        pvc_namespace: status.kubernetesStatus.namespace
+      time: metadata.creationTimestamp
+      time_meaning: created_at
+    - when:
+        '["@row"]': pvc
+      source: text
+      each: "$ | longhorn_volume_rows"
+      node: PVC
+      key: [namespace, name]
+      props:
+        name: name
+        namespace: namespace
+        volume_name: volume_name
+        pod_names: pod_names
+  # Promotion records (resources_list) deliberately have no variant: a Failed,
+  # Running or older Succeeded attempt must never change the Stage's
+  # status-derived freight or create HAS_FREIGHT edges. Stage status is the
+  # authoritative current-freight evidence; a history fan-out would need
+  # per-attempt semantics and is out of scope.
+
+  # Metadata only: proxy.py bounds and redacts pods_log text before returning
+  # it to the agent, and hands only this metadata record (never log text) to
+  # the mapper.
+  pods_log:
+    node: PodLog
+    key: call_id
+    props:
+      namespace: namespace
+      pod: pod
+      container: container
+      previous: previous
+      line_count: line_count
+      byte_count: byte_count
+      call_id: call_id
+      first_timestamp: first_timestamp
+      last_timestamp: last_timestamp
+    time: last_timestamp
+    time_meaning: last_log_at
+
+joins:
+  - from: Event.namespace+object_name
+    to: Pod.namespace+name
+    normalise: [lowercase]
+  # Image tag = app commit SHA. Repository role gate (mapper): app commits
+  # only when roles are configured, never a config-repository commit.
+  - from: ImageTag.tag
+    to: Commit.sha
+    normalise: [strip_v_prefix, lowercase]
+  # Freight -> ImageTag: the freight's image tag is the same 40-hex app commit
+  # SHA as the pod image tag (demo images are tagged by bare commit SHA).
+  - from: Freight.tag
+    to: ImageTag.tag
+    normalise: [lowercase]
+  # Stage -> Freight: the current deployed freight only (status.freightSummary
+  # over the current freightHistory entry), kept authoritative over any
+  # Promotion attempt record (status.lastPromotion is only the last completed
+  # attempt and can be Failed or older).
+  - from: Stage.namespace+freight
+    to: Freight.namespace+name
+  # Application -> Pod: the Application deploys into its destination namespace.
+  - from: Application.destination_namespace
+    to: Pod.namespace
+  # Application -> Commit: the sync revision is an exact full SHA commit in
+  # the config repository named by spec.source.repoURL (repo_slug normalises
+  # the URL to owner/repo). The mapper matches only repositories configured
+  # with the "config" role and only exact 40-hex SHAs (case-normalised).
+  - from: Application.source_repo+sync_revision
+    to: Commit.repo+sha
+    normalise: [lowercase]
+  # Stage -> Application: the authorized-stage annotation (namespace:stage)
+  # names the Stage allowed to promote to this Application.
+  - from: Stage.namespace+name
+    to: Application.authorized_stage
+    normalise: [colon_to_slash]
+  # Metric observations (pods_top rows and Prometheus instant series) are
+  # observations on the Pod named by namespace plus pod name.
+  - from: Metric.namespace+pod
+    to: Pod.namespace+name
+    edge: OBSERVED_ON
+    normalise: [lowercase]
+  # Longhorn Volume -> its PVC: the PVC row derived from the same
+  # status.kubernetesStatus (namespace, pvcName).
+  - from: Volume.pvc_namespace+pvc_name
+    to: PVC.namespace+name
+    edge: BACKS
+    normalise: [lowercase]
+  # PVC -> Pod through the Longhorn workloadsStatus pod names. A pod the
+  # session never fetched stays unlinked: the join creates nothing.
+  - from: PVC.namespace+pod_names[*]
+    to: Pod.namespace+name
+    edge: USED_BY
+    normalise: [lowercase]
+  - from: Certificate.namespace+secret_name
+    to: Ingress.namespace+secret_names[*]
+    edge: SECURES
+  - from: Certificate.namespace+secret_name
+    to: Gateway.secret_refs[*]
+    edge: SECURES
+  # Pod log reads link to their Pod by exact namespace + pod name when the Pod
+  # is in the graph; no Pod or link is invented when absent or unnamespaced.
+  - from: PodLog.namespace+pod
+    to: Pod.namespace+name
+    edge: LOGS_OF
+    normalise: [lowercase]

@@ -1,0 +1,19 @@
+id: 04-red-herring-alert
+title: Red herring alert with no linked PR
+question: Which pull request caused the PrometheusConfigReloadFailed alert?
+intent: Show honest no-path behavior when an unrelated firing alert has no linked
+  pod or PR (eval q05).
+recorded_outcome:
+  start: Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0
+  end: PullRequest
+  found: false
+  partial: true
+  hops: []
+kind: no_path
+eval_id: q05
+model: claude-sonnet-5-5
+recorded_at: '2026-11-24T15:29:37.074409Z'
+mcgp_git_sha: 254f940dc44bb260d9efb2c47628f8058ba0db32
+run_id: e5b0c91ee14a4f919c7ea0a6722f73e0
+tool_call_count: 7
+answer_unsupported_claims: []

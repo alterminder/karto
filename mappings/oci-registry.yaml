@@ -1,0 +1,64 @@
+server: registry
+
+# The user-run read-only registry server (contrib/oci-registry-mcp) against
+# Zot's OCI Distribution API; the mapping is the review, and it names both
+# reviewed reads because a version drift on a user-run upstream should fail
+# closed. StacklokLabs ocireg-mcp v0.3.1 cannot drive this mapping: its
+# outputs carry no repository, tag or manifest digest (the queried reference
+# lives only in the request), so ImageDigest records cannot be keyed and the
+# repository/tag joins cannot be expressed (contrib/oci-registry-mcp/README.md).
+read_tools: [list_image_tags, get_image_info]
+
+# ImageDigest is the manifest digest (the digest Kubernetes records as
+# imageID), never the config digest.
+types:
+  ImageDigest:
+    key: digest
+    label: Image digest
+    time_meaning: created_at
+
+# Registry-qualified ImageTag keys prevent cross-registry tag collisions.
+tools:
+  list_image_tags:
+    source: text
+    each: "$[*]"
+    node: ImageTag
+    key: "$ | registry_image_ref"
+    props:
+      repository: "$ | registry_repository"
+      tag: tag
+
+  get_image_info:
+    when:
+      "$ | registry_repository | present": "yes"
+    each: "$"
+    node: ImageDigest
+    key: digest
+    props:
+      digest: digest
+      repository: "$ | registry_repository"
+      tag: tag
+      media_type: media_type
+      created: created
+      revision_label: 'labels["org.opencontainers.image.revision"] | strip | lowercase'
+      source_label: 'labels["org.opencontainers.image.source"]'
+    time: created
+
+joins:
+  # A tag resolves to its digest on repository + tag. A digest carrying
+  # several tags indexes once per tag record, so every tag resolves.
+  - from: ImageTag.repository+tag
+    to: ImageDigest.repository+tag
+    edge: RESOLVES_TO
+  # The OCI revision label is the build commit when the builder sets it
+  # truthfully: a convention-free image -> commit link ("tag = commit SHA" is
+  # only a CI convention). The label is the image builder's claim, not a fact
+  # verified by the registry or the proxy: it can name any commit (including
+  # one inherited from a base image). The join therefore only links to a
+  # Commit record a GitHub read has produced, matching exactly after strip and
+  # lowercase; a v1.2.3, short or foreign label links nothing and invents no
+  # Commit node.
+  - from: ImageDigest.revision_label
+    to: Commit.sha
+    edge: BUILT_FROM_REVISION
+    normalise: [strip, lowercase]

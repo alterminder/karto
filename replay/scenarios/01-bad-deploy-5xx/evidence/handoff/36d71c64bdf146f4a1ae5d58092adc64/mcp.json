@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "incident-evidence": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && f=\"$d/${2##*/}\" && cp -- \"$2\" \"$f\" && mcgp verify-evidence \"$1\" \"$f\" >&2 && relate serve --database \"$f\" --mcp stdio --read-only",
+        "sh",
+        "/private/var/folders/7y/b90pvjsd0xs856c_q419dnlr0000gn/T/mcgp-rec-01-bad-deploy-5xx-zo44q2vu/evidence/e399755d9d5a46709d25007ade5e93b0/answers.jsonl",
+        "/private/var/folders/7y/b90pvjsd0xs856c_q419dnlr0000gn/T/mcgp-rec-01-bad-deploy-5xx-zo44q2vu/evidence/e399755d9d5a46709d25007ade5e93b0/handoff/36d71c64bdf146f4a1ae5d58092adc64/path_0001.rl"
+      ]
+    }
+  }
+}

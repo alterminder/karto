@@ -1,0 +1,43 @@
+# Approval policy for `karto issue-token` (graph-scoped access, steps 2-3).
+# The policy itself is what a person approves, once, in Git.
+#
+# mode: manual — require --approve <scope_id> and explicit action selections.
+# Example: --approve-action Deployment:mcgp-demo/checkout:restart (repeatable).
+# mode: auto   — sign only when every condition below passes; otherwise
+#                refuse with the list of failed conditions, nothing signed.
+mode: auto
+
+# Token lifetime; hard cap 900 seconds (15 minutes) whatever this says.
+ttl_seconds: 900
+
+# auto: at most this many resources in the token's read scope.
+max_resources: 20
+
+auto:
+  # Every namespaced resource must be in one of these namespaces.
+  namespaces: [shop, argocd]
+  # The action allowlist. Empty means reads only: no action class is
+  # approved and the signed actions claim is an empty list — the default,
+  # even though step 3 ships one write tool (kubernetes_pods_delete as the
+  # restart action). A non-empty list grants each non-human-review target's
+  # actions intersected with the list; omitted actions are simply not
+  # signed, never a refusal. Human-review actions (revert_pr on the app-role
+  # PR/Commit every frozen path carries) are never granted, even if listed.
+  actions: []
+
+# Step 3 example (commented): auto-approve the pod restart in ONE namespace.
+# Only restart is listed, so only restart is signed — a Deployment target's
+# scale (or an Application's sync) stays ungranted unless listed, and a
+# listed action with no write rule still grants nothing executable. Restart
+# deletes a path Pod so its ReplicaSet recreates it, single use per token.
+# Keep the blast radius small: one namespace, few resources, a short TTL.
+# mode: auto
+# ttl_seconds: 300
+# max_resources: 8
+# auto:
+#   namespaces: [mcgp-demo]
+#   actions: [restart]
+
+# These kinds are never in an issued scope, in either mode.
+# Secret is always included even when this list omits it.
+deny_kinds: [Secret]

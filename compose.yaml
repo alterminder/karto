@@ -1,0 +1,188 @@
+# Local compose wiring; not the MacBook-to-homelab live demo topology.
+# One agent per process/port; all HTTP clients share a graph. Reset per incident,
+# reuse follow-ups. Live homelab manifests live in the homelab repo (README.md).
+#
+# Default (replay stubs, no cluster and no API key):
+#   docker compose up
+#
+# Investigate your own local cluster on Docker Desktop (macOS / Windows) with
+# kind, k3d, Docker Desktop Kubernetes, or minikube (minikube needs one extra
+# host-flatten step because its kubeconfig references external files under
+# ~/.minikube; see README.md):
+#   export GITHUB_PERSONAL_ACCESS_TOKEN=...   # optional; omit for Kubernetes-only
+#   export KARTO_REPOSITORY=owner/name         # optional GitHub repository pin
+#   docker compose --profile k8s up
+#   # Connect your agent to http://127.0.0.1:8000/mcp and open http://127.0.0.1:8765
+#
+# Native Linux Docker hosts: host-gateway reaches the Docker bridge gateway,
+# not a loopback-only 127.0.0.1 API server. Run kubernetes-mcp-server and karto
+# natively on 127.0.0.1 instead (see README.md); never expose the API publicly.
+#
+# Optional kubeconfig overrides for the k8s profile:
+#   KUBECONFIG_PATH=/path/to/kubeconfig KUBE_CONTEXT=my-ctx docker compose --profile k8s up
+#
+# The proxy runs `serve --http` (Streamable HTTP MCP on :8000) plus the
+# session viewer and the Connections page on :8765. Every published port is
+# bound to 127.0.0.1 only: the MCP endpoint and the viewer are for the local
+# agent and the local browser, never for the network.
+#
+# Upstreams: on the first start the mounted seed YAML seeds the Connections
+# store (/app/data/karto.db on karto-data for replay, or karto-k8s-data for the
+# k8s profile; mode 0600). After that the store is the only source of truth for
+# upstreams; to enable or change GitHub later, edit the tile on the Connections
+# page (http://127.0.0.1:8765/#connections). If a full reseed is truly needed,
+# stop proxy-k8s (`docker compose --profile k8s rm -sf proxy-k8s`) and remove
+# ONLY the k8s store volume (`<project>_karto-k8s-data`; list it with
+# `docker volume ls --filter label=com.docker.compose.volume=karto-k8s-data`).
+# That deletes all saved k8s Connections settings/tokens while keeping
+# karto-evidence and replay karto-data intact (avoid `down -v`).
+# Inside the container the viewer binds 0.0.0.0, so Connections writes need
+# the admin token printed once at startup: `docker compose logs proxy` (or `proxy-k8s`).
+#
+# YAML credentials resolve from container env; page tokens live in owner-only SQLite.
+# Set KARTO_DB_KEY (32-byte key as base64 or 64 hex chars, e.g. `openssl rand -base64 32`)
+# or mount a secret file and set KARTO_DB_KEY_FILE to encrypt stored secrets in karto.db.
+# Every credential needs 8 characters (README.md, Credential handling).
+# v* tags publish amd64/arm64; package visibility becomes public after the video.
+# Before publication, use `docker compose up --build` (or `docker compose --profile k8s up --build`).
+
+x-proxy-common: &proxy-common
+  image: ghcr.io/alterminder/karto:latest
+  build: .
+  ports:
+    - "127.0.0.1:${KARTO_PORT:-8000}:8000" # agent MCP endpoint (Streamable HTTP)
+    - "127.0.0.1:${KARTO_VIEWER_PORT:-8765}:8765" # session viewer
+  restart: unless-stopped
+
+services:
+  proxy:
+    <<: *proxy-common
+    # Default-only: runs on `docker compose up` and yields ports 8000/8765 to
+    # `proxy-k8s` when `--profile k8s` is selected.
+    profiles: [""]
+    command:
+      - serve
+      - --http
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --viewer-host
+      - 0.0.0.0
+    volumes:
+      - ./proxy.yaml:/app/proxy.yaml:ro
+      # Named volumes (not bind mounts): Docker seeds them from the image's
+      # /app/data and /app/evidence, which are owned by uid 10001, so the
+      # non-root runtime can write them on Linux without host chown commands.
+      - karto-data:/app/data
+      - karto-evidence:/app/evidence
+    environment:
+      GITHUB_PERSONAL_ACCESS_TOKEN: ${GITHUB_PERSONAL_ACCESS_TOKEN:-}
+      GRAFANA_URL: ${GRAFANA_URL:-}
+      GRAFANA_SERVICE_ACCOUNT_TOKEN: ${GRAFANA_SERVICE_ACCOUNT_TOKEN:-}
+      # The proxy presents this token to the Grafana MCP upstream; the Grafana
+      # API service-account token stays in the optional grafana service below.
+      MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:-}
+      # Optional: encrypt stored Connections secrets at rest in /app/data/karto.db.
+      # Set one of KARTO_DB_KEY or KARTO_DB_KEY_FILE (e.g. with a read-only secret mount).
+      KARTO_DB_KEY: ${KARTO_DB_KEY:-}
+      KARTO_DB_KEY_FILE: ${KARTO_DB_KEY_FILE:-}
+
+  # --- k8s profile: local cluster investigation (Docker Desktop) ---------
+  # One-shot kubeconfig prep: reads ~/.kube/config read-only (override with
+  # KUBECONFIG_PATH), selects the current context (override with KUBE_CONTEXT),
+  # minifies it, rewrites 127.0.0.1/localhost/0.0.0.0 to host.docker.internal
+  # with tls-server-name (Docker Desktop macOS/Windows), rejects external
+  # unmounted cert/key paths (e.g. minikube; flatten on the host into a private
+  # 0600 file first) and exec/auth-provider plugins (EKS/GKE/AKS), and writes a
+  # 0600 copy owned by uid 65532 into the karto-kubeconfig volume. Never
+  # modifies the host's kubeconfig.
+  kubeconfig-prep:
+    image: ghcr.io/alterminder/karto:latest
+    build: .
+    profiles: ["k8s"]
+    user: "0:0"
+    entrypoint: ["python", "-m", "karto.kubeconfig"]
+    command:
+      - --in
+      - /in/kubeconfig
+      - --out
+      - /out/config
+      - --uid
+      - "65532"
+      - --gid
+      - "65532"
+    environment:
+      KUBE_CONTEXT: ${KUBE_CONTEXT:-}
+    volumes:
+      - "${KUBECONFIG_PATH:-${HOME}/.kube/config}:/in/kubeconfig:ro"
+      - karto-kubeconfig:/out
+    restart: "no"
+
+  # kubernetes-mcp-server v0.1.3 in Streamable HTTP mode on :8080, YAML list
+  # output, read-only toolset, Secrets denied. Runs as uid 65532.
+  kubernetes:
+    image: ghcr.io/containers/kubernetes-mcp-server:v0.1.3
+    profiles: ["k8s"]
+    command: ["--config", "/etc/kubernetes-mcp-server/config.toml"]
+    depends_on:
+      kubeconfig-prep:
+        condition: service_completed_successfully
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "kubernetes.docker.internal:host-gateway"
+    volumes:
+      - ./compose/kubernetes-mcp-server.toml:/etc/kubernetes-mcp-server/config.toml:ro
+      - karto-kubeconfig:/etc/kube:ro
+    ports:
+      - "127.0.0.1:${KARTO_K8S_PORT:-8081}:8080"
+    restart: unless-stopped
+
+  proxy-k8s:
+    <<: *proxy-common
+    profiles: ["k8s"]
+    command:
+      - serve
+      - --config
+      - /app/compose/proxy.k8s.yaml
+      - --http
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --viewer-host
+      - 0.0.0.0
+    depends_on:
+      kubernetes:
+        condition: service_started
+    volumes:
+      - ./compose/proxy.k8s.yaml:/app/compose/proxy.k8s.yaml:ro
+      - karto-k8s-data:/app/data
+      - karto-evidence:/app/evidence
+    environment:
+      GITHUB_PERSONAL_ACCESS_TOKEN: ${GITHUB_PERSONAL_ACCESS_TOKEN:-}
+      KARTO_REPOSITORY: ${KARTO_REPOSITORY:-}
+      KARTO_DB_KEY: ${KARTO_DB_KEY:-}
+      KARTO_DB_KEY_FILE: ${KARTO_DB_KEY_FILE:-}
+
+  # --- Optional Grafana example (uncomment and adapt) --------------------
+  # mcp-grafana 2.3.0 in Streamable HTTP mode on :8000. It talks to your
+  # Grafana instance with a service-account token; the proxy authenticates
+  # to it with MCP_GRAFANA_SERVER_TOKEN. --allowed-hosts permits the compose
+  # service name the proxy connects through.
+  #
+  # grafana:
+  #   image: grafana/mcp-grafana:2.3.0
+  #   command: ["-t", "streamable-http", "--allowed-hosts", "grafana:8000"]
+  #   environment:
+  #     GRAFANA_URL: ${GRAFANA_URL:-http://host.docker.internal:3000}
+  #     GRAFANA_SERVICE_ACCOUNT_TOKEN: ${GRAFANA_SERVICE_ACCOUNT_TOKEN:-}
+  #     MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:-}
+  #   ports:
+  #     - "127.0.0.1:8082:8000"
+
+volumes:
+  karto-data:
+  karto-k8s-data:
+  karto-evidence:
+  karto-kubeconfig:

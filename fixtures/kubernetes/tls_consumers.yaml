@@ -1,0 +1,103 @@
+- apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    namespace: shop
+    name: payments-ingress
+  spec:
+    tls:
+      - secretName: unrelated-tls
+        hosts: [other.demo]
+      - secretName: payments-tls
+        hosts: [payments.demo]
+    defaultBackend:
+      service:
+        name: payments
+        port: {number: 443}
+- apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    namespace: other
+    name: unrelated-ingress
+  spec:
+    tls:
+      - secretName: payments-tls
+    defaultBackend:
+      service:
+        name: payments
+        port: {number: 443}
+- apiVersion: gateway.networking.k8s.io/v1
+  kind: Gateway
+  metadata:
+    namespace: shop
+    name: payments-gateway
+  spec:
+    gatewayClassName: example
+    listeners:
+      - name: http
+        protocol: HTTP
+        port: 80
+      - name: https
+        protocol: HTTPS
+        port: 443
+        tls:
+          mode: Terminate
+          certificateRefs:
+            - name: unrelated-tls
+              kind: Secret
+              group: ''
+            - name: payments-tls
+- apiVersion: gateway.networking.k8s.io/v1
+  kind: Gateway
+  metadata:
+    namespace: other
+    name: cross-namespace-gateway
+  spec:
+    gatewayClassName: example
+    listeners:
+      - name: https
+        protocol: HTTPS
+        port: 443
+        tls:
+          mode: Terminate
+          certificateRefs:
+            - name: payments-tls
+              namespace: shop
+              kind: Secret
+              group: ''
+- apiVersion: gateway.networking.k8s.io/v1
+  kind: Gateway
+  metadata:
+    namespace: other
+    name: unrelated-gateway
+  spec:
+    gatewayClassName: example
+    listeners:
+      - name: https
+        protocol: HTTPS
+        port: 443
+        tls:
+          mode: Terminate
+          certificateRefs:
+            - name: payments-tls
+- apiVersion: gateway.networking.k8s.io/v1
+  kind: Gateway
+  metadata:
+    namespace: shop
+    name: non-secret-gateway
+  spec:
+    gatewayClassName: example
+    listeners:
+      - name: https
+        protocol: HTTPS
+        port: 443
+        tls:
+          mode: Terminate
+          certificateRefs:
+            - name: payments-tls
+              kind: ConfigMap
+              group: ''
+            - name: payments-tls
+              kind: Secret
+              group: example.com
+            - name: payments-tls
+              group: example.com

@@ -1,0 +1,90 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: payments-9a1b\n  namespace: shop\n  uid: 9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e\n  creationTimestamp: '2026-11-15T09:42:50Z'\n  labels:\n    app: payments\n    pod-template-hash: 9a1b\nspec:\n  serviceAccountName: payments\n  containers:\n  - name: payments\n    image: ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f\n    imagePullPolicy: IfNotPresent\n    ports:\n    - containerPort: 8080\n      protocol: TCP\n    env:\n    - name: LOG_LEVEL\n      value: info\n    - name: SERVICE_NAME\n      value: payments\n    resources:\n      requests:\n        cpu: 100m\n        memory: 128Mi\n      limits:\n        cpu: 500m\n        memory: 512Mi\n  nodeName: shop-worker-3\n  restartPolicy: Always\nstatus:\n  phase: Running\n  startTime: '2026-11-15T09:43:00Z'\n  podIP: 10.42.1.20\n  hostIP: 10.42.0.1\n  containerStatuses:\n  - name: payments\n    image: ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f\n    imageID: ghcr.io/demo/shop-payments@sha256:df384ae97c77ad3001626aab01f2eb2aad176448109165df1d64c57b7091cd1c\n    ready: false\n    restartCount: 7\n    started: false\n    state:\n      waiting:\n        reason: CrashLoopBackOff\n        message: back-off restarting failed container payments\n    lastState:\n      terminated:\n        exitCode: 137\n        reason: OOMKilled\n        startedAt: '2026-11-15T10:05:30Z'\n        finishedAt: '2026-11-15T10:06:00Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "name": "payments-9a1b",
+      "namespace": "shop",
+      "uid": "9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e",
+      "creationTimestamp": "2026-11-15T09:42:50Z",
+      "labels": {
+        "app": "payments",
+        "pod-template-hash": "9a1b"
+      }
+    },
+    "spec": {
+      "serviceAccountName": "payments",
+      "containers": [
+        {
+          "name": "payments",
+          "image": "ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f",
+          "imagePullPolicy": "IfNotPresent",
+          "ports": [
+            {
+              "containerPort": 8080,
+              "protocol": "TCP"
+            }
+          ],
+          "env": [
+            {
+              "name": "LOG_LEVEL",
+              "value": "info"
+            },
+            {
+              "name": "SERVICE_NAME",
+              "value": "payments"
+            }
+          ],
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "500m",
+              "memory": "512Mi"
+            }
+          }
+        }
+      ],
+      "nodeName": "shop-worker-3",
+      "restartPolicy": "Always"
+    },
+    "status": {
+      "phase": "Running",
+      "startTime": "2026-11-15T09:43:00Z",
+      "podIP": "10.42.1.20",
+      "hostIP": "10.42.0.1",
+      "containerStatuses": [
+        {
+          "name": "payments",
+          "image": "ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f",
+          "imageID": "ghcr.io/demo/shop-payments@sha256:df384ae97c77ad3001626aab01f2eb2aad176448109165df1d64c57b7091cd1c",
+          "ready": false,
+          "restartCount": 7,
+          "started": false,
+          "state": {
+            "waiting": {
+              "reason": "CrashLoopBackOff",
+              "message": "back-off restarting failed container payments"
+            }
+          },
+          "lastState": {
+            "terminated": {
+              "exitCode": 137,
+              "reason": "OOMKilled",
+              "startedAt": "2026-11-15T10:05:30Z",
+              "finishedAt": "2026-11-15T10:06:00Z"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

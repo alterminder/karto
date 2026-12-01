@@ -1,0 +1,137 @@
+[
+  {
+    "seq": 1,
+    "tool": "action_check",
+    "arguments": {
+      "action_time": "2026-11-15T10:15:00Z"
+    },
+    "started_at": "2026-11-24T15:31:05.408128Z",
+    "ended_at": "2026-11-24T15:31:05.408128Z",
+    "is_error": true
+  },
+  {
+    "seq": 2,
+    "tool": "fix_scope",
+    "arguments": {},
+    "started_at": null,
+    "ended_at": null,
+    "is_error": true
+  },
+  {
+    "seq": 3,
+    "tool": "kubernetes_pods_list_in_namespace",
+    "arguments": {
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T15:30:52.381051Z",
+    "ended_at": "2026-11-24T15:30:52.418054Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "github_pull_request_read",
+    "arguments": {
+      "method": "get",
+      "owner": "demo",
+      "repo": "shop",
+      "pullNumber": 42
+    },
+    "started_at": "2026-11-24T15:30:52.797835Z",
+    "ended_at": "2026-11-24T15:30:52.803335Z",
+    "is_error": false
+  },
+  {
+    "seq": 5,
+    "tool": "kubernetes_pods_get",
+    "arguments": {
+      "name": "checkout-7f9c"
+    },
+    "started_at": "2026-11-24T15:30:54.079574Z",
+    "ended_at": "2026-11-24T15:30:54.086734Z",
+    "is_error": false
+  },
+  {
+    "seq": 6,
+    "tool": "kubernetes_events_list",
+    "arguments": {
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T15:30:54.384131Z",
+    "ended_at": "2026-11-24T15:30:54.392954Z",
+    "is_error": false
+  },
+  {
+    "seq": 7,
+    "tool": "kubernetes_pods_log",
+    "arguments": {
+      "name": "checkout-7f9c"
+    },
+    "started_at": "2026-11-24T15:30:54.546441Z",
+    "ended_at": "2026-11-24T15:30:54.552111Z",
+    "is_error": false
+  },
+  {
+    "seq": 8,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "demo",
+      "repo": "shop",
+      "sha": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+    },
+    "started_at": "2026-11-24T15:30:57.145452Z",
+    "ended_at": "2026-11-24T15:30:57.154593Z",
+    "is_error": false
+  },
+  {
+    "seq": 9,
+    "tool": "github_list_commits",
+    "arguments": {
+      "owner": "demo",
+      "repo": "shop"
+    },
+    "started_at": "2026-11-24T15:30:57.407084Z",
+    "ended_at": "2026-11-24T15:30:57.422240Z",
+    "is_error": false
+  },
+  {
+    "seq": 10,
+    "tool": "graph_path",
+    "arguments": {
+      "start": "Pod:shop/checkout-7f9c",
+      "end": "PullRequest:demo/shop#42"
+    },
+    "started_at": "2026-11-24T15:31:01.803442Z",
+    "ended_at": "2026-11-24T15:31:01.803442Z",
+    "is_error": true
+  },
+  {
+    "seq": 11,
+    "tool": "graph_path",
+    "arguments": {
+      "start": "Pod:shop/checkout-7f9c",
+      "end_type": "PullRequest"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  },
+  {
+    "seq": 12,
+    "tool": "fix_scope",
+    "arguments": {},
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  },
+  {
+    "seq": 13,
+    "tool": "action_check",
+    "arguments": {
+      "action_time": "2026-11-15T10:15:00Z",
+      "scope_id": "c422ac5f2a254bb19efa2bc667a33a8d"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  }
+]

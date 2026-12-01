@@ -1,0 +1,24 @@
+id: 02-oomkill-crashloop
+title: Payments pod OOMKilled CrashLoopBackOff
+question: payments in the shop namespace keeps restarting. What is going on?
+intent: Diagnose payments CrashLoopBackOff/OOMKilled using pod status, Events, logs/metrics,
+  and trace its image lineage.
+recorded_outcome:
+  start: Pod:shop/payments-9a1b
+  end: PullRequest
+  found: false
+  partial: true
+  hops:
+  - from: Pod:shop/payments-9a1b
+    edge: RUNS_IMAGE
+    to: ImageTag:ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f
+kind: partial
+note: 'Intentional data gap: the demo GitHub data has no record of commit 40c4770,
+  so the chain stops at the image. The GitHub connection works: the agent asked for
+  the commit and got "not found", and says so instead of guessing a cause.'
+model: claude-opus-5-5
+recorded_at: '2026-11-24T16:08:31.021662Z'
+mcgp_git_sha: cb5c5b625d23d9396e93932fd99d4c1ad4c81206
+run_id: f9b5a1d4c9044594abfe3282d1ce5b81
+tool_call_count: 7
+answer_unsupported_claims: []

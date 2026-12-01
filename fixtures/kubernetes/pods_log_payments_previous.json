@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2026-11-15T10:05:31Z INFO payments starting worker pid=1 memory_limit=512Mi\n2026-11-15T10:05:35Z INFO payments loaded settlement queue pending=18420\n2026-11-15T10:05:40Z DEBUG payments gateway request Authorization: Bearer sk_test_payments_fake_secret_0123456789 github_token=ghp_1234567890abcdefghijklmnopqrstuvwxyz\n2026-11-15T10:05:48Z WARN payments heap usage 448Mi approaching 512Mi limit while buffering batch #4821\n2026-11-15T10:05:55Z WARN payments heap usage 498Mi / 512Mi, GC unable to reclaim unbounded invoice cache\n2026-11-15T10:05:58Z ERROR payments MemoryError: failed to allocate 64 MiB for settlement batch #4821 (rss=509Mi, limit=512Mi)\n2026-11-15T10:05:59Z FATAL payments out of memory allocating settlement buffer; killed (exit 137)\n"
+    }
+  ]
+}

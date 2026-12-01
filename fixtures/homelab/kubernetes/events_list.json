@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# No events found"
+    }
+  ],
+  "structuredContent": {
+    "columns": [
+      "Namespace",
+      "Timestamp",
+      "Type",
+      "Reason",
+      "InvolvedObject",
+      "Message"
+    ],
+    "items": []
+  }
+}

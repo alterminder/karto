@@ -1,0 +1,9 @@
+port = "8080"
+list_output = "yaml"
+read_only = true
+kubeconfig = "/etc/kube/config"
+
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"

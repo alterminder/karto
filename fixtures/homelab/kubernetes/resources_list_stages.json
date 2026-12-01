@@ -1,0 +1,431 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "- apiVersion: kargo.akuity.io/v1alpha1\n  kind: Stage\n  metadata:\n    annotations:\n      argocd.argoproj.io/sync-wave: '1'\n      argocd.argoproj.io/tracking-id: kargo-resources:kargo.akuity.io/Stage:mcgp/checkout\n      kargo.akuity.io/argocd-context: '[{\"name\":\"mcgp-demo\",\"namespace\":\"argocd\"}]'\n    creationTimestamp: '2026-11-17T09:46:13Z'\n    finalizers:\n    - kargo.akuity.io/finalizer\n    generation: 1\n    name: checkout\n    namespace: mcgp\n    resourceVersion: '136375874'\n    uid: 7217bfda-b3a7-404b-83ba-d83d491b4bdb\n  spec:\n    promotionTemplate:\n      spec:\n        steps:\n        - config:\n            checkout:\n            - branch: main\n              path: ./out\n            repoURL: ${{ vars.homelabRepo }}\n          uses: git-clone\n        - config:\n            path: .[REDACTED].yaml\n            updates:\n            - value: ${{ vars.checkoutImage }}:${{ imageFrom(vars.checkoutImage).Tag\n                }}\n          uses: yaml-update\n        - config:\n            message: 'mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag\n              }}'\n            path: ./out\n          uses: git-commit\n        - as: push\n          config:\n            generateTargetBranch: true\n            path: ./out\n          uses: git-push\n        - as: open-pr\n          config:\n            repoURL: ${{ vars.homelabRepo }}\n            sourceBranch: ${{ outputs.push.branch }}\n            targetBranch: main\n            title: 'mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}'\n          uses: git-open-pr\n        - as: wait-for-pr\n          config:\n            prNumber: ${{ outputs['open-pr'].pr.id }}\n            repoURL: ${{ vars.homelabRepo }}\n          if: ${{ status('open-pr') != 'Skipped' }}\n          retry:\n            errorThreshold: 25\n            timeout: 48h\n          uses: git-wait-for-pr\n        - config:\n            apps:\n            - name: mcgp-demo\n              namespace: argocd\n          if: ${{ status('wait-for-pr') == 'Succeeded' }}\n          uses: argocd-update\n        vars:\n        - name: homelabRepo\n          value: https://github.com/alterminder/homelab\n        - name: checkoutImage\n          value: registry.alter.lab/mcgp-demo/checkout\n    requestedFreight:\n    - origin:\n        kind: Warehouse\n        name: checkout\n      sources:\n        direct: true\n  status:\n    autoPromotionEnabled: true\n    conditions:\n    - lastTransitionTime: '2026-11-17T09:46:13Z'\n      message: Freight has been verified\n      observedGeneration: 1\n      reason: Verified\n      status: 'True'\n      type: Ready\n    - lastTransitionTime: '2026-11-17T09:46:13Z'\n      message: Stage is healthy (performed 1 health checks)\n      observedGeneration: 1\n      reason: Healthy\n      status: 'True'\n      type: Healthy\n    - lastTransitionTime: '2026-11-17T09:46:13Z'\n      message: Freight has been verified\n      observedGeneration: 1\n      reason: Verified\n      status: 'True'\n      type: Verified\n    freightHistory:\n    - id: ff125ad6be82a9f274a55fd1ab9afe38d2f50cdc\n      items:\n        Warehouse/checkout:\n          images:\n          - digest: sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f\n            repoURL: registry.alter.lab/mcgp-demo/checkout\n            subscriptionName: checkout\n            tag: 5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\n          name: 04653c5b4f93543318ca34e29f4a55efd84674bc\n          origin:\n            kind: Warehouse\n            name: checkout\n      verificationHistory:\n      - finishTime: '2026-11-17T12:31:10Z'\n        id: 3deef84c-402c-4842-a53c-f04161e322cd\n        phase: Successful\n        startTime: '2026-11-17T12:31:09Z'\n    - id: e59c309fc6448459cea44043ed19b6f74d7a486c\n      items:\n        Warehouse/checkout:\n          images:\n          - digest: sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7\n            repoURL: registry.alter.lab/mcgp-demo/checkout\n            subscriptionName: checkout\n            tag: 7caff362ef85cdb36b5978019f4d779474dd7dda\n          name: 704a163bf8688c157b396993ac5ed673cd56d539\n          origin:\n            kind: Warehouse\n            name: checkout\n    freightSummary: 04653c5b4f93543318ca34e29f4a55efd84674bc\n    health:\n      output:\n      - applicationStatuses:\n        - Name: mcgp-demo\n          Namespace: argocd\n          health:\n            status: Healthy\n          operationState:\n            finishedAt: '2026-11-17T12:30:56Z'\n            message: successfully synced (all tasks run)\n            operation:\n              info:\n              - name: Reason\n                value: Promotion triggered a sync of this Application resource.\n              - name: kargo.akuity.io/promotion\n                value: checkout.01m7mqm8h606mym99q413etbvd.04653c5\n              initiatedBy:\n                automated: true\n                username: controller\n              retry: {}\n              sync:\n                syncOptions:\n                - CreateNamespace=true\n                - ServerSideApply=true\n            phase: Succeeded\n            syncResult:\n              revision: 95ae1c821cdec5ea3a2c81ab4b64445371c5919d\n              source:\n                repoURL: https://github.com/alterminder/homelab\n                targetRevision: HEAD\n          sync:\n            revision: 441d292b86d090b54f53c0bd1d985249ba46f6d6\n            status: Synced\n      status: Healthy\n    lastPromotion:\n      finishedAt: '2026-11-17T12:30:56Z'\n      freight:\n        images:\n        - digest: sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f\n          repoURL: registry.alter.lab/mcgp-demo/checkout\n          subscriptionName: checkout\n          tag: 5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\n        name: 04653c5b4f93543318ca34e29f4a55efd84674bc\n        origin:\n          kind: Warehouse\n          name: checkout\n      name: checkout.01m7mqm8h606mym99q413etbvd.04653c5\n      status:\n        currentStep: 6\n        finishedAt: '2026-11-17T12:30:56Z'\n        freight:\n          images:\n          - digest: sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f\n            repoURL: registry.alter.lab/mcgp-demo/checkout\n            subscriptionName: checkout\n            tag: 5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\n          name: 04653c5b4f93543318ca34e29f4a55efd84674bc\n          origin:\n            kind: Warehouse\n            name: checkout\n        freightCollection:\n          id: ff125ad6be82a9f274a55fd1ab9afe38d2f50cdc\n          items:\n            Warehouse/checkout:\n              images:\n              - digest: sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f\n                repoURL: registry.alter.lab/mcgp-demo/checkout\n                subscriptionName: checkout\n                tag: 5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\n              name: 04653c5b4f93543318ca34e29f4a55efd84674bc\n              origin:\n                kind: Warehouse\n                name: checkout\n        healthChecks:\n        - config:\n            apps:\n            - desiredRevisions:\n              - ''\n              name: mcgp-demo\n              namespace: argocd\n          uses: argocd-update\n        phase: Succeeded\n        startedAt: '2026-11-17T12:27:37Z'\n        state:\n          open-pr:\n            pr:\n              id: 295\n              url: https://github.[REDACTED]\n          push:\n            branch: kargo/promotion/checkout.01m7mqm8h606mym99q413etbvd.04653c5\n            commit: c75fb6b2a3b0e77f5eff9192395c98fa45afbfd1\n            commitURL: https://github.[REDACTED]\n          step-1:\n            commits:\n              ./out: b291db73e00a2d3d87993faf0a899d1f254ae390\n          step-2:\n            commitMessage: 'Updated .[REDACTED].yaml\n\n\n              - spec.template.spec.containers.0.image: registry.alter.lab/mcgp-demo/checkout:5d72f4f5d56731458b37b859ba19e1bfcaa5ba95'\n          step-3:\n            commit: c75fb6b2a3b0e77f5eff9192395c98fa45afbfd1\n          step-7:\n            apps:\n            - name: mcgp-demo\n              namespace: argocd\n          wait-for-pr:\n            commit: 95ae1c821cdec5ea3a2c81ab4b64445371c5919d\n            pr:\n              id: 295\n              merged: true\n              open: false\n              url: https://github.[REDACTED]\n        stepExecutionMetadata:\n        - alias: step-1\n          finishedAt: '2026-11-17T12:27:41Z'\n          startedAt: '2026-11-17T12:27:37Z'\n          status: Succeeded\n        - alias: step-2\n          finishedAt: '2026-11-17T12:27:41Z'\n          startedAt: '2026-11-17T12:27:41Z'\n          status: Succeeded\n        - alias: step-3\n          finishedAt: '2026-11-17T12:27:41Z'\n          startedAt: '2026-11-17T12:27:41Z'\n          status: Succeeded\n        - alias: push\n          finishedAt: '2026-11-17T12:27:44Z'\n          startedAt: '2026-11-17T12:27:41Z'\n          status: Succeeded\n        - alias: open-pr\n          finishedAt: '2026-11-17T12:27:49Z'\n          startedAt: '2026-11-17T12:27:44Z'\n          status: Succeeded\n        - alias: wait-for-pr\n          finishedAt: '2026-11-17T12:30:54Z'\n          startedAt: '2026-11-17T12:27:49Z'\n          status: Succeeded\n        - alias: step-7\n          finishedAt: '2026-11-17T12:30:56Z'\n          startedAt: '2026-11-17T12:30:54Z'\n          status: Succeeded\n    observedGeneration: 1\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Stage",
+        "metadata": {
+          "annotations": {
+            "argocd.argoproj.io/sync-wave": "1",
+            "argocd.argoproj.io/tracking-id": "kargo-resources:kargo.akuity.io/Stage:mcgp/checkout",
+            "kargo.akuity.io/argocd-context": "[{\"name\":\"mcgp-demo\",\"namespace\":\"argocd\"}]"
+          },
+          "creationTimestamp": "2026-11-17T09:46:13Z",
+          "finalizers": [
+            "kargo.akuity.io/finalizer"
+          ],
+          "generation": 1,
+          "name": "checkout",
+          "namespace": "mcgp",
+          "resourceVersion": "136375874",
+          "uid": "7217bfda-b3a7-404b-83ba-d83d491b4bdb"
+        },
+        "spec": {
+          "promotionTemplate": {
+            "spec": {
+              "steps": [
+                {
+                  "config": {
+                    "checkout": [
+                      {
+                        "branch": "main",
+                        "path": "./out"
+                      }
+                    ],
+                    "repoURL": "${{ vars.homelabRepo }}"
+                  },
+                  "uses": "git-clone"
+                },
+                {
+                  "config": {
+                    "path": ".[REDACTED].yaml",
+                    "updates": [
+                      {
+                        "value": "${{ vars.checkoutImage }}:${{ imageFrom(vars.checkoutImage).Tag }}"
+                      }
+                    ]
+                  },
+                  "uses": "yaml-update"
+                },
+                {
+                  "config": {
+                    "message": "mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}",
+                    "path": "./out"
+                  },
+                  "uses": "git-commit"
+                },
+                {
+                  "as": "push",
+                  "config": {
+                    "generateTargetBranch": true,
+                    "path": "./out"
+                  },
+                  "uses": "git-push"
+                },
+                {
+                  "as": "open-pr",
+                  "config": {
+                    "repoURL": "${{ vars.homelabRepo }}",
+                    "sourceBranch": "${{ outputs.push.branch }}",
+                    "targetBranch": "main",
+                    "title": "mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}"
+                  },
+                  "uses": "git-open-pr"
+                },
+                {
+                  "as": "wait-for-pr",
+                  "config": {
+                    "prNumber": "${{ outputs['open-pr'].pr.id }}",
+                    "repoURL": "${{ vars.homelabRepo }}"
+                  },
+                  "if": "${{ status('open-pr') != 'Skipped' }}",
+                  "retry": {
+                    "errorThreshold": 25,
+                    "timeout": "48h"
+                  },
+                  "uses": "git-wait-for-pr"
+                },
+                {
+                  "config": {
+                    "apps": [
+                      {
+                        "name": "mcgp-demo",
+                        "namespace": "argocd"
+                      }
+                    ]
+                  },
+                  "if": "${{ status('wait-for-pr') == 'Succeeded' }}",
+                  "uses": "argocd-update"
+                }
+              ],
+              "vars": [
+                {
+                  "name": "homelabRepo",
+                  "value": "https://github.com/alterminder/homelab"
+                },
+                {
+                  "name": "checkoutImage",
+                  "value": "registry.alter.lab/mcgp-demo/checkout"
+                }
+              ]
+            }
+          },
+          "requestedFreight": [
+            {
+              "origin": {
+                "kind": "Warehouse",
+                "name": "checkout"
+              },
+              "sources": {
+                "direct": true
+              }
+            }
+          ]
+        },
+        "status": {
+          "autoPromotionEnabled": true,
+          "conditions": [
+            {
+              "lastTransitionTime": "2026-11-17T09:46:13Z",
+              "message": "Freight has been verified",
+              "observedGeneration": 1,
+              "reason": "Verified",
+              "status": "True",
+              "type": "Ready"
+            },
+            {
+              "lastTransitionTime": "2026-11-17T09:46:13Z",
+              "message": "Stage is healthy (performed 1 health checks)",
+              "observedGeneration": 1,
+              "reason": "Healthy",
+              "status": "True",
+              "type": "Healthy"
+            },
+            {
+              "lastTransitionTime": "2026-11-17T09:46:13Z",
+              "message": "Freight has been verified",
+              "observedGeneration": 1,
+              "reason": "Verified",
+              "status": "True",
+              "type": "Verified"
+            }
+          ],
+          "freightHistory": [
+            {
+              "id": "ff125ad6be82a9f274a55fd1ab9afe38d2f50cdc",
+              "items": {
+                "Warehouse/checkout": {
+                  "images": [
+                    {
+                      "digest": "sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f",
+                      "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                      "subscriptionName": "checkout",
+                      "tag": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+                    }
+                  ],
+                  "name": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+                  "origin": {
+                    "kind": "Warehouse",
+                    "name": "checkout"
+                  }
+                }
+              },
+              "verificationHistory": [
+                {
+                  "finishTime": "2026-11-17T12:31:10Z",
+                  "id": "3deef84c-402c-4842-a53c-f04161e322cd",
+                  "phase": "Successful",
+                  "startTime": "2026-11-17T12:31:09Z"
+                }
+              ]
+            },
+            {
+              "id": "e59c309fc6448459cea44043ed19b6f74d7a486c",
+              "items": {
+                "Warehouse/checkout": {
+                  "images": [
+                    {
+                      "digest": "sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7",
+                      "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                      "subscriptionName": "checkout",
+                      "tag": "7caff362ef85cdb36b5978019f4d779474dd7dda"
+                    }
+                  ],
+                  "name": "704a163bf8688c157b396993ac5ed673cd56d539",
+                  "origin": {
+                    "kind": "Warehouse",
+                    "name": "checkout"
+                  }
+                }
+              }
+            }
+          ],
+          "freightSummary": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+          "health": {
+            "output": [
+              {
+                "applicationStatuses": [
+                  {
+                    "Name": "mcgp-demo",
+                    "Namespace": "argocd",
+                    "health": {
+                      "status": "Healthy"
+                    },
+                    "operationState": {
+                      "finishedAt": "2026-11-17T12:30:56Z",
+                      "message": "successfully synced (all tasks run)",
+                      "operation": {
+                        "info": [
+                          {
+                            "name": "Reason",
+                            "value": "Promotion triggered a sync of this Application resource."
+                          },
+                          {
+                            "name": "kargo.akuity.io/promotion",
+                            "value": "checkout.01m7mqm8h606mym99q413etbvd.04653c5"
+                          }
+                        ],
+                        "initiatedBy": {
+                          "automated": true,
+                          "username": "controller"
+                        },
+                        "retry": {},
+                        "sync": {
+                          "syncOptions": [
+                            "CreateNamespace=true",
+                            "ServerSideApply=true"
+                          ]
+                        }
+                      },
+                      "phase": "Succeeded",
+                      "syncResult": {
+                        "revision": "95ae1c821cdec5ea3a2c81ab4b64445371c5919d",
+                        "source": {
+                          "repoURL": "https://github.com/alterminder/homelab",
+                          "targetRevision": "HEAD"
+                        }
+                      }
+                    },
+                    "sync": {
+                      "revision": "441d292b86d090b54f53c0bd1d985249ba46f6d6",
+                      "status": "Synced"
+                    }
+                  }
+                ]
+              }
+            ],
+            "status": "Healthy"
+          },
+          "lastPromotion": {
+            "finishedAt": "2026-11-17T12:30:56Z",
+            "freight": {
+              "images": [
+                {
+                  "digest": "sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f",
+                  "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                  "subscriptionName": "checkout",
+                  "tag": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+                }
+              ],
+              "name": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+              "origin": {
+                "kind": "Warehouse",
+                "name": "checkout"
+              }
+            },
+            "name": "checkout.01m7mqm8h606mym99q413etbvd.04653c5",
+            "status": {
+              "currentStep": 6,
+              "finishedAt": "2026-11-17T12:30:56Z",
+              "freight": {
+                "images": [
+                  {
+                    "digest": "sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f",
+                    "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                    "subscriptionName": "checkout",
+                    "tag": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+                  }
+                ],
+                "name": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+                "origin": {
+                  "kind": "Warehouse",
+                  "name": "checkout"
+                }
+              },
+              "freightCollection": {
+                "id": "ff125ad6be82a9f274a55fd1ab9afe38d2f50cdc",
+                "items": {
+                  "Warehouse/checkout": {
+                    "images": [
+                      {
+                        "digest": "sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f",
+                        "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                        "subscriptionName": "checkout",
+                        "tag": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+                      }
+                    ],
+                    "name": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+                    "origin": {
+                      "kind": "Warehouse",
+                      "name": "checkout"
+                    }
+                  }
+                }
+              },
+              "healthChecks": [
+                {
+                  "config": {
+                    "apps": [
+                      {
+                        "desiredRevisions": [
+                          ""
+                        ],
+                        "name": "mcgp-demo",
+                        "namespace": "argocd"
+                      }
+                    ]
+                  },
+                  "uses": "argocd-update"
+                }
+              ],
+              "phase": "Succeeded",
+              "startedAt": "2026-11-17T12:27:37Z",
+              "state": {
+                "open-pr": {
+                  "pr": {
+                    "id": 295,
+                    "url": "https://github.[REDACTED]"
+                  }
+                },
+                "push": {
+                  "branch": "kargo/promotion/checkout.01m7mqm8h606mym99q413etbvd.04653c5",
+                  "commit": "c75fb6b2a3b0e77f5eff9192395c98fa45afbfd1",
+                  "commitURL": "https://github.[REDACTED]"
+                },
+                "step-1": {
+                  "commits": {
+                    "./out": "b291db73e00a2d3d87993faf0a899d1f254ae390"
+                  }
+                },
+                "step-2": {
+                  "commitMessage": "Updated .[REDACTED].yaml\n\n- spec.template.spec.containers.0.image: registry.alter.lab/mcgp-demo/checkout:5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+                },
+                "step-3": {
+                  "commit": "c75fb6b2a3b0e77f5eff9192395c98fa45afbfd1"
+                },
+                "step-7": {
+                  "apps": [
+                    {
+                      "name": "mcgp-demo",
+                      "namespace": "argocd"
+                    }
+                  ]
+                },
+                "wait-for-pr": {
+                  "commit": "95ae1c821cdec5ea3a2c81ab4b64445371c5919d",
+                  "pr": {
+                    "id": 295,
+                    "merged": true,
+                    "open": false,
+                    "url": "https://github.[REDACTED]"
+                  }
+                }
+              },
+              "stepExecutionMetadata": [
+                {
+                  "alias": "step-1",
+                  "finishedAt": "2026-11-17T12:27:41Z",
+                  "startedAt": "2026-11-17T12:27:37Z",
+                  "status": "Succeeded"
+                },
+                {
+                  "alias": "step-2",
+                  "finishedAt": "2026-11-17T12:27:41Z",
+                  "startedAt": "2026-11-17T12:27:41Z",
+                  "status": "Succeeded"
+                },
+                {
+                  "alias": "step-3",
+                  "finishedAt": "2026-11-17T12:27:41Z",
+                  "startedAt": "2026-11-17T12:27:41Z",
+                  "status": "Succeeded"
+                },
+                {
+                  "alias": "push",
+                  "finishedAt": "2026-11-17T12:27:44Z",
+                  "startedAt": "2026-11-17T12:27:41Z",
+                  "status": "Succeeded"
+                },
+                {
+                  "alias": "open-pr",
+                  "finishedAt": "2026-11-17T12:27:49Z",
+                  "startedAt": "2026-11-17T12:27:44Z",
+                  "status": "Succeeded"
+                },
+                {
+                  "alias": "wait-for-pr",
+                  "finishedAt": "2026-11-17T12:30:54Z",
+                  "startedAt": "2026-11-17T12:27:49Z",
+                  "status": "Succeeded"
+                },
+                {
+                  "alias": "step-7",
+                  "finishedAt": "2026-11-17T12:30:56Z",
+                  "startedAt": "2026-11-17T12:30:54Z",
+                  "status": "Succeeded"
+                }
+              ]
+            }
+          },
+          "observedGeneration": 1
+        }
+      }
+    ]
+  }
+}

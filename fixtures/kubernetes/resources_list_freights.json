@@ -1,0 +1,77 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "- alias: angry-worm\n  apiVersion: kargo.akuity.io/v1alpha1\n  discoveredAt: \"2026-11-17T09:46:14Z\"\n  images:\n  - digest: sha256:874d110dab615ce8e03f7469a4b6e9d54800ca5144d2b78d3f936f4e09abe3db\n    repoURL: registry.alter.lab/mcgp-demo/checkout\n    subscriptionName: checkout\n    tag: 1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c\n  kind: Freight\n  metadata:\n    creationTimestamp: \"2026-11-17T09:46:14Z\"\n    generation: 1\n    labels:\n      kargo.akuity.io/alias: angry-worm\n    name: 1489b7dea789777f60156fb1c68f5b8fd80b17bb\n    namespace: mcgp\n    resourceVersion: \"135904030\"\n    uid: c0dc2e22-8d28-4ac8-a2f0-16634c18ca80\n  origin:\n    kind: Warehouse\n    name: checkout\n- alias: ignorant-raccoon\n  apiVersion: kargo.akuity.io/v1alpha1\n  discoveredAt: \"2026-11-17T10:06:14Z\"\n  images:\n  - digest: sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7\n    repoURL: registry.alter.lab/mcgp-demo/checkout\n    subscriptionName: checkout\n    tag: 7caff362ef85cdb36b5978019f4d779474dd7dda\n  kind: Freight\n  metadata:\n    creationTimestamp: \"2026-11-17T10:06:14Z\"\n    generation: 1\n    labels:\n      kargo.akuity.io/alias: ignorant-raccoon\n    name: 704a163bf8688c157b396993ac5ed673cd56d539\n    namespace: mcgp\n    resourceVersion: \"135919819\"\n    uid: 06e09979-6698-4149-9d9f-0ee67e0f68bd\n  origin:\n    kind: Warehouse\n    name: checkout\n  status:\n    currentlyIn:\n      checkout:\n        since: \"2026-11-17T10:10:01Z\"\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "alias": "angry-worm",
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "discoveredAt": "2026-11-17T09:46:14Z",
+        "images": [
+          {
+            "digest": "sha256:874d110dab615ce8e03f7469a4b6e9d54800ca5144d2b78d3f936f4e09abe3db",
+            "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+            "subscriptionName": "checkout",
+            "tag": "1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c"
+          }
+        ],
+        "kind": "Freight",
+        "metadata": {
+          "creationTimestamp": "2026-11-17T09:46:14Z",
+          "generation": 1,
+          "labels": {
+            "kargo.akuity.io/alias": "angry-worm"
+          },
+          "name": "1489b7dea789777f60156fb1c68f5b8fd80b17bb",
+          "namespace": "mcgp",
+          "resourceVersion": "135904030",
+          "uid": "c0dc2e22-8d28-4ac8-a2f0-16634c18ca80"
+        },
+        "origin": {
+          "kind": "Warehouse",
+          "name": "checkout"
+        }
+      },
+      {
+        "alias": "ignorant-raccoon",
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "discoveredAt": "2026-11-17T10:06:14Z",
+        "images": [
+          {
+            "digest": "sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7",
+            "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+            "subscriptionName": "checkout",
+            "tag": "7caff362ef85cdb36b5978019f4d779474dd7dda"
+          }
+        ],
+        "kind": "Freight",
+        "metadata": {
+          "creationTimestamp": "2026-11-17T10:06:14Z",
+          "generation": 1,
+          "labels": {
+            "kargo.akuity.io/alias": "ignorant-raccoon"
+          },
+          "name": "704a163bf8688c157b396993ac5ed673cd56d539",
+          "namespace": "mcgp",
+          "resourceVersion": "135919819",
+          "uid": "06e09979-6698-4149-9d9f-0ee67e0f68bd"
+        },
+        "origin": {
+          "kind": "Warehouse",
+          "name": "checkout"
+        },
+        "status": {
+          "currentlyIn": {
+            "checkout": {
+              "since": "2026-11-17T10:10:01Z"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

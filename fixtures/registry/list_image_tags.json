@@ -1,0 +1,16 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[{\"repository\":\"ghcr.io/demo/shop-checkout\",\"tag\":\"1c1c15b53360a54ddf089e56e7153f1ad769fa10\"}]"
+    }
+  ],
+  "structuredContent": {
+    "result": [
+      {
+        "repository": "ghcr.io/demo/shop-checkout",
+        "tag": "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
+      }
+    ]
+  }
+}

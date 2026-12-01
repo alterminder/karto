@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "mcp-grafana",
+      "version": "2.3.0"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "[{\"uid\":\"mcgp-checkout-high-5xx\",\"title\":\"CheckoutHigh5xx\",\"state\":\"normal\",\"health\":\"ok\",\"folder_uid\":\"dg4hzcornr75sb\",\"rule_group\":\"mcgp-demo\",\"last_evaluation\":\"2026-11-17T22:47:20Z\",\"labels\":{\"service\":\"checkout\",\"severity\":\"demo\"},\"annotations\":{\"summary\":\"Checkout is returning HTTP 5xx\"}}]"
+    }
+  ],
+  "resultType": "complete"
+}

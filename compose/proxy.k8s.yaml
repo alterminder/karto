@@ -1,0 +1,39 @@
+# Seed config for `docker compose --profile k8s up`.
+# On the first start this seeds the k8s Connections store (karto-k8s-data:/app/data/karto.db):
+# - kubernetes: enabled against the compose kubernetes-mcp-server service
+# - github: enabled only when GITHUB_PERSONAL_ACCESS_TOKEN is set; off otherwise
+# - repository: pinned when KARTO_REPOSITORY is set (owner/name); unpinned otherwise
+#
+# After the first start, upstreams live in the Connections store
+# (http://127.0.0.1:8765/#connections): edit or enable the GitHub tile there.
+# If a full reseed from this file is really needed, stop proxy-k8s
+# (`docker compose --profile k8s rm -sf proxy-k8s`) and remove ONLY the
+# `<project>_karto-k8s-data` volume (find its exact name with
+# `docker volume ls --filter label=com.docker.compose.volume=karto-k8s-data`).
+# Removing that volume discards all saved k8s Connections settings and tokens,
+# while preserving karto-evidence and the replay karto-data volume.
+
+mappings: ../mappings
+node_cap: 500
+evidence_root: ../evidence
+query_timeout: 2.0
+writes: deny
+
+repository: "${KARTO_REPOSITORY}"
+
+handoff:
+  targets:
+    - name: Kodbot
+      command: "submit.sh {repo} from_spec {brief}"
+
+upstreams:
+  kubernetes:
+    prefix: kubernetes
+    url: "http://kubernetes:8080/mcp"
+
+  github:
+    prefix: github
+    url: "https://api.githubcopilot.com/mcp/"
+    optional: true
+    headers:
+      Authorization: "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"

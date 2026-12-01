@@ -1,0 +1,1 @@
+{"call_id": "a396dfb6aada4bd4ba28de69e9ee4c7e", "kind": "tool", "reason_class": "write_denied", "record": "write_refused", "refused_at": "2026-11-24T15:38:39.034403Z", "schema_version": 2, "server": "kubernetes", "session_id": "7bd7f741fec842fe8aa635f7b9627a00", "tool": "pods_delete"}

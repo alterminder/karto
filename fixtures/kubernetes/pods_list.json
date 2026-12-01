@@ -1,0 +1,75 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: checkout-7f9c\n    namespace: shop\n    uid: 6f1c2a3e-4b5d-4e7f-8a9b-0c1d2e3f4a5b\n    creationTimestamp: '2026-11-15T10:02:50Z'\n    labels:\n      app: checkout\n      pod-template-hash: 7f9c\n    ownerReferences:\n    - apiVersion: apps/v1\n      blockOwnerDeletion: true\n      controller: true\n      kind: ReplicaSet\n      name: checkout-7f9c\n      uid: 4a1b2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d\n    annotations:\n      demo.io/ci-token: not-a-real-secret\n  spec:\n    serviceAccountName: checkout\n    containers:\n    - name: checkout\n      image: ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10\n      imagePullPolicy: IfNotPresent\n      ports:\n      - containerPort: 8080\n        protocol: TCP\n      env:\n      - name: GITHUB_TOKEN\n        value: ghp_1234567890abcdefghijklmnopqrstuvwxyz\n      - name: LOG_LEVEL\n        value: info\n      - name: SERVICE_NAME\n        value: checkout\n      resources:\n        requests:\n          cpu: 100m\n          memory: 128Mi\n        limits:\n          cpu: 500m\n          memory: 512Mi\n      envFrom:\n      - secretRef:\n          name: checkout-git\n    nodeName: shop-worker-3\n    restartPolicy: Always\n  status:\n    phase: Running\n    startTime: '2026-11-15T10:03:00Z'\n    podIP: 10.42.1.17\n    hostIP: 10.42.0.1\n    containerStatuses:\n    - name: checkout\n      image: ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10\n      imageID: ghcr.io/demo/shop-checkout@sha256:c7761e58969f7edd498186641b2021e8477e1bcd230de4cf3435242da4a40d14\n      ready: true\n      restartCount: 0\n      started: true\n      state:\n        running:\n          startedAt: '2026-11-15T10:03:00Z'\n- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: cart-5d8b\n    namespace: shop\n    uid: 7a2d3b4f-5c6e-4f80-9b1c-2d3e4f5a6b7c\n    creationTimestamp: '2026-11-15T09:40:50Z'\n    labels:\n      app: cart\n      pod-template-hash: 5d8b\n  spec:\n    serviceAccountName: cart\n    containers:\n    - name: cart\n      image: ghcr.io/demo/shop-cart:8bfb4e1aa590eab8f08f837b97acf5803a5737ed\n      imagePullPolicy: IfNotPresent\n      ports:\n      - containerPort: 8080\n        protocol: TCP\n      env:\n      - name: LOG_LEVEL\n        value: info\n      - name: SERVICE_NAME\n        value: cart\n      resources:\n        requests:\n          cpu: 100m\n          memory: 128Mi\n        limits:\n          cpu: 500m\n          memory: 512Mi\n    nodeName: shop-worker-3\n    restartPolicy: Always\n  status:\n    phase: Running\n    startTime: '2026-11-15T09:41:00Z'\n    podIP: 10.42.1.18\n    hostIP: 10.42.0.1\n    containerStatuses:\n    - name: cart\n      image: ghcr.io/demo/shop-cart:8bfb4e1aa590eab8f08f837b97acf5803a5737ed\n      imageID: ghcr.io/demo/shop-cart@sha256:1c42ddc0285b9c25135be3bf345e6a041271b784b22a6f6cab6588dab93c5980\n      ready: true\n      restartCount: 0\n      started: true\n      state:\n        running:\n          startedAt: '2026-11-15T09:41:00Z'\n- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: catalog-6c7d\n    namespace: shop\n    uid: 8b3e4c5a-6d7f-4091-ac2d-3e4f5a6b7c8d\n    creationTimestamp: '2026-11-15T09:41:50Z'\n    labels:\n      app: catalog\n      pod-template-hash: 6c7d\n  spec:\n    serviceAccountName: catalog\n    containers:\n    - name: catalog\n      image: ghcr.io/demo/shop-catalog:41dabae7b9269b285d97d343465fadf2fc075403\n      imagePullPolicy: IfNotPresent\n      ports:\n      - containerPort: 8080\n        protocol: TCP\n      env:\n      - name: LOG_LEVEL\n        value: info\n      - name: SERVICE_NAME\n        value: catalog\n      resources:\n        requests:\n          cpu: 100m\n          memory: 128Mi\n        limits:\n          cpu: 500m\n          memory: 512Mi\n    nodeName: shop-worker-3\n    restartPolicy: Always\n  status:\n    phase: Running\n    startTime: '2026-11-15T09:42:00Z'\n    podIP: 10.42.1.19\n    hostIP: 10.42.0.1\n    containerStatuses:\n    - name: catalog\n      image: ghcr.io/demo/shop-catalog:41dabae7b9269b285d97d343465fadf2fc075403\n      imageID: ghcr.io/demo/shop-catalog@sha256:652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57\n      ready: true\n      restartCount: 0\n      started: true\n      state:\n        running:\n          startedAt: '2026-11-15T09:42:00Z'\n- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: payments-9a1b\n    namespace: shop\n    uid: 9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e\n    creationTimestamp: '2026-11-15T09:42:50Z'\n    labels:\n      app: payments\n      pod-template-hash: 9a1b\n  spec:\n    serviceAccountName: payments\n    containers:\n    - name: payments\n      image: ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f\n      imagePullPolicy: IfNotPresent\n      ports:\n      - containerPort: 8080\n        protocol: TCP\n      env:\n      - name: LOG_LEVEL\n        value: info\n      - name: SERVICE_NAME\n        value: payments\n      resources:\n        requests:\n          cpu: 100m\n          memory: 128Mi\n        limits:\n          cpu: 500m\n          memory: 512Mi\n    nodeName: shop-worker-3\n    restartPolicy: Always\n  status:\n    phase: Running\n    startTime: '2026-11-15T09:43:00Z'\n    podIP: 10.42.1.20\n    hostIP: 10.42.0.1\n    containerStatuses:\n    - name: payments\n      image: ghcr.io/demo/shop-payments:40c4770202821f32b6da336e22f1dfb6263e542f\n      imageID: ghcr.io/demo/shop-payments@sha256:df384ae97c77ad3001626aab01f2eb2aad176448109165df1d64c57b7091cd1c\n      ready: false\n      restartCount: 7\n      started: false\n      state:\n        waiting:\n          reason: CrashLoopBackOff\n          message: back-off restarting failed container payments\n      lastState:\n        terminated:\n          exitCode: 137\n          reason: OOMKilled\n          startedAt: '2026-11-15T10:05:30Z'\n          finishedAt: '2026-11-15T10:06:00Z'\n- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: checkout-7f9c\n    namespace: staging\n    uid: ad5a6e7c-8f91-42b3-ce4f-5a6b7c8d9e0f\n    creationTimestamp: '2026-11-15T09:29:50Z'\n    labels:\n      app: checkout\n      pod-template-hash: 7f9c\n  spec:\n    serviceAccountName: checkout\n    containers:\n    - name: checkout\n      image: ghcr.io/demo/shop-checkout:D7251A3710932F0D375B4A5628D0A9D9572FD6B0\n      imagePullPolicy: IfNotPresent\n      ports:\n      - containerPort: 8080\n        protocol: TCP\n      env:\n      - name: LOG_LEVEL\n        value: info\n      - name: SERVICE_NAME\n        value: checkout\n      resources:\n        requests:\n          cpu: 100m\n          memory: 128Mi\n        limits:\n          cpu: 500m\n          memory: 512Mi\n    nodeName: shop-worker-3\n    restartPolicy: Always\n  status:\n    phase: Running\n    startTime: '2026-11-15T09:30:00Z'\n    podIP: 10.42.2.21\n    hostIP: 10.42.0.1\n    containerStatuses:\n    - name: checkout\n      image: ghcr.io/demo/shop-checkout:D7251A3710932F0D375B4A5628D0A9D9572FD6B0\n      imageID: ghcr.io/demo/shop-checkout@sha256:9ca8ef97fa1d160761665dfacfaff840f350aa0fe4b857aa5403b20898fc5734\n      ready: true\n      restartCount: 0\n      started: true\n      state:\n        running:\n          startedAt: '2026-11-15T09:30:00Z'\n- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: cart-5d8b\n    namespace: staging\n    uid: be6b7f8d-90a2-43c4-df5a-6b7c8d9e0f1a\n    creationTimestamp: '2026-11-15T09:30:50Z'\n    labels:\n      app: cart\n      pod-template-hash: 5d8b\n  spec:\n    serviceAccountName: cart\n    containers:\n    - name: cart\n      image: ghcr.io/demo/shop-cart:8bfb4e1aa590eab8f08f837b97acf5803a5737ed\n      imagePullPolicy: IfNotPresent\n      ports:\n      - containerPort: 8080\n        protocol: TCP\n      env:\n      - name: LOG_LEVEL\n        value: info\n      - name: SERVICE_NAME\n        value: cart\n      resources:\n        requests:\n          cpu: 100m\n          memory: 128Mi\n        limits:\n          cpu: 500m\n          memory: 512Mi\n    nodeName: shop-worker-3\n    restartPolicy: Always\n  status:\n    phase: Running\n    startTime: '2026-11-15T09:31:00Z'\n    podIP: 10.42.2.22\n    hostIP: 10.42.0.1\n    containerStatuses:\n    - name: cart\n      image: ghcr.io/demo/shop-cart:8bfb4e1aa590eab8f08f837b97acf5803a5737ed\n      imageID: ghcr.io/demo/shop-cart@sha256:b118d03b6a05c212dc557dd31ef46d65d89f15f5773914c407c77b0cafad9679\n      ready: true\n      restartCount: 0\n      started: true\n      state:\n        running:\n          startedAt: '2026-11-15T09:31:00Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "columns": [
+      "Name",
+      "Namespace",
+      "Status",
+      "Age",
+      "Labels",
+      "apiVersion",
+      "kind"
+    ],
+    "items": [
+      {
+        "Name": "checkout-7f9c",
+        "Namespace": "shop",
+        "Age": "5m",
+        "Labels": "app=checkout,pod-template-hash=7f9c",
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "Status": "Running"
+      },
+      {
+        "Name": "cart-5d8b",
+        "Namespace": "shop",
+        "Age": "27m",
+        "Labels": "app=cart,pod-template-hash=5d8b",
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "Status": "Running"
+      },
+      {
+        "Name": "catalog-6c7d",
+        "Namespace": "shop",
+        "Age": "26m",
+        "Labels": "app=catalog,pod-template-hash=6c7d",
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "Status": "Running"
+      },
+      {
+        "Name": "payments-9a1b",
+        "Namespace": "shop",
+        "Age": "25m",
+        "Labels": "app=payments,pod-template-hash=9a1b",
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "Status": "CrashLoopBackOff"
+      },
+      {
+        "Name": "checkout-7f9c",
+        "Namespace": "staging",
+        "Age": "38m",
+        "Labels": "app=checkout,pod-template-hash=7f9c",
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "Status": "Running"
+      },
+      {
+        "Name": "cart-5d8b",
+        "Namespace": "staging",
+        "Age": "37m",
+        "Labels": "app=cart,pod-template-hash=5d8b",
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "Status": "Running"
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "github-mcp-server",
+      "title": "GitHub MCP Server"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"additions\":1,\"base\":{\"ref\":\"main\",\"repo\":{\"description\":\"Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert\",\"full_name\":\"alterminder/mcgp-demo\"},\"sha\":\"1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c\"},\"body\":\"Reverts `alterminder/mcgp-demo#2` (`1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c`), restoring `decimal.ROUND_HALF_UP` in `tax.py` so `/checkout` returns HTTP `200` instead of `500` (`decimal.Inexact`).\\n\\n## Verification\\n- `.venv/bin/python -m pytest -q` \\u2014 24 passed\\n\\nMerge with **Squash** (`... (#3)`) or **Normal merge** (`Merge pull request #3 from [REDACTED]`) \\u2014 do not rebase-merge.\",\"changed_files\":1,\"closed_at\":\"2026-11-16T21:26:03Z\",\"commits\":1,\"created_at\":\"2026-11-16T21:25:31Z\",\"deletions\":1,\"draft\":false,\"head\":{\"ref\":\"demo/revert-tax-rounding\",\"repo\":{\"description\":\"Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert\",\"full_name\":\"alterminder/mcgp-demo\"},\"sha\":\"94dbd66a85ee620aa6e4f317d060d18f1015cdac\"},\"html_url\":\"https://github.[REDACTED]\",\"mergeable_state\":\"unknown\",\"merged\":true,\"merged_at\":\"2026-11-16T21:26:03Z\",\"merged_by\":\"alterminder\",\"number\":3,\"state\":\"closed\",\"title\":\"Revert \\\"Merge pull request #2 from [REDACTED]\\\"\",\"updated_at\":\"2026-11-16T21:26:03Z\",\"user\":{\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\",\"id\":3813840,\"login\":\"alterminder\",\"profile_url\":\"https://github.com/alterminder\"}}"
+    }
+  ],
+  "structuredContent": {
+    "additions": 1,
+    "base": {
+      "ref": "main",
+      "repo": {
+        "description": "Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert",
+        "full_name": "alterminder/mcgp-demo"
+      },
+      "sha": "1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c"
+    },
+    "body": "Reverts `alterminder/mcgp-demo#2` (`1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c`), restoring `decimal.ROUND_HALF_UP` in `tax.py` so `/checkout` returns HTTP `200` instead of `500` (`decimal.Inexact`).\n\n## Verification\n- `.venv/bin/python -m pytest -q` \u2014 24 passed\n\nMerge with **Squash** (`... (#3)`) or **Normal merge** (`Merge pull request #3 from [REDACTED]`) \u2014 do not rebase-merge.",
+    "changed_files": 1,
+    "closed_at": "2026-11-16T21:26:03Z",
+    "commits": 1,
+    "created_at": "2026-11-16T21:25:31Z",
+    "deletions": 1,
+    "draft": false,
+    "head": {
+      "ref": "demo/revert-tax-rounding",
+      "repo": {
+        "description": "Tiny checkout service for the MCP context graph proxy live demo: PR -> full-SHA image tag -> pod -> Grafana alert",
+        "full_name": "alterminder/mcgp-demo"
+      },
+      "sha": "94dbd66a85ee620aa6e4f317d060d18f1015cdac"
+    },
+    "html_url": "https://github.[REDACTED]",
+    "mergeable_state": "unknown",
+    "merged": true,
+    "merged_at": "2026-11-16T21:26:03Z",
+    "merged_by": "alterminder",
+    "number": 3,
+    "state": "closed",
+    "title": "Revert \"Merge pull request #2 from [REDACTED]\"",
+    "updated_at": "2026-11-16T21:26:03Z",
+    "user": {
+      "avatar_url": "https://avatars.githubusercontent.com/u/3813840",
+      "id": 3813840,
+      "login": "alterminder",
+      "profile_url": "https://github.com/alterminder"
+    }
+  },
+  "resultType": "complete"
+}

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 666" width="1180" height="666" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">Investigation, evidence and a proposal</title>
+  <desc id="d">The agent calls tools through the read-only proxy. Redacted mapped results build the graph. graph_path gives a path with receipts or a hint to fetch evidence or retry a candidate. The answer and Mermaid appear in chat; JSONL and path files retain the evidence, not chat wording. Fix it freezes fix_scope for one repository, restricts live reads and ends in a chat proposal saying nothing was written. Optional handoff copies and verifies evidence before another agent opens it through signed Relate read-only.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#b9b7a9"/></marker>
+    <style>
+      .box,.frame { fill:#ffffff; stroke:#c9c7ba; stroke-width:2; }
+      .optional { fill:#ffffff; stroke:#c9c7ba; stroke-width:2; stroke-dasharray:7 6; }
+      .graph { fill:#e8eefa; stroke:#3b6fd4; stroke-width:3; }
+      .line { fill:none; stroke:#b9b7a9; stroke-width:2; }
+      .dash { fill:none; stroke:#b9b7a9; stroke-width:2; stroke-dasharray:6 5; }
+      .h { font-size:20px; font-weight:600; fill:#1a1a1a; }
+      .s { font-size:18px; fill:#555555; }
+      .title { font-size:22px; font-weight:600; fill:#1a1a1a; }
+      .c { text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1180" height="666" rx="12" fill="#ffffff"/>
+  <text class="title" x="20" y="36">Investigation → evidence → proposal</text>
+  <rect class="frame" x="20" y="60" width="1140" height="280" rx="12"/>
+  <text class="h" x="46" y="96">Investigate, read-only</text>
+  <text class="s" x="46" y="124">New incident: new_session. Follow-up questions reuse the graph.</text>
+  <path class="dash" d="M731 190 V166 H167 V188" marker-end="url(#arrow)"/>
+  <text class="s c" x="449" y="155">Hint: fetch missing evidence, or retry a candidate key</text>
+  <rect class="box" x="46" y="190" width="242" height="124" rx="10"/>
+  <text class="h c" x="167" y="227">1. Agent calls tools</text>
+  <text class="s c" x="167" y="257">Through the proxy;</text>
+  <text class="s c" x="167" y="283">all writes refused</text>
+  <rect class="graph" x="328" y="190" width="242" height="124" rx="10"/>
+  <text class="h c" x="449" y="227">2. Graph builds itself</text>
+  <text class="s c" x="449" y="257">Redacted records,</text>
+  <text class="s c" x="449" y="283">reviewed exact joins</text>
+  <rect class="box" x="610" y="190" width="242" height="124" rx="10"/>
+  <text class="h c" x="731" y="227">3. graph_path</text>
+  <text class="s c" x="731" y="257">Path with receipts</text>
+  <text class="s c" x="731" y="283">and time order, or hint</text>
+  <rect class="box" x="892" y="190" width="242" height="124" rx="10"/>
+  <text class="h c" x="1013" y="227">4. Answer in chat</text>
+  <text class="s c" x="1013" y="257">Mermaid in the reply;</text>
+  <text class="s c" x="1013" y="283">JSONL + .rl evidence</text>
+  <line class="line" x1="288" y1="252" x2="326" y2="252" marker-end="url(#arrow)"/>
+  <line class="line" x1="570" y1="252" x2="608" y2="252" marker-end="url(#arrow)"/>
+  <line class="line" x1="852" y1="252" x2="890" y2="252" marker-end="url(#arrow)"/>
+  <path class="line" d="M950 314 V370 H167 V430" marker-end="url(#arrow)"/>
+  <text class="s c" x="449" y="394">User: “fix it” — same chat, no approval or write grant</text>
+  <rect class="frame" x="20" y="430" width="842" height="184" rx="12"/>
+  <text class="h" x="46" y="465">5. Scoped proposal (built)</text>
+  <rect class="box" x="46" y="482" width="242" height="108" rx="10"/>
+  <text class="h c" x="167" y="516">fix_scope</text>
+  <text class="s c" x="167" y="544">One repo; checked path</text>
+  <text class="s c" x="167" y="569">digest and scope ID</text>
+  <rect class="box" x="328" y="482" width="242" height="108" rx="10"/>
+  <text class="h c" x="449" y="516">Scoped live checks</text>
+  <text class="s c" x="449" y="544">Exact path resources</text>
+  <text class="s c" x="449" y="569">and reviewed dependencies</text>
+  <rect class="box" x="610" y="482" width="226" height="108" rx="10"/>
+  <text class="h c" x="723" y="516">Proposal in chat</text>
+  <text class="s c" x="723" y="544">Evidence + commands</text>
+  <text class="s c" x="723" y="569">“Nothing was written”</text>
+  <line class="line" x1="288" y1="536" x2="326" y2="536" marker-end="url(#arrow)"/>
+  <line class="line" x1="570" y1="536" x2="608" y2="536" marker-end="url(#arrow)"/>
+  <line class="dash" x1="1060" y1="314" x2="1060" y2="430" marker-end="url(#arrow)"/>
+  <text class="s c" x="1040" y="394">Optional handoff</text>
+  <rect class="optional" x="892" y="430" width="268" height="184" rx="12"/>
+  <text class="h c" x="1026" y="465">6. Another agent reads</text>
+  <text class="s c" x="1026" y="506">Private copy</text>
+  <text class="s c" x="1026" y="533">→ verify-evidence</text>
+  <text class="s c" x="1026" y="560">→ signed Relate read-only</text>
+  <text class="s c" x="1026" y="589">Trusted ledger; no write grant</text>
+  <text class="s" x="20" y="648">Paths show links, not causes. Chat wording is not stored. Executable fixes remain later work.</text>
+</svg>

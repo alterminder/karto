@@ -1,0 +1,223 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  creationTimestamp: '2026-11-16T19:18:21Z'\n  generateName: grafana-mcp-9966594d4-\n  generation: 1\n  labels:\n    app: grafana-mcp\n    pod-template-hash: 9966594d4\n  name: grafana-mcp-9966594d4-kd96w\n  namespace: mcgp-demo\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: grafana-mcp-9966594d4\n    uid: 6be99138-d83d-46a7-92a6-bc6e6d35a4af\n  resourceVersion: '135347989'\n  uid: d2ceb6b2-8644-4d05-84de-a27f1fbe307a\nspec:\n  containers:\n  - args:\n    - --transport\n    - streamable-http\n    - --address\n    - 0.0.0.0:8000\n    - --allowed-hosts\n    - host-1.example.invalid,host-1.example.invalid:443\n    - --disable-write\n    command:\n    - /app/mcp-grafana\n    env:\n    - name: GRAFANA_URL\n      value: http://host-2.example.invalid:80\n    image: grafana/mcp-grafana:2.3.0@sha256:c27248b5919d09d64ea273ca1b128b32902c6796f6e2dfcd11849d4f1363f9ed\n    imagePullPolicy: IfNotPresent\n    name: server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 3\n      periodSeconds: 10\n      successThreshold: 1\n      tcpSocket:\n        port: http\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 500m\n        memory: 512Mi\n      requests:\n        cpu: 50m\n        memory: 128Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsGroup: 1000\n    runAsNonRoot: true\n    runAsUser: 1000\n    seccompProfile:\n      type: RuntimeDefault\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    operator: Exists\n    tolerationSeconds: 300\nstatus:\n  allocatedResources:\n    cpu: 50m\n    memory: 128Mi\n  conditions:\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:23Z'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:21Z'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:35Z'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:35Z'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastProbeTime: null\n    lastTransitionTime: '2026-11-16T19:18:21Z'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 50m\n      memory: 128Mi\n    containerID: containerd:[REDACTED]\n    image: sha256:c2994f2502736b10095fb4303e4d32618e1ddc05732f8379029ef8e287db65a7\n    imageID: docker.io/grafana/mcp-grafana@sha256:c27248b5919d09d64ea273ca1b128b32902c6796f6e2dfcd11849d4f1363f9ed\n    lastState: {}\n    name: server\n    ready: true\n    resources:\n      limits:\n        cpu: 500m\n        memory: 512Mi\n      requests:\n        cpu: 50m\n        memory: 128Mi\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-11-16T19:18:34Z'\n    user:\n      linux:\n        gid: 1000\n        supplementalGroups:\n        - 1000\n        uid: 1000\n  observedGeneration: 1\n  phase: Running\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: 500m\n      memory: 512Mi\n    requests:\n      cpu: 28m\n      memory: 128Mi\n  startTime: '2026-11-16T19:18:21Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "creationTimestamp": "2026-11-16T19:18:21Z",
+      "generateName": "grafana-mcp-9966594d4-",
+      "generation": 1,
+      "labels": {
+        "app": "grafana-mcp",
+        "pod-template-hash": "9966594d4"
+      },
+      "name": "grafana-mcp-9966594d4-kd96w",
+      "namespace": "mcgp-demo",
+      "ownerReferences": [
+        {
+          "apiVersion": "apps/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "ReplicaSet",
+          "name": "grafana-mcp-9966594d4",
+          "uid": "6be99138-d83d-46a7-92a6-bc6e6d35a4af"
+        }
+      ],
+      "resourceVersion": "135347989",
+      "uid": "d2ceb6b2-8644-4d05-84de-a27f1fbe307a"
+    },
+    "spec": {
+      "containers": [
+        {
+          "args": [
+            "--transport",
+            "streamable-http",
+            "--address",
+            "0.0.0.0:8000",
+            "--allowed-hosts",
+            "host-1.example.invalid,host-1.example.invalid:443",
+            "--disable-write"
+          ],
+          "command": [
+            "/app/mcp-grafana"
+          ],
+          "env": [
+            {
+              "name": "GRAFANA_URL",
+              "value": "http://host-2.example.invalid:80"
+            }
+          ],
+          "image": "grafana/mcp-grafana:2.3.0@sha256:c27248b5919d09d64ea273ca1b128b32902c6796f6e2dfcd11849d4f1363f9ed",
+          "imagePullPolicy": "IfNotPresent",
+          "name": "server",
+          "ports": [
+            {
+              "containerPort": 8000,
+              "name": "http",
+              "protocol": "TCP"
+            }
+          ],
+          "readinessProbe": {
+            "failureThreshold": 3,
+            "periodSeconds": 10,
+            "successThreshold": 1,
+            "tcpSocket": {
+              "port": "http"
+            },
+            "timeoutSeconds": 1
+          },
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "50m",
+              "memory": "128Mi"
+            }
+          },
+          "securityContext": {
+            "allowPrivilegeEscalation": false,
+            "capabilities": {
+              "drop": [
+                "ALL"
+              ]
+            },
+            "readOnlyRootFilesystem": true
+          },
+          "terminationMessagePath": "/dev/termination-log",
+          "terminationMessagePolicy": "File"
+        }
+      ],
+      "dnsPolicy": "ClusterFirst",
+      "enableServiceLinks": true,
+      "preemptionPolicy": "PreemptLowerPriority",
+      "priority": 0,
+      "restartPolicy": "Always",
+      "schedulerName": "default-scheduler",
+      "securityContext": {
+        "runAsGroup": 1000,
+        "runAsNonRoot": true,
+        "runAsUser": 1000,
+        "seccompProfile": {
+          "type": "RuntimeDefault"
+        }
+      },
+      "terminationGracePeriodSeconds": 30,
+      "tolerations": [
+        {
+          "effect": "NoExecute",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        },
+        {
+          "effect": "NoExecute",
+          "operator": "Exists",
+          "tolerationSeconds": 300
+        }
+      ]
+    },
+    "status": {
+      "allocatedResources": {
+        "cpu": "50m",
+        "memory": "128Mi"
+      },
+      "conditions": [
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:23Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodReadyToStartContainers"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:21Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "Initialized"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:35Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "Ready"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:35Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "ContainersReady"
+        },
+        {
+          "lastProbeTime": null,
+          "lastTransitionTime": "2026-11-16T19:18:21Z",
+          "observedGeneration": 1,
+          "status": "True",
+          "type": "PodScheduled"
+        }
+      ],
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "50m",
+            "memory": "128Mi"
+          },
+          "containerID": "containerd:[REDACTED]",
+          "image": "sha256:c2994f2502736b10095fb4303e4d32618e1ddc05732f8379029ef8e287db65a7",
+          "imageID": "docker.io/grafana/mcp-grafana@sha256:c27248b5919d09d64ea273ca1b128b32902c6796f6e2dfcd11849d4f1363f9ed",
+          "lastState": {},
+          "name": "server",
+          "ready": true,
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "memory": "512Mi"
+            },
+            "requests": {
+              "cpu": "50m",
+              "memory": "128Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": true,
+          "state": {
+            "running": {
+              "startedAt": "2026-11-16T19:18:34Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 1000,
+              "supplementalGroups": [
+                1000
+              ],
+              "uid": 1000
+            }
+          }
+        }
+      ],
+      "observedGeneration": 1,
+      "phase": "Running",
+      "qosClass": "Burstable",
+      "resources": {
+        "limits": {
+          "cpu": "500m",
+          "memory": "512Mi"
+        },
+        "requests": {
+          "cpu": "28m",
+          "memory": "128Mi"
+        }
+      },
+      "startTime": "2026-11-16T19:18:21Z"
+    }
+  }
+}

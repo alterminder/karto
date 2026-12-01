@@ -1,0 +1,1 @@
+{"hints": [], "outcome": "found", "record": "route_shape", "recorded_at": "2026-11-24T16:08:58.218698Z", "schema_version": 1, "start": {"type": "Certificate"}, "steps": [{"edge_type": "SECURES", "join_rule": "Certificate.namespace+secret_name -> Ingress.namespace+secret_names[*]", "produced_by": [["kubernetes", "resources_list"]]}], "types": ["Certificate", "Ingress"]}

@@ -1,0 +1,169 @@
+# CB-11 example: agentgateway v1.7.0 scoped route with downstream mTLS and
+# the verified agent identity forwarded to scope-check. Deployment-shaped
+# (homelab hosts and paths); the runnable, runtime-tested variant is built in
+# tests/test_scope_binding_e2e.py against the pinned binary with throwaway
+# test certs. Field names verified against the v1.7.0 schema/config.json and
+# schema-derived config reference:
+#   gateways.*.tls.{cert,key,root}        downstream TLS; root enables mTLS
+#   routes[].policies.transformations     request.remove strips client-supplied
+#                                         identity headers from the request
+#                                         BEFORE BACKEND forwarding. NOTE the
+#                                         pinned v1.7.0 order: extAuthz runs
+#                                         BEFORE transformations, so this
+#                                         strip does NOT protect the checker;
+#                                         it keeps spoofed copies away from
+#                                         the upstream. (A `set` here would
+#                                         also be dead: remove applies after
+#                                         set within one transformation.)
+#   extAuthz.protocol.http.addRequestHeaders  CEL-computed headers on the
+#                                         SEPARATE authorization request;
+#                                         this is the checker's protection:
+#                                         the identity headers are computed
+#                                         from source.tls and OVERWRITE any
+#                                         included client copy
+# CEL identity fields (crates/agentgateway/src/cel/types.rs + transport/tls.rs
+# at v1.7.0): SourceContext flattens TlsInfo, so `source.spiffeId` is the first
+# spiffe:// URI SAN of the VERIFIED downstream client certificate and
+# `source.certificate` is that certificate's PEM. Both are absent without a
+# client cert; an absent/failed CEL value makes addRequestHeaders REMOVE the
+# header (http/mod.rs apply_header), so the injected headers are absent too,
+# and scope-check denies a bound token when either header is missing.
+#
+# The token side: `karto issue-token --agent-id spiffe://... --agent-cert
+# agent.pem` signs cnf.x5t#S256 (RFC 8705 §3.1 certificate thumbprint). The
+# checker re-derives the thumbprint from the forwarded PEM and requires the
+# forwarded SPIFFE ID to be the certificate's first SPIFFE URI SAN. The SPIFFE
+# ID claim (--agent-id) is what a human reads and audits; the thumbprint is
+# what actually binds, so certificate re-issuance (SPIRE rotation) needs a
+# re-issued token — tokens live ≤ 15 min, SVIDs typically 1 h.
+
+config:
+  adminAddr: "off"
+  statsAddr: "off"
+  readinessAddr: "off"
+  # Set a session key: without one v1.7.0 generates a key and rewrites this
+  # file, and the delayed reload can drop session state mid-run (CB-5).
+  session:
+    key: "<openssl rand -hex 32>"
+
+gateways:
+  karto:
+    bindAddress: 0.0.0.0
+    port: 8443
+    tls:
+      cert: /etc/gateway-tls/tls.crt   # gateway serving cert
+      key: /etc/gateway-tls/tls.key
+      root: /etc/gateway-tls/ca.crt    # client-cert trust root (SPIRE bundle)
+                                       # -> the listener REQUIRES mTLS
+
+routes:
+  # POST route: metadata mode keeps refusals inside the MCP session (the
+  # homelab #312 repair). GET/DELETE take the plain fail-closed route below.
+  - gateways: [karto]
+    matches:
+      - path: {pathPrefix: /scoped/mcp}
+        method: POST
+    policies:
+      jwtAuth:
+        mode: strict
+        issuer: karto-scope-issuer
+        audiences: [agentgateway-scoped]
+        jwks: {file: /etc/scope/jwks.json}
+      mcpAuthorization:
+        rules:
+          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "pods_list_in_namespace", "events_list", "pods_delete"]'
+      # CB-11: the checker's identity comes ONLY from the extAuthz
+      # addRequestHeaders below: extAuthz builds a separate authorization
+      # request and computes/overwrites the identity headers from
+      # source.tls, so a client-supplied copy cannot reach scope-check even
+      # though extAuthz runs BEFORE transformations in v1.7.0. This strip
+      # sanitizes the request the BACKEND sees (and a `set` here would be
+      # dead anyway: remove applies after set). With no client cert the
+      # addRequestHeaders CEL values are absent, the headers are removed,
+      # and scope-check denies a bound token.
+      transformations:
+        request:
+          remove: [x-agent-spiffe-id, x-agent-client-cert, x-scope-check-mode, x-scope-check-require-binding]
+      extAuthz:
+        host: 127.0.0.1:8085
+        protocol:
+          http:
+            addRequestHeaders:
+              x-scope-token: 'jwt.rawToken.unredacted()'
+              x-scope-check-mode: '"metadata"'
+              # CB-11 option 1: this listener's boundary is mTLS + a bound
+              # token — scope-check refuses any token without a valid cnf
+              # claim here. Gateway-set (overwrites client copies); the
+              # header can only make checks stricter. A client copy on the
+              # old 8084 routes never reaches the checker anyway: HTTP
+              # extAuthz forwards only Authorization + these headers.
+              x-scope-check-require-binding: '"true"'
+              # Computed from source.tls on the incoming request and
+              # OVERWRITING any client copy (OverwriteIfExistsOrAdd in
+              # ext_authz.rs): this, not the transformation, is what makes
+              # the checker's identity gateway-set only.
+              x-agent-spiffe-id: 'source.spiffeId'
+              x-agent-client-cert: 'base64Encode(source.certificate)'
+            metadata:
+              allow: 'json(response.body).allow'
+              denyBody: 'json(response.body).denyBody'
+        includeRequestBody: {maxRequestBytes: 65536}
+        failureMode: deny
+      directResponse:
+        conditional:
+          - condition: 'has(extauthz.allow) && type(extauthz.allow) == bool && extauthz.allow == false && has(extauthz.denyBody) && type(extauthz.denyBody) == string && extauthz.denyBody != ""'
+            status: 200
+            headers: {content-type: '"application/json"'}
+            bodyExpression: extauthz.denyBody
+          - condition: '!(has(extauthz.allow) && type(extauthz.allow) == bool && extauthz.allow == true)'
+            status: 403
+            body: forbidden
+    backends:
+      - backend: scoped-mcp
+
+  # GET (SSE stream) / DELETE (session end): no metadata expressions, so the
+  # response is never buffered (homelab #312). Same identity forwarding.
+  - gateways: [karto]
+    matches:
+      - path: {pathPrefix: /scoped/mcp}
+    policies:
+      jwtAuth:
+        mode: strict
+        issuer: karto-scope-issuer
+        audiences: [agentgateway-scoped]
+        jwks: {file: /etc/scope/jwks.json}
+      mcpAuthorization:
+        rules:
+          - 'mcp.tool.target == "kubernetes" && mcp.tool.name in ["pods_get", "pods_list_in_namespace", "events_list", "pods_delete"]'
+      transformations:
+        request:
+          remove: [x-agent-spiffe-id, x-agent-client-cert, x-scope-check-mode, x-scope-check-require-binding]
+      extAuthz:
+        host: 127.0.0.1:8085
+        protocol:
+          http:
+            addRequestHeaders:
+              x-scope-token: 'jwt.rawToken.unredacted()'
+              x-scope-check-require-binding: '"true"'
+              x-agent-spiffe-id: 'source.spiffeId'
+              x-agent-client-cert: 'base64Encode(source.certificate)'
+        includeRequestBody: {maxRequestBytes: 65536}
+        failureMode: deny
+    backends:
+      - backend: scoped-mcp
+
+backends:
+  - name: scoped-mcp
+    mcp:
+      prefixMode: always
+      failureMode: failClosed
+      targets:
+        - name: kubernetes
+          mcp:
+            host: http://kubernetes-mcp-writer.mcgp-demo.svc.cluster.local.:8081/mcp
+          policies:
+            backendAuth:
+              key:
+                value: {file: /var/run/mcp-tokens/kubernetes-writer}
+                location:
+                  header: {name: Authorization, prefix: "Bearer "}

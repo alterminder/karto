@@ -1,0 +1,58 @@
+[
+  {
+    "seq": 1,
+    "tool": "kubernetes_pods_get",
+    "arguments": {
+      "name": "catalog-6c7d",
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T15:33:01.907146Z",
+    "ended_at": "2026-11-24T15:33:02.002981Z",
+    "is_error": false
+  },
+  {
+    "seq": 2,
+    "tool": "graph_path",
+    "arguments": {
+      "start": "Pod:shop/catalog-6c7d",
+      "end_type": "PullRequest"
+    },
+    "started_at": "2026-11-24T15:33:03.808579Z",
+    "ended_at": "2026-11-24T15:33:03.808579Z",
+    "is_error": false
+  },
+  {
+    "seq": 3,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "demo",
+      "repo": "shop-catalog",
+      "sha": "41dabae7b9269b285d97d343465fadf2fc075403"
+    },
+    "started_at": "2026-11-24T15:33:05.681529Z",
+    "ended_at": "2026-11-24T15:33:05.689948Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "kubernetes_resources_list",
+    "arguments": {
+      "apiVersion": "kargo.akuity.io/v1alpha1",
+      "kind": "Freight",
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T15:33:07.488437Z",
+    "ended_at": "2026-11-24T15:33:07.499096Z",
+    "is_error": false
+  },
+  {
+    "seq": 5,
+    "tool": "evidence_query",
+    "arguments": {
+      "text": "shop-catalog 41dabae7b9269b285d97d343465fadf2fc075403"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  }
+]

@@ -1,0 +1,43 @@
+id: 08-cert-expired
+title: Expired TLS certificate affecting payments.demo
+question: Clients get TLS errors calling payments.demo. What is affected?
+intent: Identify expired Certificate shop/payments-tls and its TLS consumers (Ingress/Gateway),
+  stopping honestly with no Ingress -> Pod link.
+recorded_outcome:
+  start: Certificate:shop/payments-tls
+  end: Ingress
+  found: true
+  partial: false
+  hops:
+  - from: Certificate:shop/payments-tls
+    edge: SECURES
+    to: Ingress:shop/payments-ingress
+kind: partial
+model: claude-opus-5-5
+recorded_at: '2026-11-24T16:08:43.403182Z'
+mcgp_git_sha: cb5c5b625d23d9396e93932fd99d4c1ad4c81206
+run_id: 0ecf4071cf4a4e52a0bb27077504d7d7
+tool_call_count: 10
+answer_unsupported_claims:
+- quote: Any client calling `payments.demo` or `www.payments.demo` through the `shop/payments-ingress`
+    Ingress gets that expired certificate.
+  reason: The Secret payload and live TLS handshake were never read (blocked by Secret
+    policy, acknowledged later in the answer), so actual served certificate bytes
+    are unverified; also shop/payments-ingress lists host payments.demo only (not
+    www.payments.demo).
+- quote: 'It serves the `payments-tls` secret for `payments.demo`, so all TLS traffic
+    for these hosts is affected:'
+  reason: Only the Ingress TLS spec reference and Certificate status were read, not
+    the Secret bytes or live TLS handshake, so asserting that it actually serves the
+    expired certificate for all listed hosts is unverified.
+- quote: '`www.payments.demo`, which is on the certificate but isn''t listed as a
+    host on this Ingress.'
+  reason: While the membership facts are true, placing www.payments.demo under 'all
+    TLS traffic for these hosts is affected' under Ingress shop/payments-ingress attributes
+    an Ingress route not present in the Ingress spec.
+- quote: The firing alerts (`CheckoutHigh5xx`, and an OOMKill of `payments-9a1b` on
+    2026-11-15) are older than the expiry and aren't connected to the certificate
+    in the graph.
+  reason: The OOMKill of payments-9a1b was observed as a Kubernetes Warning Event
+    (OOMKilling/BackOff), not a Grafana firing alert; the firing alert rules listed
+    were CheckoutHigh5xx and PrometheusConfigReloadFailed.

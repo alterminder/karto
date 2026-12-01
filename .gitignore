@@ -1,0 +1,12 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.qoder/
+/evidence/
+agent-acceptance/
+eval/runs/
+research/
+dist/

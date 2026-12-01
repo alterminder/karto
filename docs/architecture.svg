@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 846" width="1180" height="846" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">MCP context graph proxy architecture</title>
+  <desc id="d">One agent per proxy process and port. Before dispatch, the policy refuses all write tools and restricts proposal reads. Allowed results return unchanged to the agent (log reads excepted — `pods_log`, `query_loki_logs`: line-bounded and redacted before seen, metadata only in the graph); a redacted copy is mapped into one in-memory Relate graph per run UUID. graph_path reads it and returns time order, receipts and Mermaid to chat. fix_scope freezes a proposal, new_session and Connections Apply reset the graph. The viewer reads it; the per-run ledger retains evidence. Optional handoff copies, verifies and serves evidence through separate signed Relate read-only.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#b9b7a9"/></marker>
+    <style>
+      .box,.frame { fill:#ffffff; stroke:#c9c7ba; stroke-width:2; }
+      .graph { fill:#e8eefa; stroke:#3b6fd4; stroke-width:3; }
+      .line { fill:none; stroke:#b9b7a9; stroke-width:2; }
+      .h { font-size:20px; font-weight:600; fill:#1a1a1a; }
+      .s,.l { font-size:18px; fill:#555555; }
+      .title { font-size:22px; font-weight:600; fill:#1a1a1a; }
+      .c { text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1180" height="846" rx="12" fill="#ffffff"/>
+  <text class="title" x="20" y="36">Mapped, redacted read results build an incident graph</text>
+  <rect class="box" x="210" y="60" width="360" height="88" rx="10"/>
+  <text class="h c" x="390" y="98">Agent</text>
+  <text class="s c" x="390" y="126">Answer + diagram in chat</text>
+  <line class="line" x1="356" y1="148" x2="356" y2="242" marker-end="url(#arrow)"/>
+  <line class="line" x1="424" y1="242" x2="424" y2="150" marker-end="url(#arrow)"/>
+  <text class="l" x="344" y="182" text-anchor="end">tool calls</text>
+  <text class="l" x="436" y="182">results unchanged*</text>
+  <rect class="frame" x="20" y="202" width="740" height="554" rx="12"/>
+  <text class="h" x="46" y="230">MCP proxy · one graph per process / run UUID</text>
+  <rect class="box" x="46" y="244" width="688" height="90" rx="10"/>
+  <text class="h c" x="390" y="278">Write tools refused before dispatch</text>
+  <text class="s c" x="390" y="308">Reads as-is (log reads bounded + redacted); fix_scope limits proposal reads</text>
+  <path class="line" d="M734 288 H794 V556"/>
+  <line class="line" x1="794" y1="288" x2="820" y2="288" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line class="line" x1="794" y1="420" x2="820" y2="420" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line class="line" x1="794" y1="552" x2="820" y2="552" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="s" x="828" y="226">User-managed MCP upstreams</text>
+  <rect class="box" x="820" y="246" width="320" height="84" rx="10"/>
+  <text class="h c" x="980" y="294">GitHub MCP</text>
+  <rect class="box" x="820" y="378" width="320" height="84" rx="10"/>
+  <text class="h c" x="980" y="426">Kubernetes MCP</text>
+  <rect class="box" x="820" y="510" width="320" height="84" rx="10"/>
+  <text class="h c" x="980" y="558">Grafana MCP</text>
+  <line class="line" x1="196" y1="334" x2="196" y2="364" marker-end="url(#arrow)"/>
+  <text class="s" x="210" y="355">capture copy only</text>
+  <rect class="box" x="46" y="366" width="300" height="84" rx="10"/>
+  <text class="h c" x="196" y="402">Redaction</text>
+  <text class="s c" x="196" y="431">Rewrites only log-read results</text>
+  <rect class="box" x="410" y="366" width="324" height="84" rx="10"/>
+  <text class="h c" x="572" y="402">Mapper</text>
+  <text class="s c" x="572" y="431">Reviewed YAML + exact joins</text>
+  <line class="line" x1="346" y1="408" x2="408" y2="408" marker-end="url(#arrow)"/>
+  <path class="line" d="M572 450 V471 H196 V486" marker-end="url(#arrow)"/>
+  <rect class="graph" x="46" y="488" width="300" height="108" rx="10"/>
+  <text class="h c" x="196" y="523">Relate (:memory:)</text>
+  <text class="s c" x="196" y="552">Calls on every hop</text>
+  <text class="s c" x="196" y="578">Discard on reset / process end</text>
+  <rect class="box" x="410" y="488" width="324" height="108" rx="10"/>
+  <text class="h c" x="572" y="523">graph_path + fix_scope</text>
+  <text class="s c" x="572" y="552">Path + time + Mermaid → chat</text>
+  <text class="s c" x="572" y="578">Scope → exact reads + proposal</text>
+  <line class="line" x1="410" y1="542" x2="348" y2="542" marker-end="url(#arrow)"/>
+  <path class="line" d="M572 596 V611 H196 V626" marker-end="url(#arrow)"/>
+  <rect class="box" x="46" y="628" width="300" height="100" rx="10"/>
+  <text class="h c" x="196" y="662">Per-run evidence ledger</text>
+  <text class="s c" x="196" y="689">JSONL + path_000N.rl + stats</text>
+  <text class="s c" x="196" y="714">No shared evidence_query yet</text>
+  <path class="line" d="M410 678 H378 V570 H348" marker-end="url(#arrow)"/>
+  <rect class="box" x="410" y="628" width="324" height="100" rx="10"/>
+  <text class="h c" x="572" y="662">Viewer + Connections</text>
+  <text class="s c" x="572" y="689">Read-only graph; answer focus</text>
+  <text class="s c" x="572" y="714">new_session / Apply → reset</text>
+  <rect class="box" x="820" y="642" width="320" height="100" rx="10"/>
+  <text class="h c" x="980" y="664">Optional handoff (built)</text>
+  <text class="s c" x="980" y="687">Copy → verify-evidence</text>
+  <text class="s c" x="980" y="711">Signed Relate read-only</text>
+  <text class="s c" x="980" y="735">handoff-config: host paths</text>
+  <path class="line" d="M196 728 V780 H980 V744" marker-end="url(#arrow)"/>
+  <text class="s" x="20" y="808">One agent / process / port; all HTTP clients share the graph. Protocol sessions are metadata.</text>
+  <text class="s" x="20" y="834">Write-first overrides; Other MCP fails closed. Handoff assumes a trusted ledger, not write permission. *Log reads (pods_log, query_loki_logs): bounded, redacted, metadata-only.</text>
+</svg>

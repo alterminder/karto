@@ -1,0 +1,19 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"repository\":\"ghcr.io/demo/shop-checkout\",\"tag\":\"1c1c15b53360a54ddf089e56e7153f1ad769fa10\",\"digest\":\"sha256:c7761e58969f7edd498186641b2021e8477e1bcd230de4cf3435242da4a40d14\",\"media_type\":\"application/vnd.oci.image.manifest.v1+json\",\"created\":\"2026-11-15T10:02:00Z\",\"labels\":{\"org.opencontainers.image.revision\":\"1c1c15b53360a54ddf089e56e7153f1ad769fa10\",\"org.opencontainers.image.source\":\"https://github.com/demo/shop\"}}"
+    }
+  ],
+  "structuredContent": {
+    "repository": "ghcr.io/demo/shop-checkout",
+    "tag": "1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+    "digest": "sha256:c7761e58969f7edd498186641b2021e8477e1bcd230de4cf3435242da4a40d14",
+    "media_type": "application/vnd.oci.image.manifest.v1+json",
+    "created": "2026-11-15T10:02:00Z",
+    "labels": {
+      "org.opencontainers.image.revision": "1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+      "org.opencontainers.image.source": "https://github.com/demo/shop"
+    }
+  }
+}

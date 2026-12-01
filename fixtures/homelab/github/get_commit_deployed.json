@@ -1,0 +1,44 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "github-mcp-server",
+      "title": "GitHub MCP Server"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"author\":{\"avatar_url\":\"https://avatars.githubusercontent.com/u/3813840\",\"id\":3813840,\"login\":\"alterminder\",\"profile_url\":\"https://github.com/alterminder\"},\"commit\":{\"author\":{\"date\":\"2026-11-17T12:24:48Z\",\"email\":\"3813840+alterminder@users.noreply.github.com\",\"name\":\"alterminder\"},\"committer\":{\"date\":\"2026-11-17T12:24:48Z\",\"email\":\"author@example.invalid\",\"name\":\"GitHub\"},\"message\":\"Merge pull request #5 from alterminder/fix/amd64-demo-build\\n\\nfix: build checkout image for the amd64 homelab\"},\"committer\":{\"avatar_url\":\"https://avatars.githubusercontent.com/u/19864447\",\"id\":19864447,\"login\":\"web-flow\",\"profile_url\":\"https://github.com/web-flow\"},\"html_url\":\"https://github.[REDACTED]\",\"sha\":\"5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\"}"
+    }
+  ],
+  "structuredContent": {
+    "author": {
+      "avatar_url": "https://avatars.githubusercontent.com/u/3813840",
+      "id": 3813840,
+      "login": "alterminder",
+      "profile_url": "https://github.com/alterminder"
+    },
+    "commit": {
+      "author": {
+        "date": "2026-11-17T12:24:48Z",
+        "email": "3813840+alterminder@users.noreply.github.com",
+        "name": "alterminder"
+      },
+      "committer": {
+        "date": "2026-11-17T12:24:48Z",
+        "email": "author@example.invalid",
+        "name": "GitHub"
+      },
+      "message": "Merge pull request #5 from alterminder/fix/amd64-demo-build\n\nfix: build checkout image for the amd64 homelab"
+    },
+    "committer": {
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447",
+      "id": 19864447,
+      "login": "web-flow",
+      "profile_url": "https://github.com/web-flow"
+    },
+    "html_url": "https://github.[REDACTED]",
+    "sha": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+  },
+  "resultType": "complete"
+}

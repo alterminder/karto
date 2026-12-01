@@ -1,0 +1,105 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: checkout-7f9c\n  namespace: shop\n  uid: 6f1c2a3e-4b5d-4e7f-8a9b-0c1d2e3f4a5b\n  creationTimestamp: '2026-11-15T10:02:50Z'\n  labels:\n    app: checkout\n    pod-template-hash: 7f9c\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: checkout-7f9c\n    uid: 4a1b2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d\n  annotations:\n    demo.io/ci-token: not-a-real-secret\nspec:\n  serviceAccountName: checkout\n  containers:\n  - name: checkout\n    image: ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10\n    imagePullPolicy: IfNotPresent\n    ports:\n    - containerPort: 8080\n      protocol: TCP\n    env:\n    - name: GITHUB_TOKEN\n      value: ghp_1234567890abcdefghijklmnopqrstuvwxyz\n    - name: LOG_LEVEL\n      value: info\n    - name: SERVICE_NAME\n      value: checkout\n    resources:\n      requests:\n        cpu: 100m\n        memory: 128Mi\n      limits:\n        cpu: 500m\n        memory: 512Mi\n    envFrom:\n    - secretRef:\n        name: checkout-git\n  nodeName: shop-worker-3\n  restartPolicy: Always\nstatus:\n  phase: Running\n  startTime: '2026-11-15T10:03:00Z'\n  podIP: 10.42.1.17\n  hostIP: 10.42.0.1\n  containerStatuses:\n  - name: checkout\n    image: ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10\n    imageID: ghcr.io/demo/shop-checkout@sha256:c7761e58969f7edd498186641b2021e8477e1bcd230de4cf3435242da4a40d14\n    ready: true\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-11-15T10:03:00Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "name": "checkout-7f9c",
+      "namespace": "shop",
+      "uid": "6f1c2a3e-4b5d-4e7f-8a9b-0c1d2e3f4a5b",
+      "creationTimestamp": "2026-11-15T10:02:50Z",
+      "labels": {
+        "app": "checkout",
+        "pod-template-hash": "7f9c"
+      },
+      "ownerReferences": [
+        {
+          "apiVersion": "apps/v1",
+          "blockOwnerDeletion": true,
+          "controller": true,
+          "kind": "ReplicaSet",
+          "name": "checkout-7f9c",
+          "uid": "4a1b2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      ],
+      "annotations": {
+        "demo.io/ci-token": "not-a-real-secret"
+      }
+    },
+    "spec": {
+      "serviceAccountName": "checkout",
+      "containers": [
+        {
+          "name": "checkout",
+          "image": "ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "imagePullPolicy": "IfNotPresent",
+          "ports": [
+            {
+              "containerPort": 8080,
+              "protocol": "TCP"
+            }
+          ],
+          "env": [
+            {
+              "name": "GITHUB_TOKEN",
+              "value": "ghp_1234567890abcdefghijklmnopqrstuvwxyz"
+            },
+            {
+              "name": "LOG_LEVEL",
+              "value": "info"
+            },
+            {
+              "name": "SERVICE_NAME",
+              "value": "checkout"
+            }
+          ],
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "500m",
+              "memory": "512Mi"
+            }
+          },
+          "envFrom": [
+            {
+              "secretRef": {
+                "name": "checkout-git"
+              }
+            }
+          ]
+        }
+      ],
+      "nodeName": "shop-worker-3",
+      "restartPolicy": "Always"
+    },
+    "status": {
+      "phase": "Running",
+      "startTime": "2026-11-15T10:03:00Z",
+      "podIP": "10.42.1.17",
+      "hostIP": "10.42.0.1",
+      "containerStatuses": [
+        {
+          "name": "checkout",
+          "image": "ghcr.io/demo/shop-checkout:1c1c15b53360a54ddf089e56e7153f1ad769fa10",
+          "imageID": "ghcr.io/demo/shop-checkout@sha256:c7761e58969f7edd498186641b2021e8477e1bcd230de4cf3435242da4a40d14",
+          "ready": true,
+          "restartCount": 0,
+          "started": true,
+          "state": {
+            "running": {
+              "startedAt": "2026-11-15T10:03:00Z"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

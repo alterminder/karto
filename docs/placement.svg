@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 648" width="1180" height="648" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">Where the proxy sits</title>
+  <desc id="d">Connections mode selects direct user-managed MCP servers or agentgateway 1.7.0 through explicit prefix routes plus unrouted direct servers. GitHub reads can go through the gateway's /github-read/mcp route (CB-13), which injects a read-only GitHub credential, or stay direct with the user's own token. Unassigned tools fail closed; missing hints require reviewed reads. The gateway owns identity and downstream credentials; the proxy independently denies writes. The proxy maps redacted reads and adds graph_path, new_session and fix_scope. One agent per process and port; all HTTP clients share one graph.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#b9b7a9"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #c9c7ba; stroke-width: 2; }
+      .frame { fill: #ffffff; stroke: #c9c7ba; stroke-width: 2; }
+      .graph { fill: #e8eefa; stroke: #3b6fd4; stroke-width: 3; }
+      .line { fill: none; stroke: #b9b7a9; stroke-width: 2; }
+      .h { font-size: 20px; font-weight: 600; fill: #1a1a1a; }
+      .s { font-size: 17px; fill: #555555; }
+      .u { font-size: 17px; fill: #1a1a1a; }
+      .title { font-size: 22px; font-weight: 600; fill: #1a1a1a; }
+      .c { text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect width="1180" height="648" rx="12" fill="#ffffff"/>
+  <text class="title" x="20" y="36">One agent / process / port; HTTP clients share its graph; upstream writes denied</text>
+
+  <!-- Left: without a gateway -->
+  <rect class="frame" x="20" y="60" width="560" height="564" rx="12"/>
+  <text class="h" x="46" y="96">Without a gateway</text>
+  <text class="s" x="46" y="122">User-managed servers: URL or stdio command.</text>
+
+  <rect class="box" x="140" y="150" width="320" height="64" rx="10"/>
+  <text class="h c" x="300" y="189">Agent</text>
+
+  <line class="line" x1="300" y1="235" x2="300" y2="216" marker-end="url(#arrow)"/>
+  <line class="line" x1="300" y1="235" x2="300" y2="254" marker-end="url(#arrow)"/>
+  <text class="s" x="316" y="241">tool calls and results</text>
+
+  <rect class="graph" x="140" y="256" width="320" height="100" rx="10"/>
+  <text class="h c" x="300" y="292">Context graph proxy</text>
+  <text class="s c" x="300" y="320">Maps redacted read results</text>
+  <text class="s c" x="300" y="344">graph_path, new_session, fix_scope</text>
+
+  <path class="line" d="M300 356 V510"/>
+  <text class="s" x="316" y="440">three upstreams</text>
+  <path class="line" d="M120 532 V510 H480 V532" />
+  <line class="line" x1="120" y1="510" x2="120" y2="532" marker-end="url(#arrow)"/>
+  <line class="line" x1="300" y1="510" x2="300" y2="532" marker-end="url(#arrow)"/>
+  <line class="line" x1="480" y1="510" x2="480" y2="532" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="40" y="534" width="160" height="64" rx="10"/>
+  <text class="u c" x="120" y="572">GitHub MCP</text>
+  <rect class="box" x="220" y="534" width="160" height="64" rx="10"/>
+  <text class="u c" x="300" y="572">Kubernetes MCP</text>
+  <rect class="box" x="400" y="534" width="160" height="64" rx="10"/>
+  <text class="u c" x="480" y="572">Grafana MCP</text>
+
+  <!-- Right: with an aggregator or gateway -->
+  <rect class="frame" x="600" y="60" width="560" height="564" rx="12"/>
+  <text class="h" x="626" y="96">Gateway mode (recommended: agentgateway)</text>
+  <text class="s" x="626" y="122">Explicit prefix routes select reviewed mappings.</text>
+
+  <rect class="box" x="720" y="150" width="320" height="64" rx="10"/>
+  <text class="h c" x="880" y="189">Agent</text>
+
+  <line class="line" x1="880" y1="235" x2="880" y2="216" marker-end="url(#arrow)"/>
+  <line class="line" x1="880" y1="235" x2="880" y2="254" marker-end="url(#arrow)"/>
+  <text class="s" x="896" y="241">tool calls and results</text>
+
+  <rect class="graph" x="720" y="256" width="320" height="100" rx="10"/>
+  <text class="h c" x="880" y="292">Context graph proxy</text>
+  <text class="s c" x="880" y="320">Maps redacted read results</text>
+  <text class="s c" x="880" y="344">graph_path, new_session, fix_scope</text>
+
+  <line class="line" x1="880" y1="374" x2="880" y2="358" marker-end="url(#arrow)"/>
+  <line class="line" x1="880" y1="374" x2="880" y2="390" marker-end="url(#arrow)"/>
+  <text class="s" x="896" y="380">unassigned: refused</text>
+
+  <rect class="box" x="720" y="392" width="320" height="100" rx="10"/>
+  <text class="h c" x="880" y="428">agentgateway 1.7.0</text>
+  <text class="s c" x="880" y="456">Identity, authorization, guardrails</text>
+  <text class="s c" x="880" y="480">Credentials, connections, telemetry</text>
+
+  <path class="line" d="M880 492 V510"/>
+  <path class="line" d="M880 510 H700"/>
+  <path class="line" d="M880 510 H1060 V532"/>
+  <line class="line" x1="700" y1="510" x2="700" y2="532" marker-end="url(#arrow)"/>
+  <line class="line" x1="880" y1="510" x2="880" y2="532" marker-end="url(#arrow)"/>
+  <line class="line" x1="1060" y1="510" x2="1060" y2="532" marker-end="url(#arrow)"/>
+  <text class="s" x="626" y="505">GitHub via /github-read/mcp</text>
+
+  <rect class="box" x="620" y="534" width="160" height="64" rx="10"/>
+  <text class="u c" x="700" y="572">GitHub MCP</text>
+  <rect class="box" x="800" y="534" width="160" height="64" rx="10"/>
+  <text class="u c" x="880" y="572">Kubernetes MCP</text>
+  <rect class="box" x="980" y="534" width="160" height="64" rx="10"/>
+  <text class="u c" x="1060" y="572">Grafana MCP</text>
+</svg>

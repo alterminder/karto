@@ -1,0 +1,46 @@
+[project]
+name = "karto"
+version = "0.1.0"
+description = "MCP proxy that builds a per-session Relate context graph from tool calls"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "relate-db==1.4.0",
+    "fastmcp==4.2.6",
+    "pyyaml==6.0.4",
+    "pyjwt==2.15.1",
+    "cryptography==50.0.2",
+    "markdown-it-py==4.3.0",
+]
+
+[project.optional-dependencies]
+relate-viz = ["neo4j-viz==1.14.0"]
+
+[project.scripts]
+karto = "karto.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/karto"]
+
+# Ship the replay config, mappings and fixtures inside the wheel so an installed
+# `karto demo` runs from any directory with no checkout (see resources.py).
+[tool.hatch.build.targets.wheel.force-include]
+"proxy.yaml" = "karto/_resources/proxy.yaml"
+"mappings" = "karto/_resources/mappings"
+"fixtures" = "karto/_resources/fixtures"
+"examples/scoped-gateway/scope-rules.yaml" = "karto/_resources/scope-rules.yaml"
+"docs/site" = "karto/_resources/docs_site"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

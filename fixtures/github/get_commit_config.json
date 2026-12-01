@@ -1,0 +1,52 @@
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"sha\": \"b291db73e00a2d3d87993faf0a899d1f254ae390\", \"html_url\": \"https://github.com/alterminder/homelab/commit/b291db73e00a2d3d87993faf0a899d1f254ae390\", \"commit\": {\"message\": \"mcgp-demo: lower checkout memory limit to 128Mi (#17)\", \"author\": {\"name\": \"Dennis J\", \"email\": \"dennis@example.com\", \"date\": \"2026-11-16T20:56:30Z\"}, \"committer\": {\"name\": \"GitHub\", \"email\": \"noreply@github.com\", \"date\": \"2026-11-16T20:57:00Z\"}}, \"author\": {\"login\": \"alterminder\", \"id\": 3813840, \"profile_url\": \"https://github.com/alterminder\", \"avatar_url\": \"https://avatars.githubusercontent.com/u/3813840?v=4\"}, \"committer\": {\"login\": \"web-flow\", \"id\": 19864447, \"profile_url\": \"https://github.com/web-flow\", \"avatar_url\": \"https://avatars.githubusercontent.com/u/19864447?v=4\"}, \"stats\": {\"additions\": 2, \"deletions\": 2, \"total\": 4}, \"files\": [{\"filename\": \"applications/mcgp-demo/checkout/deployment.yaml\", \"status\": \"modified\", \"additions\": 1, \"deletions\": 1, \"changes\": 2, \"patch\": \"@@ -23,7 +23,7 @@ spec:\\n           resources:\\n             limits:\\n-              memory: 256Mi\\n+              memory: 128Mi\\n\"}]}"
+  }
+ ],
+ "structuredContent": {
+  "sha": "b291db73e00a2d3d87993faf0a899d1f254ae390",
+  "html_url": "https://github.com/alterminder/homelab/commit/b291db73e00a2d3d87993faf0a899d1f254ae390",
+  "commit": {
+   "message": "mcgp-demo: lower checkout memory limit to 128Mi (#17)",
+   "author": {
+    "name": "Dennis J",
+    "email": "dennis@example.com",
+    "date": "2026-11-16T20:56:30Z"
+   },
+   "committer": {
+    "name": "GitHub",
+    "email": "noreply@github.com",
+    "date": "2026-11-16T20:57:00Z"
+   }
+  },
+  "author": {
+   "login": "alterminder",
+   "id": 3813840,
+   "profile_url": "https://github.com/alterminder",
+   "avatar_url": "https://avatars.githubusercontent.com/u/3813840?v=4"
+  },
+  "committer": {
+   "login": "web-flow",
+   "id": 19864447,
+   "profile_url": "https://github.com/web-flow",
+   "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4"
+  },
+  "stats": {
+   "additions": 2,
+   "deletions": 2,
+   "total": 4
+  },
+  "files": [
+   {
+    "filename": "applications/mcgp-demo/checkout/deployment.yaml",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "patch": "@@ -23,7 +23,7 @@ spec:\n           resources:\n             limits:\n-              memory: 256Mi\n+              memory: 128Mi\n"
+   }
+  ]
+ }
+}

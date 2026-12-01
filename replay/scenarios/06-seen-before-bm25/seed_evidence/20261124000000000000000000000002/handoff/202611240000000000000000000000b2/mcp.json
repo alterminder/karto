@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "incident-evidence": {
+      "command": "relate",
+      "args": [
+        "serve",
+        "--database",
+        "path_0001.rl",
+        "--mcp",
+        "stdio",
+        "--read-only"
+      ]
+    }
+  }
+}

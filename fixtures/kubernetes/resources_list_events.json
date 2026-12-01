@@ -1,0 +1,56 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "- apiVersion: v1\n  kind: Event\n  metadata:\n    name: payments-9a1b.0000000000000001\n    namespace: shop\n    uid: event-payments-1\n  involvedObject:\n    apiVersion: v1\n    kind: Pod\n    name: payments-9a1b\n    namespace: shop\n    uid: 9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e\n  reason: OOMKilling\n  type: Warning\n  message: Memory limit reached; container payments was OOMKilled\n  count: 7\n  firstTimestamp: '2026-11-15T10:05:00Z'\n  lastTimestamp: '2026-11-15T10:06:00Z'\n- apiVersion: v1\n  kind: Event\n  metadata:\n    name: payments-9a1b.0000000000000002\n    namespace: shop\n    uid: event-payments-2\n  involvedObject:\n    apiVersion: v1\n    kind: Pod\n    name: payments-9a1b\n    namespace: shop\n    uid: 9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e\n  reason: BackOff\n  type: Warning\n  message: Back-off restarting failed container payments in pod payments-9a1b_shop\n  count: 7\n  firstTimestamp: '2026-11-15T10:05:00Z'\n  lastTimestamp: '2026-11-15T10:07:00Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "apiVersion": "v1",
+        "kind": "Event",
+        "metadata": {
+          "name": "payments-9a1b.0000000000000001",
+          "namespace": "shop",
+          "uid": "event-payments-1"
+        },
+        "involvedObject": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "name": "payments-9a1b",
+          "namespace": "shop",
+          "uid": "9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e"
+        },
+        "reason": "OOMKilling",
+        "type": "Warning",
+        "message": "Memory limit reached; container payments was OOMKilled",
+        "count": 7,
+        "firstTimestamp": "2026-11-15T10:05:00Z",
+        "lastTimestamp": "2026-11-15T10:06:00Z"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Event",
+        "metadata": {
+          "name": "payments-9a1b.0000000000000002",
+          "namespace": "shop",
+          "uid": "event-payments-2"
+        },
+        "involvedObject": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "name": "payments-9a1b",
+          "namespace": "shop",
+          "uid": "9c4f5d6b-7e80-41a2-bd3e-4f5a6b7c8d9e"
+        },
+        "reason": "BackOff",
+        "type": "Warning",
+        "message": "Back-off restarting failed container payments in pod payments-9a1b_shop",
+        "count": 7,
+        "firstTimestamp": "2026-11-15T10:05:00Z",
+        "lastTimestamp": "2026-11-15T10:07:00Z"
+      }
+    ]
+  }
+}

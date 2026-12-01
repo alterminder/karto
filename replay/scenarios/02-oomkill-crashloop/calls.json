@@ -1,0 +1,80 @@
+[
+  {
+    "seq": 1,
+    "tool": "kubernetes_pods_list_in_namespace",
+    "arguments": {
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T16:08:33.850982Z",
+    "ended_at": "2026-11-24T16:08:33.877044Z",
+    "is_error": false
+  },
+  {
+    "seq": 2,
+    "tool": "kubernetes_pods_get",
+    "arguments": {
+      "name": "payments-9a1b",
+      "namespace": "shop"
+    },
+    "started_at": "2026-11-24T16:08:35.487705Z",
+    "ended_at": "2026-11-24T16:08:35.493855Z",
+    "is_error": false
+  },
+  {
+    "seq": 3,
+    "tool": "kubernetes_pods_log",
+    "arguments": {
+      "name": "payments-9a1b",
+      "namespace": "shop",
+      "previous": true
+    },
+    "started_at": "2026-11-24T16:08:36.131969Z",
+    "ended_at": "2026-11-24T16:08:36.137772Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "kubernetes_events_list",
+    "arguments": {
+      "namespace": "shop",
+      "fieldSelector": "involvedObject.name=payments-9a1b"
+    },
+    "started_at": "2026-11-24T16:08:36.631529Z",
+    "ended_at": "2026-11-24T16:08:36.638640Z",
+    "is_error": false
+  },
+  {
+    "seq": 5,
+    "tool": "github_get_commit",
+    "arguments": {
+      "owner": "demo",
+      "repo": "shop-payments",
+      "sha": "40c4770202821f32b6da336e22f1dfb6263e542f"
+    },
+    "started_at": "2026-11-24T16:08:39.104620Z",
+    "ended_at": "2026-11-24T16:08:39.109052Z",
+    "is_error": false
+  },
+  {
+    "seq": 6,
+    "tool": "graph_path",
+    "arguments": {
+      "start": "Pod:shop/payments-9a1b",
+      "end_type": "PullRequest",
+      "question": "Why does payments in shop keep restarting?"
+    },
+    "started_at": "2026-11-24T16:08:40.578293Z",
+    "ended_at": "2026-11-24T16:08:40.578293Z",
+    "is_error": false
+  },
+  {
+    "seq": 7,
+    "tool": "evidence_query",
+    "arguments": {
+      "text": "payments OOMKilled CrashLoopBackOff settlement batch invoice cache"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "apiVersion: longhorn.io/v1beta2\nkind: Volume\nmetadata:\n  name: pvc-6b1f2d8e\n  namespace: longhorn-system\n  uid: volume-6b1f2d8e\n  creationTimestamp: '2026-11-10T09:00:00Z'\nspec:\n  size: '10737418240'\n  numberOfReplicas: 3\n  frontend: blockdev\n  accessMode: rwo\nstatus:\n  ownerID: node-a\n  state: attached\n  robustness: degraded\n  currentNodeID: node-a\n  actualSize: 3221225472\n  lastDegradedAt: '2026-11-15T10:00:00Z'\n  kubernetesStatus:\n    pvName: pvc-6b1f2d8e\n    pvStatus: Bound\n    namespace: shop\n    pvcName: payments-data\n    lastPVCRefAt: '2026-11-15T09:58:00Z'\n    workloadsStatus:\n    - podName: payments-9a1b\n      podStatus: Running\n      workloadName: payments\n      workloadType: Deployment\n    lastPodRefAt: '2026-11-15T09:58:00Z'\n  conditions:\n  - type: Scheduled\n    status: 'True'\n    reason: ''\n    message: Pod is scheduled on node-a\n    lastTransitionTime: '2026-11-10T09:00:05Z'\n"
+    }
+  ],
+  "structuredContent": {
+    "apiVersion": "longhorn.io/v1beta2",
+    "kind": "Volume",
+    "metadata": {
+      "name": "pvc-6b1f2d8e",
+      "namespace": "longhorn-system",
+      "uid": "volume-6b1f2d8e",
+      "creationTimestamp": "2026-11-10T09:00:00Z"
+    },
+    "spec": {
+      "size": "10737418240",
+      "numberOfReplicas": 3,
+      "frontend": "blockdev",
+      "accessMode": "rwo"
+    },
+    "status": {
+      "ownerID": "node-a",
+      "state": "attached",
+      "robustness": "degraded",
+      "currentNodeID": "node-a",
+      "actualSize": 3221225472,
+      "lastDegradedAt": "2026-11-15T10:00:00Z",
+      "kubernetesStatus": {
+        "pvName": "pvc-6b1f2d8e",
+        "pvStatus": "Bound",
+        "namespace": "shop",
+        "pvcName": "payments-data",
+        "lastPVCRefAt": "2026-11-15T09:58:00Z",
+        "workloadsStatus": [
+          {
+            "podName": "payments-9a1b",
+            "podStatus": "Running",
+            "workloadName": "payments",
+            "workloadType": "Deployment"
+          }
+        ],
+        "lastPodRefAt": "2026-11-15T09:58:00Z"
+      },
+      "conditions": [
+        {
+          "type": "Scheduled",
+          "status": "True",
+          "reason": "",
+          "message": "Pod is scheduled on node-a",
+          "lastTransitionTime": "2026-11-10T09:00:05Z"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,518 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "- apiVersion: kargo.akuity.io/v1alpha1\n  kind: Promotion\n  metadata:\n    annotations:\n      kargo.akuity.io/stage: checkout\n    creationTimestamp: \"2026-11-17T09:46:14Z\"\n    generateName: promo-\n    generation: 1\n    labels:\n      kargo.akuity.io/stage: checkout\n    name: checkout.01m7mecqwmp69cwgthppdeqwcq.1489b7d\n    namespace: mcgp\n    ownerReferences:\n    - apiVersion: kargo.akuity.io/v1alpha1\n      blockOwnerDeletion: true\n      controller: true\n      kind: Stage\n      name: checkout\n      uid: 7217bfda-b3a7-404b-83ba-d83d491b4bdb\n    resourceVersion: \"135907164\"\n    uid: f8b5a1f4-b85c-47f1-a8a2-6c242729f79e\n  spec:\n    freight: 1489b7dea789777f60156fb1c68f5b8fd80b17bb\n    stage: checkout\n    steps:\n    - as: step-1\n      config:\n        checkout:\n        - branch: main\n          path: ./out\n        repoURL: ${{ vars.homelabRepo }}\n      uses: git-clone\n    - as: step-2\n      config:\n        path: ./out/applications/mcgp-demo/deployment.yaml\n        updates:\n        - key: spec.template.spec.containers.0.image\n          value: ${{ vars.checkoutImage }}:${{ imageFrom(vars.checkoutImage).Tag }}\n      uses: yaml-update\n    - as: step-3\n      config:\n        message: 'mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}'\n        path: ./out\n      uses: git-commit\n    - as: push\n      config:\n        generateTargetBranch: true\n        path: ./out\n      uses: git-push\n    - as: open-pr\n      config:\n        repoURL: ${{ vars.homelabRepo }}\n        sourceBranch: ${{ outputs.push.branch }}\n        targetBranch: main\n        title: 'mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}'\n      uses: git-open-pr\n    - as: wait-for-pr\n      config:\n        prNumber: ${{ outputs['open-pr'].pr.id }}\n        repoURL: ${{ vars.homelabRepo }}\n      if: ${{ status('open-pr') != 'Skipped' }}\n      retry:\n        errorThreshold: 25\n        timeout: 48h0m0s\n      uses: git-wait-for-pr\n    - as: step-7\n      config:\n        apps:\n        - name: mcgp-demo\n          namespace: argocd\n      if: ${{ status('wait-for-pr') == 'Succeeded' }}\n      uses: argocd-update\n    vars:\n    - name: homelabRepo\n      value: https://github.com/alterminder/homelab\n    - name: checkoutImage\n      value: registry.alter.lab/mcgp-demo/checkout\n  status:\n    currentStep: 6\n    finishedAt: \"2026-11-17T09:50:31Z\"\n    freight:\n      images:\n      - digest: sha256:874d110dab615ce8e03f7469a4b6e9d54800ca5144d2b78d3f936f4e09abe3db\n        repoURL: registry.alter.lab/mcgp-demo/checkout\n        subscriptionName: checkout\n        tag: 1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c\n      name: 1489b7dea789777f60156fb1c68f5b8fd80b17bb\n      origin:\n        kind: Warehouse\n        name: checkout\n    freightCollection:\n      id: dbaec69a544d54e7df94215842d7b71368628457\n      items:\n        Warehouse/checkout:\n          images:\n          - digest: sha256:874d110dab615ce8e03f7469a4b6e9d54800ca5144d2b78d3f936f4e09abe3db\n            repoURL: registry.alter.lab/mcgp-demo/checkout\n            subscriptionName: checkout\n            tag: 1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c\n          name: 1489b7dea789777f60156fb1c68f5b8fd80b17bb\n          origin:\n            kind: Warehouse\n            name: checkout\n    message: 'step \"wait-for-pr\": pull request 293 was closed without being merged'\n    phase: Failed\n    startedAt: \"2026-11-17T09:46:14Z\"\n    state:\n      open-pr:\n        pr:\n          id: 293\n          url: https://github.com/alterminder/homelab/pull/293\n      push:\n        branch: kargo/promotion/checkout.01m7mecqwmp69cwgthppdeqwcq.1489b7d\n        commit: fbd2e94888461c0692e59dd3ecb9836cf3407ba5\n        commitURL: https://github.com/alterminder/homelab/commit/fbd2e94888461c0692e59dd3ecb9836cf3407ba5\n      step-1:\n        commits:\n          ./out: 0ce3af6c92abc73622bba33c7836ff212bf808bf\n      step-2:\n        commitMessage: |-\n          Updated ./out/applications/mcgp-demo/deployment.yaml\n\n          - spec.template.spec.containers.0.image: registry.alter.lab/mcgp-demo/checkout:1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c\n      step-3:\n        commit: fbd2e94888461c0692e59dd3ecb9836cf3407ba5\n      wait-for-pr:\n        commit: 3c9b6b6a49395378aced977a94832c42f9b9fb8a\n        pr:\n          id: 293\n          merged: false\n          open: false\n          url: https://github.com/alterminder/homelab/pull/293\n    stepExecutionMetadata:\n    - alias: step-1\n      finishedAt: \"2026-11-17T09:46:17Z\"\n      startedAt: \"2026-11-17T09:46:14Z\"\n      status: Succeeded\n    - alias: step-2\n      finishedAt: \"2026-11-17T09:46:17Z\"\n      startedAt: \"2026-11-17T09:46:17Z\"\n      status: Succeeded\n    - alias: step-3\n      finishedAt: \"2026-11-17T09:46:17Z\"\n      startedAt: \"2026-11-17T09:46:17Z\"\n      status: Succeeded\n    - alias: push\n      finishedAt: \"2026-11-17T09:46:19Z\"\n      startedAt: \"2026-11-17T09:46:17Z\"\n      status: Succeeded\n    - alias: open-pr\n      finishedAt: \"2026-11-17T09:46:24Z\"\n      startedAt: \"2026-11-17T09:46:19Z\"\n      status: Succeeded\n    - alias: wait-for-pr\n      finishedAt: \"2026-11-17T09:50:31Z\"\n      message: 'step \"wait-for-pr\": pull request 293 was closed without being merged'\n      startedAt: \"2026-11-17T09:46:24Z\"\n      status: Failed\n    - alias: step-7\n      status: Skipped\n- apiVersion: kargo.akuity.io/v1alpha1\n  kind: Promotion\n  metadata:\n    annotations:\n      kargo.akuity.io/stage: checkout\n    creationTimestamp: \"2026-11-17T10:06:14Z\"\n    generateName: promo-\n    generation: 1\n    labels:\n      kargo.akuity.io/stage: checkout\n    name: checkout.01m7mfhby3khde8mrx8kabtdtc.704a163\n    namespace: mcgp\n    ownerReferences:\n    - apiVersion: kargo.akuity.io/v1alpha1\n      blockOwnerDeletion: true\n      controller: true\n      kind: Stage\n      name: checkout\n      uid: 7217bfda-b3a7-404b-83ba-d83d491b4bdb\n    resourceVersion: \"135919809\"\n    uid: 0f760fe7-72ca-4638-8140-617d540b528f\n  spec:\n    freight: 704a163bf8688c157b396993ac5ed673cd56d539\n    stage: checkout\n    steps:\n    - as: step-1\n      config:\n        checkout:\n        - branch: main\n          path: ./out\n        repoURL: ${{ vars.homelabRepo }}\n      uses: git-clone\n    - as: step-2\n      config:\n        path: ./out/applications/mcgp-demo/deployment.yaml\n        updates:\n        - key: spec.template.spec.containers.0.image\n          value: ${{ vars.checkoutImage }}:${{ imageFrom(vars.checkoutImage).Tag }}\n      uses: yaml-update\n    - as: step-3\n      config:\n        message: 'mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}'\n        path: ./out\n      uses: git-commit\n    - as: push\n      config:\n        generateTargetBranch: true\n        path: ./out\n      uses: git-push\n    - as: open-pr\n      config:\n        repoURL: ${{ vars.homelabRepo }}\n        sourceBranch: ${{ outputs.push.branch }}\n        targetBranch: main\n        title: 'mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}'\n      uses: git-open-pr\n    - as: wait-for-pr\n      config:\n        prNumber: ${{ outputs['open-pr'].pr.id }}\n        repoURL: ${{ vars.homelabRepo }}\n      if: ${{ status('open-pr') != 'Skipped' }}\n      retry:\n        errorThreshold: 25\n        timeout: 48h0m0s\n      uses: git-wait-for-pr\n    - as: step-7\n      config:\n        apps:\n        - name: mcgp-demo\n          namespace: argocd\n      if: ${{ status('wait-for-pr') == 'Succeeded' }}\n      uses: argocd-update\n    vars:\n    - name: homelabRepo\n      value: https://github.com/alterminder/homelab\n    - name: checkoutImage\n      value: registry.alter.lab/mcgp-demo/checkout\n  status:\n    currentStep: 6\n    finishedAt: \"2026-11-17T10:10:01Z\"\n    freight:\n      images:\n      - digest: sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7\n        repoURL: registry.alter.lab/mcgp-demo/checkout\n        subscriptionName: checkout\n        tag: 7caff362ef85cdb36b5978019f4d779474dd7dda\n      name: 704a163bf8688c157b396993ac5ed673cd56d539\n      origin:\n        kind: Warehouse\n        name: checkout\n    freightCollection:\n      id: e59c309fc6448459cea44043ed19b6f74d7a486c\n      items:\n        Warehouse/checkout:\n          images:\n          - digest: sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7\n            repoURL: registry.alter.lab/mcgp-demo/checkout\n            subscriptionName: checkout\n            tag: 7caff362ef85cdb36b5978019f4d779474dd7dda\n          name: 704a163bf8688c157b396993ac5ed673cd56d539\n          origin:\n            kind: Warehouse\n            name: checkout\n    healthChecks:\n    - config:\n        apps:\n        - desiredRevisions:\n          - \"\"\n          name: mcgp-demo\n          namespace: argocd\n      uses: argocd-update\n    phase: Succeeded\n    startedAt: \"2026-11-17T10:06:14Z\"\n    state:\n      open-pr:\n        pr:\n          id: 294\n          url: https://github.com/alterminder/homelab/pull/294\n      push:\n        branch: kargo/promotion/checkout.01m7mfhby3khde8mrx8kabtdtc.704a163\n        commit: d0bda0026a182ab8e48212d52a3a5a0e16af0069\n        commitURL: https://github.com/alterminder/homelab/commit/d0bda0026a182ab8e48212d52a3a5a0e16af0069\n      step-1:\n        commits:\n          ./out: 02874d26828133506baefcc9d731b07372e4e7fa\n      step-2:\n        commitMessage: |-\n          Updated ./out/applications/mcgp-demo/deployment.yaml\n\n          - spec.template.spec.containers.0.image: registry.alter.lab/mcgp-demo/checkout:7caff362ef85cdb36b5978019f4d779474dd7dda\n      step-3:\n        commit: d0bda0026a182ab8e48212d52a3a5a0e16af0069\n      step-7:\n        apps:\n        - name: mcgp-demo\n          namespace: argocd\n      wait-for-pr:\n        commit: b291db73e00a2d3d87993faf0a899d1f254ae390\n        pr:\n          id: 294\n          merged: true\n          open: false\n          url: https://github.com/alterminder/homelab/pull/294\n    stepExecutionMetadata:\n    - alias: step-1\n      finishedAt: \"2026-11-17T10:06:16Z\"\n      startedAt: \"2026-11-17T10:06:14Z\"\n      status: Succeeded\n    - alias: step-2\n      finishedAt: \"2026-11-17T10:06:16Z\"\n      startedAt: \"2026-11-17T10:06:16Z\"\n      status: Succeeded\n    - alias: step-3\n      finishedAt: \"2026-11-17T10:06:17Z\"\n      startedAt: \"2026-11-17T10:06:16Z\"\n      status: Succeeded\n    - alias: push\n      finishedAt: \"2026-11-17T10:06:19Z\"\n      startedAt: \"2026-11-17T10:06:17Z\"\n      status: Succeeded\n    - alias: open-pr\n      finishedAt: \"2026-11-17T10:06:23Z\"\n      startedAt: \"2026-11-17T10:06:19Z\"\n      status: Succeeded\n    - alias: wait-for-pr\n      finishedAt: \"2026-11-17T10:09:59Z\"\n      startedAt: \"2026-11-17T10:06:23Z\"\n      status: Succeeded\n    - alias: step-7\n      finishedAt: \"2026-11-17T10:10:01Z\"\n      startedAt: \"2026-11-17T10:09:59Z\"\n      status: Succeeded\n"
+    }
+  ],
+  "structuredContent": {
+    "items": [
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Promotion",
+        "metadata": {
+          "annotations": {
+            "kargo.akuity.io/stage": "checkout"
+          },
+          "creationTimestamp": "2026-11-17T09:46:14Z",
+          "generateName": "promo-",
+          "generation": 1,
+          "labels": {
+            "kargo.akuity.io/stage": "checkout"
+          },
+          "name": "checkout.01m7mecqwmp69cwgthppdeqwcq.1489b7d",
+          "namespace": "mcgp",
+          "ownerReferences": [
+            {
+              "apiVersion": "kargo.akuity.io/v1alpha1",
+              "blockOwnerDeletion": true,
+              "controller": true,
+              "kind": "Stage",
+              "name": "checkout",
+              "uid": "7217bfda-b3a7-404b-83ba-d83d491b4bdb"
+            }
+          ],
+          "resourceVersion": "135907164",
+          "uid": "f8b5a1f4-b85c-47f1-a8a2-6c242729f79e"
+        },
+        "spec": {
+          "freight": "1489b7dea789777f60156fb1c68f5b8fd80b17bb",
+          "stage": "checkout",
+          "steps": [
+            {
+              "as": "step-1",
+              "config": {
+                "checkout": [
+                  {
+                    "branch": "main",
+                    "path": "./out"
+                  }
+                ],
+                "repoURL": "${{ vars.homelabRepo }}"
+              },
+              "uses": "git-clone"
+            },
+            {
+              "as": "step-2",
+              "config": {
+                "path": "./out/applications/mcgp-demo/deployment.yaml",
+                "updates": [
+                  {
+                    "key": "spec.template.spec.containers.0.image",
+                    "value": "${{ vars.checkoutImage }}:${{ imageFrom(vars.checkoutImage).Tag }}"
+                  }
+                ]
+              },
+              "uses": "yaml-update"
+            },
+            {
+              "as": "step-3",
+              "config": {
+                "message": "mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}",
+                "path": "./out"
+              },
+              "uses": "git-commit"
+            },
+            {
+              "as": "push",
+              "config": {
+                "generateTargetBranch": true,
+                "path": "./out"
+              },
+              "uses": "git-push"
+            },
+            {
+              "as": "open-pr",
+              "config": {
+                "repoURL": "${{ vars.homelabRepo }}",
+                "sourceBranch": "${{ outputs.push.branch }}",
+                "targetBranch": "main",
+                "title": "mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}"
+              },
+              "uses": "git-open-pr"
+            },
+            {
+              "as": "wait-for-pr",
+              "config": {
+                "prNumber": "${{ outputs['open-pr'].pr.id }}",
+                "repoURL": "${{ vars.homelabRepo }}"
+              },
+              "if": "${{ status('open-pr') != 'Skipped' }}",
+              "retry": {
+                "errorThreshold": 25,
+                "timeout": "48h0m0s"
+              },
+              "uses": "git-wait-for-pr"
+            },
+            {
+              "as": "step-7",
+              "config": {
+                "apps": [
+                  {
+                    "name": "mcgp-demo",
+                    "namespace": "argocd"
+                  }
+                ]
+              },
+              "if": "${{ status('wait-for-pr') == 'Succeeded' }}",
+              "uses": "argocd-update"
+            }
+          ],
+          "vars": [
+            {
+              "name": "homelabRepo",
+              "value": "https://github.com/alterminder/homelab"
+            },
+            {
+              "name": "checkoutImage",
+              "value": "registry.alter.lab/mcgp-demo/checkout"
+            }
+          ]
+        },
+        "status": {
+          "currentStep": 6,
+          "finishedAt": "2026-11-17T09:50:31Z",
+          "freight": {
+            "images": [
+              {
+                "digest": "sha256:874d110dab615ce8e03f7469a4b6e9d54800ca5144d2b78d3f936f4e09abe3db",
+                "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                "subscriptionName": "checkout",
+                "tag": "1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c"
+              }
+            ],
+            "name": "1489b7dea789777f60156fb1c68f5b8fd80b17bb",
+            "origin": {
+              "kind": "Warehouse",
+              "name": "checkout"
+            }
+          },
+          "freightCollection": {
+            "id": "dbaec69a544d54e7df94215842d7b71368628457",
+            "items": {
+              "Warehouse/checkout": {
+                "images": [
+                  {
+                    "digest": "sha256:874d110dab615ce8e03f7469a4b6e9d54800ca5144d2b78d3f936f4e09abe3db",
+                    "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                    "subscriptionName": "checkout",
+                    "tag": "1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c"
+                  }
+                ],
+                "name": "1489b7dea789777f60156fb1c68f5b8fd80b17bb",
+                "origin": {
+                  "kind": "Warehouse",
+                  "name": "checkout"
+                }
+              }
+            }
+          },
+          "message": "step \"wait-for-pr\": pull request 293 was closed without being merged",
+          "phase": "Failed",
+          "startedAt": "2026-11-17T09:46:14Z",
+          "state": {
+            "open-pr": {
+              "pr": {
+                "id": 293,
+                "url": "https://github.com/alterminder/homelab/pull/293"
+              }
+            },
+            "push": {
+              "branch": "kargo/promotion/checkout.01m7mecqwmp69cwgthppdeqwcq.1489b7d",
+              "commit": "fbd2e94888461c0692e59dd3ecb9836cf3407ba5",
+              "commitURL": "https://github.com/alterminder/homelab/commit/fbd2e94888461c0692e59dd3ecb9836cf3407ba5"
+            },
+            "step-1": {
+              "commits": {
+                "./out": "0ce3af6c92abc73622bba33c7836ff212bf808bf"
+              }
+            },
+            "step-2": {
+              "commitMessage": "Updated ./out/applications/mcgp-demo/deployment.yaml\n\n- spec.template.spec.containers.0.image: registry.alter.lab/mcgp-demo/checkout:1ffd6f8d2c785299abc382ed4c0cf8d59bc8b75c"
+            },
+            "step-3": {
+              "commit": "fbd2e94888461c0692e59dd3ecb9836cf3407ba5"
+            },
+            "wait-for-pr": {
+              "commit": "3c9b6b6a49395378aced977a94832c42f9b9fb8a",
+              "pr": {
+                "id": 293,
+                "merged": false,
+                "open": false,
+                "url": "https://github.com/alterminder/homelab/pull/293"
+              }
+            }
+          },
+          "stepExecutionMetadata": [
+            {
+              "alias": "step-1",
+              "finishedAt": "2026-11-17T09:46:17Z",
+              "startedAt": "2026-11-17T09:46:14Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "step-2",
+              "finishedAt": "2026-11-17T09:46:17Z",
+              "startedAt": "2026-11-17T09:46:17Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "step-3",
+              "finishedAt": "2026-11-17T09:46:17Z",
+              "startedAt": "2026-11-17T09:46:17Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "push",
+              "finishedAt": "2026-11-17T09:46:19Z",
+              "startedAt": "2026-11-17T09:46:17Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "open-pr",
+              "finishedAt": "2026-11-17T09:46:24Z",
+              "startedAt": "2026-11-17T09:46:19Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "wait-for-pr",
+              "finishedAt": "2026-11-17T09:50:31Z",
+              "message": "step \"wait-for-pr\": pull request 293 was closed without being merged",
+              "startedAt": "2026-11-17T09:46:24Z",
+              "status": "Failed"
+            },
+            {
+              "alias": "step-7",
+              "status": "Skipped"
+            }
+          ]
+        }
+      },
+      {
+        "apiVersion": "kargo.akuity.io/v1alpha1",
+        "kind": "Promotion",
+        "metadata": {
+          "annotations": {
+            "kargo.akuity.io/stage": "checkout"
+          },
+          "creationTimestamp": "2026-11-17T10:06:14Z",
+          "generateName": "promo-",
+          "generation": 1,
+          "labels": {
+            "kargo.akuity.io/stage": "checkout"
+          },
+          "name": "checkout.01m7mfhby3khde8mrx8kabtdtc.704a163",
+          "namespace": "mcgp",
+          "ownerReferences": [
+            {
+              "apiVersion": "kargo.akuity.io/v1alpha1",
+              "blockOwnerDeletion": true,
+              "controller": true,
+              "kind": "Stage",
+              "name": "checkout",
+              "uid": "7217bfda-b3a7-404b-83ba-d83d491b4bdb"
+            }
+          ],
+          "resourceVersion": "135919809",
+          "uid": "0f760fe7-72ca-4638-8140-617d540b528f"
+        },
+        "spec": {
+          "freight": "704a163bf8688c157b396993ac5ed673cd56d539",
+          "stage": "checkout",
+          "steps": [
+            {
+              "as": "step-1",
+              "config": {
+                "checkout": [
+                  {
+                    "branch": "main",
+                    "path": "./out"
+                  }
+                ],
+                "repoURL": "${{ vars.homelabRepo }}"
+              },
+              "uses": "git-clone"
+            },
+            {
+              "as": "step-2",
+              "config": {
+                "path": "./out/applications/mcgp-demo/deployment.yaml",
+                "updates": [
+                  {
+                    "key": "spec.template.spec.containers.0.image",
+                    "value": "${{ vars.checkoutImage }}:${{ imageFrom(vars.checkoutImage).Tag }}"
+                  }
+                ]
+              },
+              "uses": "yaml-update"
+            },
+            {
+              "as": "step-3",
+              "config": {
+                "message": "mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}",
+                "path": "./out"
+              },
+              "uses": "git-commit"
+            },
+            {
+              "as": "push",
+              "config": {
+                "generateTargetBranch": true,
+                "path": "./out"
+              },
+              "uses": "git-push"
+            },
+            {
+              "as": "open-pr",
+              "config": {
+                "repoURL": "${{ vars.homelabRepo }}",
+                "sourceBranch": "${{ outputs.push.branch }}",
+                "targetBranch": "main",
+                "title": "mcgp: promote checkout ${{ imageFrom(vars.checkoutImage).Tag }}"
+              },
+              "uses": "git-open-pr"
+            },
+            {
+              "as": "wait-for-pr",
+              "config": {
+                "prNumber": "${{ outputs['open-pr'].pr.id }}",
+                "repoURL": "${{ vars.homelabRepo }}"
+              },
+              "if": "${{ status('open-pr') != 'Skipped' }}",
+              "retry": {
+                "errorThreshold": 25,
+                "timeout": "48h0m0s"
+              },
+              "uses": "git-wait-for-pr"
+            },
+            {
+              "as": "step-7",
+              "config": {
+                "apps": [
+                  {
+                    "name": "mcgp-demo",
+                    "namespace": "argocd"
+                  }
+                ]
+              },
+              "if": "${{ status('wait-for-pr') == 'Succeeded' }}",
+              "uses": "argocd-update"
+            }
+          ],
+          "vars": [
+            {
+              "name": "homelabRepo",
+              "value": "https://github.com/alterminder/homelab"
+            },
+            {
+              "name": "checkoutImage",
+              "value": "registry.alter.lab/mcgp-demo/checkout"
+            }
+          ]
+        },
+        "status": {
+          "currentStep": 6,
+          "finishedAt": "2026-11-17T10:10:01Z",
+          "freight": {
+            "images": [
+              {
+                "digest": "sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7",
+                "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                "subscriptionName": "checkout",
+                "tag": "7caff362ef85cdb36b5978019f4d779474dd7dda"
+              }
+            ],
+            "name": "704a163bf8688c157b396993ac5ed673cd56d539",
+            "origin": {
+              "kind": "Warehouse",
+              "name": "checkout"
+            }
+          },
+          "freightCollection": {
+            "id": "e59c309fc6448459cea44043ed19b6f74d7a486c",
+            "items": {
+              "Warehouse/checkout": {
+                "images": [
+                  {
+                    "digest": "sha256:7792a53935fac282713f51ffea0d860449abcb53434c805e93e631d8fc84c8a7",
+                    "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+                    "subscriptionName": "checkout",
+                    "tag": "7caff362ef85cdb36b5978019f4d779474dd7dda"
+                  }
+                ],
+                "name": "704a163bf8688c157b396993ac5ed673cd56d539",
+                "origin": {
+                  "kind": "Warehouse",
+                  "name": "checkout"
+                }
+              }
+            }
+          },
+          "healthChecks": [
+            {
+              "config": {
+                "apps": [
+                  {
+                    "desiredRevisions": [
+                      ""
+                    ],
+                    "name": "mcgp-demo",
+                    "namespace": "argocd"
+                  }
+                ]
+              },
+              "uses": "argocd-update"
+            }
+          ],
+          "phase": "Succeeded",
+          "startedAt": "2026-11-17T10:06:14Z",
+          "state": {
+            "open-pr": {
+              "pr": {
+                "id": 294,
+                "url": "https://github.com/alterminder/homelab/pull/294"
+              }
+            },
+            "push": {
+              "branch": "kargo/promotion/checkout.01m7mfhby3khde8mrx8kabtdtc.704a163",
+              "commit": "d0bda0026a182ab8e48212d52a3a5a0e16af0069",
+              "commitURL": "https://github.com/alterminder/homelab/commit/d0bda0026a182ab8e48212d52a3a5a0e16af0069"
+            },
+            "step-1": {
+              "commits": {
+                "./out": "02874d26828133506baefcc9d731b07372e4e7fa"
+              }
+            },
+            "step-2": {
+              "commitMessage": "Updated ./out/applications/mcgp-demo/deployment.yaml\n\n- spec.template.spec.containers.0.image: registry.alter.lab/mcgp-demo/checkout:7caff362ef85cdb36b5978019f4d779474dd7dda"
+            },
+            "step-3": {
+              "commit": "d0bda0026a182ab8e48212d52a3a5a0e16af0069"
+            },
+            "step-7": {
+              "apps": [
+                {
+                  "name": "mcgp-demo",
+                  "namespace": "argocd"
+                }
+              ]
+            },
+            "wait-for-pr": {
+              "commit": "b291db73e00a2d3d87993faf0a899d1f254ae390",
+              "pr": {
+                "id": 294,
+                "merged": true,
+                "open": false,
+                "url": "https://github.com/alterminder/homelab/pull/294"
+              }
+            }
+          },
+          "stepExecutionMetadata": [
+            {
+              "alias": "step-1",
+              "finishedAt": "2026-11-17T10:06:16Z",
+              "startedAt": "2026-11-17T10:06:14Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "step-2",
+              "finishedAt": "2026-11-17T10:06:16Z",
+              "startedAt": "2026-11-17T10:06:16Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "step-3",
+              "finishedAt": "2026-11-17T10:06:17Z",
+              "startedAt": "2026-11-17T10:06:16Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "push",
+              "finishedAt": "2026-11-17T10:06:19Z",
+              "startedAt": "2026-11-17T10:06:17Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "open-pr",
+              "finishedAt": "2026-11-17T10:06:23Z",
+              "startedAt": "2026-11-17T10:06:19Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "wait-for-pr",
+              "finishedAt": "2026-11-17T10:09:59Z",
+              "startedAt": "2026-11-17T10:06:23Z",
+              "status": "Succeeded"
+            },
+            {
+              "alias": "step-7",
+              "finishedAt": "2026-11-17T10:10:01Z",
+              "startedAt": "2026-11-17T10:09:59Z",
+              "status": "Succeeded"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

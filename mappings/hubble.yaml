@@ -1,0 +1,66 @@
+server: hubble
+read_tools: [flows_query, flows_summary]
+
+tools:
+  # Two variants: a row carrying a DNS query name keys its Flow on the name as
+  # well, so two names on one 5-tuple stay distinct nodes; rows without one
+  # (including dns_query: "") keep the plain key.
+  flows_summary:
+    - when:
+        "dns_query | present": "yes"
+      source: text
+      each: "$[*]"
+      node: Flow
+      key: [src_namespace, src_pod, dst_namespace, dst_pod, port, verdict, drop_reason_desc, dns_query]
+      props:
+        src_namespace: src_namespace
+        src_pod: src_pod
+        dst_namespace: dst_namespace
+        dst_pod: dst_pod
+        port: port
+        verdict: verdict
+        count: count
+        first_seen: first_seen
+        last_seen: last_seen
+        protocol: protocol
+        drop_reason_desc: drop_reason_desc
+        drop_reason: drop_reason
+        dns_query: dns_query
+        ingress_denied_by: ingress_denied_by
+        egress_denied_by: egress_denied_by
+      time: last_seen
+      time_meaning: last_seen
+    - source: text
+      each: "$[*]"
+      node: Flow
+      key: [src_namespace, src_pod, dst_namespace, dst_pod, port, verdict, drop_reason_desc]
+      props:
+        src_namespace: src_namespace
+        src_pod: src_pod
+        dst_namespace: dst_namespace
+        dst_pod: dst_pod
+        port: port
+        verdict: verdict
+        count: count
+        first_seen: first_seen
+        last_seen: last_seen
+        protocol: protocol
+        drop_reason_desc: drop_reason_desc
+        drop_reason: drop_reason
+        dns_query: dns_query
+        ingress_denied_by: ingress_denied_by
+        egress_denied_by: egress_denied_by
+      time: last_seen
+      time_meaning: last_seen
+
+joins:
+  - from: Flow.src_namespace+src_pod
+    to: Pod.namespace+name
+    type: FROM_POD
+  - from: Flow.dst_namespace+dst_pod
+    to: Pod.namespace+name
+    type: TO_POD
+  - from: Flow.ingress_denied_by[*]
+    to: Policy.namespace+name
+  - from: Flow.egress_denied_by[*]
+    to: Policy.namespace+name

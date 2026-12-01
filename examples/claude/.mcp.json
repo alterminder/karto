@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "karto": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/karto",
+        "karto",
+        "serve",
+        "--stdio"
+      ]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "seq": 1,
+    "tool": "grafana_alerting_rules_read",
+    "arguments": {
+      "operation": "list",
+      "search_rule_name": "PrometheusConfigReloadFailed"
+    },
+    "started_at": "2026-11-24T15:29:40.291724Z",
+    "ended_at": "2026-11-24T15:29:40.303593Z",
+    "is_error": false
+  },
+  {
+    "seq": 2,
+    "tool": "past_routes",
+    "arguments": {
+      "start_type": "Alert",
+      "alert_name": "PrometheusConfigReloadFailed"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": false
+  },
+  {
+    "seq": 3,
+    "tool": "grafana_alerting_rules_read",
+    "arguments": {
+      "operation": "get",
+      "rule_uid": "prometheus-config-reload"
+    },
+    "started_at": "2026-11-24T15:29:41.924213Z",
+    "ended_at": "2026-11-24T15:29:41.937278Z",
+    "is_error": false
+  },
+  {
+    "seq": 4,
+    "tool": "kubernetes_pods_get",
+    "arguments": {
+      "name": "prometheus-0",
+      "namespace": "monitoring"
+    },
+    "started_at": "2026-11-24T15:29:43.561172Z",
+    "ended_at": "2026-11-24T15:29:43.565181Z",
+    "is_error": false
+  },
+  {
+    "seq": 5,
+    "tool": "kubernetes_pods_log",
+    "arguments": {
+      "name": "prometheus-0",
+      "namespace": "monitoring"
+    },
+    "started_at": null,
+    "ended_at": null,
+    "is_error": true
+  },
+  {
+    "seq": 6,
+    "tool": "graph_path",
+    "arguments": {
+      "start": "Alert:PrometheusConfigReloadFailed/monitoring/prometheus-0",
+      "end_type": "PullRequest"
+    },
+    "started_at": "2026-11-24T15:29:45.031994Z",
+    "ended_at": "2026-11-24T15:29:45.031994Z",
+    "is_error": false
+  },
+  {
+    "seq": 7,
+    "tool": "kubernetes_pods_list_in_namespace",
+    "arguments": {
+      "namespace": "monitoring"
+    },
+    "started_at": "2026-11-24T15:29:46.100073Z",
+    "ended_at": "2026-11-24T15:29:46.104723Z",
+    "is_error": false
+  }
+]

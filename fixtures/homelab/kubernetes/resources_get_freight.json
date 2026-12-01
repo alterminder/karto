@@ -1,0 +1,49 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "alias: aspiring-turtle\napiVersion: kargo.akuity.io/v1alpha1\ndiscoveredAt: \"2026-11-17T12:27:37Z\"\nimages:\n- digest: sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f\n  repoURL: registry.alter.lab/mcgp-demo/checkout\n  subscriptionName: checkout\n  tag: 5d72f4f5d56731458b37b859ba19e1bfcaa5ba95\nkind: Freight\nmetadata:\n  creationTimestamp: \"2026-11-17T12:27:37Z\"\n  generation: 1\n  labels:\n    kargo.akuity.io/alias: aspiring-turtle\n  name: 04653c5b4f93543318ca34e29f4a55efd84674bc\n  namespace: mcgp\n  resourceVersion: \"136010893\"\n  uid: d9d7b539-6b64-44eb-ab09-fc31e2bf9a73\norigin:\n  kind: Warehouse\n  name: checkout\nstatus:\n  currentlyIn:\n    checkout:\n      since: \"2026-11-17T12:30:57Z\"\n  verifiedIn:\n    checkout:\n      verifiedAt: \"2026-11-17T12:31:10Z\"\n"
+    }
+  ],
+  "structuredContent": {
+    "alias": "aspiring-turtle",
+    "apiVersion": "kargo.akuity.io/v1alpha1",
+    "discoveredAt": "2026-11-17T12:27:37Z",
+    "images": [
+      {
+        "digest": "sha256:bd3701c9576f7fb53d3ffffab5b72bdcf0fcd74b39bec4d0226c349497a5293f",
+        "repoURL": "registry.alter.lab/mcgp-demo/checkout",
+        "subscriptionName": "checkout",
+        "tag": "5d72f4f5d56731458b37b859ba19e1bfcaa5ba95"
+      }
+    ],
+    "kind": "Freight",
+    "metadata": {
+      "creationTimestamp": "2026-11-17T12:27:37Z",
+      "generation": 1,
+      "labels": {
+        "kargo.akuity.io/alias": "aspiring-turtle"
+      },
+      "name": "04653c5b4f93543318ca34e29f4a55efd84674bc",
+      "namespace": "mcgp",
+      "resourceVersion": "136010893",
+      "uid": "d9d7b539-6b64-44eb-ab09-fc31e2bf9a73"
+    },
+    "origin": {
+      "kind": "Warehouse",
+      "name": "checkout"
+    },
+    "status": {
+      "currentlyIn": {
+        "checkout": {
+          "since": "2026-11-17T12:30:57Z"
+        }
+      },
+      "verifiedIn": {
+        "checkout": {
+          "verifiedAt": "2026-11-17T12:31:10Z"
+        }
+      }
+    }
+  }
+}
