@@ -710,6 +710,11 @@ class ScopeChecker:
         # Single-use writes: jtis already consumed by an allowed write. One
         # sidecar instance is assumed; the state file only survives restarts.
         self._state_file = Path(state_file) if state_file is not None else None
+        if self._state_file is None:
+            log.warning(
+                "no --state-file: a used write token is single-use only until "
+                "this sidecar restarts, then reusable until it expires"
+            )
         self._used: set[str] = set()
         self._lock = threading.Lock()
         if self._state_file is not None and self._state_file.exists():
