@@ -1189,3 +1189,22 @@ def test_a_path_never_crosses_an_application_from_one_pod_to_another():
         assert graph.shortest_path("Alert", "a", end_label="Commit").node_keys == [
             "a", "web-1", "app", "cfg-sha",
         ]
+
+
+def test_equal_length_paths_prefer_the_newest_observation():
+    """A pod re-read after a deploy keeps both RUNS_IMAGE links. The path
+    through the link seen last wins, whatever the commit keys sort as; the
+    older one stays an alternative."""
+    with SessionGraph() as graph:
+        for call_id, at in (("old", "2026-11-15T10:00:00Z"), ("new", "2026-11-15T10:20:00Z")):
+            graph.upsert_tool_call(call_id, src_server="kubernetes", src_tool="pods_get",
+                                   called_at=at, mapping_rev="test")
+        graph.upsert_node("Pod", "web-1")
+        for tag, call_id in (("web:aaa", "old"), ("web:bbb", "new")):
+            graph.upsert_node("ImageTag", tag)
+            graph.upsert_node("Commit", tag[-3:])
+            graph.upsert_edge("Pod", "web-1", "ImageTag", tag, "RUNS_IMAGE", call_id)
+            graph.upsert_edge("ImageTag", tag, "Commit", tag[-3:], "BUILT_FROM", call_id)
+        path = graph.shortest_path("Pod", "web-1", end_label="Commit")
+        assert path.node_keys == ["web-1", "web:bbb", "bbb"]
+        assert path.alternatives == ["aaa"]
