@@ -82,7 +82,7 @@ Docker, your own cluster, other MCP clients: see the [Quickstart guide](docs/sit
 | **Safe handoff** | `fix_scope` and `handoff_bundle` give a separate fixing agent only the verified path. A person signs a short-lived token for one approved action. |
 | **Your own servers** | Ships with mappings for GitHub, Kubernetes (with Argo CD and Kargo), Grafana, Hubble and OCI registries. Add others with `draft_mapping`. |
 
-Works with Claude Code, Codex, Antigravity and any MCP client over `stdio` or Streamable HTTP. Runs on its own or behind [agentgateway](https://github.com/agentgateway/agentgateway).
+Works with Claude Code, Codex, Antigravity and any MCP client over `stdio` or Streamable HTTP. Runs on its own or behind [agentgateway](https://github.com/agentgateway/agentgateway). See [How Karto fits with other tools](docs/site/integrations.md).
 
 ## Built on Relate
 
@@ -92,7 +92,7 @@ Karto stores its graph in [Relate](https://github.com/relatedb/relate), an embed
 
 | Topic | Read |
 | --- | --- |
-| Get started | [Quickstart](docs/site/quickstart.md) · [Where Karto fits](docs/site/where-karto-fits.md) · [How it works](docs/site/how-it-works.md) |
+| Get started | [Quickstart](docs/site/quickstart.md) · [Where Karto fits](docs/site/where-karto-fits.md) · [How it works](docs/site/how-it-works.md) · [How Karto fits with other tools](docs/site/integrations.md) |
 | Guides | [Connect your agent](docs/site/connect-your-agent.md) · [Run against your cluster](docs/site/run-on-your-cluster.md) · [Put Karto behind agentgateway](docs/site/behind-agentgateway.md) · [Map a new MCP server](docs/site/map-a-new-server.md) · [Hand off a fix](docs/site/handoff.md) |
 | Reference | [Tools](docs/site/tools.md) · [CLI](docs/site/cli.md) · [Configuration](docs/site/configuration.md) · [Mappings](docs/site/mappings.md) · [Read-only policy](docs/site/read-only-policy.md) |
 | Trust it | [What is kept and deleted](docs/site/what-is-kept.md) · [Evaluation results](docs/site/evaluation.md) · [Security policy](SECURITY.md) |

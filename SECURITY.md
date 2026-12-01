@@ -4,7 +4,7 @@
 
 Report security problems privately through GitHub. Open the repository's **Security** tab and click **Report a vulnerability**. Don't open a public issue for a security problem.
 
-Include the Karto version (`karto --version`), the steps that reproduce the problem, and what an attacker gains. We reply within 7 days.
+Include the Karto version (`karto --version`), the steps that reproduce the problem, and what an attacker gains.
 
 ## What counts as a security problem
 

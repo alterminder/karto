@@ -1,6 +1,6 @@
 # Where Karto fits
 
-Use Karto when an agent must trace exact IDs across several MCP servers, hand verified evidence to another agent, or leave a record that a person can check later. Use another tool when you need search by meaning, an agent that writes on its own, or one graph shared by many users.
+Use Karto when an agent must trace exact IDs across several MCP servers, hand verified evidence to another agent, or leave a record that a person can check later. Use another tool when you need search by meaning, an agent that writes on its own, or one graph shared by many users. To see how Karto works with MCP clients, agentgateway, kagent and Relate, read [How Karto fits with other tools](integrations.md).
 
 ## Use Karto when
 
