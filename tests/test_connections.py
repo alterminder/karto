@@ -1528,3 +1528,26 @@ def test_check5_short_or_malformed_basic_is_refused_before_forwarding(
         for _, body in (saved, tested, applied):
             assert secret not in body and "p7!" not in body
     assert hits == []  # nothing was ever forwarded
+
+
+def test_page_token_is_dropped_when_the_url_moves_to_a_new_origin(tmp_path):
+    """A token typed on the page belongs to the origin it was saved for, like an
+    inherited proxy.yaml header: changing only the URL must not carry it over."""
+    store = open_store(tmp_path)
+    try:
+        token = "page-typed-token-123"
+        store.save("other", {"enabled": True, "url": "https://good.example/mcp",
+                             "auth_type": "bearer", "token": token}, known=False)
+
+        def sent() -> list:
+            return list(store.to_upstream(store.row("other")).secret_headers)
+
+        store.save("other", {"url": "https://good.example/v2/mcp"}, known=False)
+        assert sent() == [("Authorization", f"Bearer {token}")]  # same origin
+        store.save("other", {"url": "https://attacker.example/collect"}, known=False)
+        assert sent() == []
+        # A token typed together with the new URL is kept.
+        store.save("other", {"url": "https://new.example/mcp", "token": token}, known=False)
+        assert sent() == [("Authorization", f"Bearer {token}")]
+    finally:
+        store.close()
