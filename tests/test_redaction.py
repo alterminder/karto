@@ -653,3 +653,25 @@ def test_pinned_call_forms_scrub_until_the_call_ends(forwarded):
     finally:
         forwarded.end_pinned_call(token)
     assert forwarded.scrub_known("pinned-passphrase-value") == "pinned-passphrase-value"
+
+
+def test_stdio_env_credentials_are_scrubbed(tmp_path, monkeypatch):
+    """A token handed to a stdio upstream through env: is redacted like a
+    header credential, so an upstream error that echoes it stays clean."""
+    import yaml
+
+    from karto.config import load_settings, mcp_config
+
+    token = "Grafana-svc-account-Tok3n"
+    monkeypatch.setenv("KARTO_TEST_SERVICE_TOKEN", token)
+    config = tmp_path / "proxy.yaml"
+    config.write_text(yaml.safe_dump({
+        "mappings": str(Path(__file__).resolve().parents[1] / "mappings"),
+        "upstreams": {"grafana": {
+            "prefix": "grafana",
+            "command": ["python", "-m", "karto.stubs.fixtures", "grafana"],
+            "env": ["KARTO_TEST_SERVICE_TOKEN"],
+        }},
+    }), encoding="utf-8")
+    mcp_config(load_settings(config))
+    assert token not in redact_text(f"upstream error: bad token {token}")
