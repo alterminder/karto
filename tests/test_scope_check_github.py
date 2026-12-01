@@ -323,11 +323,16 @@ def test_allowed_sequence_on_one_token(keys, tmp_path):
     assert checker.decide(token, _read())[0]
 
 
-def test_normalized_path_exact_membership_allowed(keys, tmp_path):
+def test_only_the_canonical_path_is_forwarded(keys, tmp_path):
+    """The checker approves the exact string GitHub receives, so a path that
+    only normalizes to an approved file is refused, not forwarded raw."""
     checker = _checker(keys, tmp_path)
+    for raw in ("./src/app.py", "src/lib/./b.py", "src/lib/a.py/../a.py",
+                "evil/../src/app.py", "src//app.py"):
+        allow, reason, _, _ = checker.decide(_token(keys, jti=f"j-{raw}"), _push([raw]))
+        assert not allow and "canonical" in reason, (raw, reason)
     allow, reason, _, _ = checker.decide(
-        _token(keys), _push(["./src/app.py", "src/lib/./b.py", "src/lib/a.py/../a.py"])
-    )
+        _token(keys), _push(["src/app.py", "src/lib/b.py", "src/lib/a.py"]))
     assert allow, reason
 
 
