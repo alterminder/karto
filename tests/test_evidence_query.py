@@ -1055,3 +1055,16 @@ def test_text_query_redacts_full_prose_before_truncating_at_cap_boundary(tmp_pat
     for match in by_checkout["runs"][0]["matches"]:
         assert prefix not in match["snippet"]
         assert secret not in match["snippet"]
+
+
+def test_a_long_run_keeps_its_newest_answers(tmp_path):
+    """Past the answer cap, the oldest answers are the ones left out: the
+    latest paths of a long run are the ones worth recalling."""
+    from karto.evidence import MAX_ANSWERS
+
+    answers = [_paths_answer(["Pod"], [f"pod-{i}"]) for i in range(MAX_ANSWERS + 1)]
+    _write_run(tmp_path, RUN_A, answers)
+    index = EvidenceIndex.load(tmp_path)
+    keys = {path.keys[0] for path in index.paths}
+    assert f"pod-{MAX_ANSWERS}" in keys and "pod-0" not in keys
+    assert not any("corrupt" in note for note in index.notes)
