@@ -30,7 +30,7 @@ During an incident an agent calls four or five MCP servers. Grafana returns the 
 
 ## How Karto helps
 
-Karto is an MCP proxy.
+Karto is an MCP proxy that sits in front of your MCP servers.
 
 1. **Reads pass, writes are refused.** Every read goes upstream and comes back to the agent unchanged. Every write is refused. The agent never holds your upstream tokens.
 2. **Records link only on exact IDs.** Reviewed YAML mappings turn each result into records (`Pod`, `Commit`, `Alert`, ...). Two records link only when they share an exact value, such as an image tag that equals a commit SHA. No model builds the graph, and nothing is guessed.
