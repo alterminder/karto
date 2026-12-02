@@ -98,4 +98,4 @@ uv run karto export-static --out dist/static-replay
 python3 -m http.server -d dist/static-replay 8766
 ```
 
-Then open <http://127.0.0.1:8766>. If you install the optional `relate-viz` extra with `uv sync --extra relate-viz`, the export also includes Relate graph viewer pages. That extra is GPL-3.0.
+Then open <http://127.0.0.1:8766/replay.html>. If you install the optional `relate-viz` extra with `uv sync --extra relate-viz`, the export also includes Relate graph viewer pages. That extra is GPL-3.0.

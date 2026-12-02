@@ -258,6 +258,26 @@ def test_a_rebuilt_bundle_stays_one_directory_per_scope(tmp_path):
     assert "A different proposal." in (Path(second["bundle_dir"]) / "brief.md").read_text()
 
 
+def test_a_rebuilt_bundle_keeps_its_mirrored_action_checks(tmp_path):
+    from karto.handoff_bundle import append_action_check
+
+    runtime, scope = _frozen(tmp_path)
+    try:
+        first = _bundle(runtime, scope)
+        data = b'{"overall": "passed"}'
+        record = {"record": "action_check", "check_file": "action_check_0001.json",
+                  "check_sha256": hashlib.sha256(data).hexdigest()}
+        assert append_action_check(runtime.ledger.directory, scope["scope_id"],
+                                   "action_check_0001.json", data, record)
+        second = _bundle(runtime, scope, proposal="A revised proposal.")
+    finally:
+        runtime.close()
+    bundle = Path(second["bundle_dir"])
+    assert bundle == Path(first["bundle_dir"])
+    assert (bundle / "action_check_0001.json").read_bytes() == data
+    assert json.loads((bundle / "action_checks.jsonl").read_text()) == record
+
+
 def test_a_tampered_path_file_refuses_the_bundle(tmp_path):
     runtime, scope = _frozen(tmp_path)
     try:

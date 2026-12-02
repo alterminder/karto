@@ -455,6 +455,21 @@ def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
         os.close(root_fd)
 
 
+def _carry_action_checks(old_fd: int, run_fd: int, staging_name: str) -> None:
+    """Copy the action checks mirrored into the previous bundle into the new
+    one: a rebuild replaces the proposal, not the record of what was checked.
+    The manifest never lists them, so the new bundle digest is unaffected."""
+    staging_fd = _open_dir_at(run_fd, staging_name)
+    try:
+        for name in os.listdir(old_fd):
+            if name == "action_checks.jsonl" or (
+                name.startswith("action_check_") and name.endswith(".json")
+            ):
+                _write_at(staging_fd, name, _read_at(old_fd, name, MAX_FILE_BYTES))
+    finally:
+        os.close(staging_fd)
+
+
 def _publish(run_fd: int, staging_name: str, scope_id: str) -> None:
     """Move the verified staging directory into ``handoff/<scope_id>``.
 
@@ -486,7 +501,12 @@ def _publish(run_fd: int, staging_name: str, scope_id: str) -> None:
             # A symlink or a non-directory in the slot: refuse, touch nothing.
             raise ToolError(BUNDLE_REFUSALS[UNSAFE_PATH]) from None
         else:
-            os.close(slot)
+            try:
+                _carry_action_checks(slot, run_fd, staging_name)
+            except (OSError, ValueError):
+                raise ToolError(BUNDLE_REFUSALS[UNSAFE_PATH]) from None
+            finally:
+                os.close(slot)
             stale_name = ".stale-" + uuid.uuid4().hex
             os.rename(scope_id, stale_name, src_dir_fd=handoff_fd, dst_dir_fd=handoff_fd)
         try:

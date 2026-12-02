@@ -34,7 +34,12 @@ def _path_records(answers: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         record = json.loads(line)
-        if record.get("record") == "answer_path" and record.get("path_subgraph_file"):
+        if not isinstance(record, dict) or record.get("record") != "answer_path":
+            continue
+        name = record.get("path_subgraph_file")
+        # The ledger writes a bare file name beside answers.jsonl; anything
+        # else (../x, /etc/hosts) is not a path file this run produced.
+        if isinstance(name, str) and name not in ("", ".", "..") and Path(name).name == name:
             records.append(record)
     return records
 

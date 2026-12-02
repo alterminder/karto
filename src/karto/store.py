@@ -159,6 +159,14 @@ def load_db_key(env: Mapping[str, str] | None = None) -> bytes | None:
                 f"{DB_KEY_FILE_ENV} could not be read: {exc.strerror or type(exc).__name__}"
             ) from None
         if len(raw) == 32:
+            # Random bytes are almost never all printable; typed text is.
+            if raw.isascii() and raw.decode("ascii").isprintable():
+                _LOG.warning(
+                    "%s holds 32 printable characters, used as raw key bytes; "
+                    "it looks like a password, use a random key "
+                    "(openssl rand -base64 32)",
+                    DB_KEY_FILE_ENV,
+                )
             _register_key_forms(raw)
             return raw
         try:
@@ -531,7 +539,11 @@ class SettingsStore:
         token = body.get("token") or ""
         if not isinstance(token, str):
             raise SettingsError("token must be a string")
-        if body.get("remove_token"):
+        # A saved token, like an inherited header above, is never sent to a
+        # new origin unless it is typed again with the new URL.
+        if body.get("remove_token") or (
+            not token and row is not None and _origin(url) != _origin(row["url"])
+        ):
             secret = None
         elif token:
             if len(token) < MIN_TOKEN:

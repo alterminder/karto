@@ -1,4 +1,4 @@
-"""Small GitHub-shaped MCP server for the spike. Returns fixture data only."""
+"""Small GitHub-shaped MCP server for proxy tests. Returns fixture data only."""
 
 from fastmcp import FastMCP
 

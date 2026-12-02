@@ -111,12 +111,14 @@ def test_the_four_fixtures_map_into_the_graph():
         image = f"registry.alter.lab/mcgp-demo/checkout:{TAG}"
         assert graph.node_keys("ImageTag") == [image]
 
-        # Freight --PROMOTES_IMAGE--> ImageTag (join on the image tag).
+        # Freight --PROMOTES_IMAGE--> ImageTag (join on repository and tag).
         rows = graph.db.execute(
             "MATCH (f:Freight)-[r:PROMOTES_IMAGE]->(i:ImageTag) "
             "RETURN f.key AS f, i.key AS i, r.join_value AS v"
         ).fetchall()
-        assert {(r["f"], r["i"], r["v"]) for r in rows} == {(FREIGHT, image, TAG)}
+        assert {(r["f"], r["i"], r["v"]) for r in rows} == {
+            (FREIGHT, image, f"registry.alter.lab/mcgp-demo/checkout/{TAG}")
+        }
 
         # Stage --HAS_FREIGHT--> Freight: the current freight from Stage
         # status only; the Promotion attempts in the capture (one Failed,
@@ -466,3 +468,20 @@ def test_redaction_still_applies_to_the_new_payloads():
             "MATCH (s:Stage)-[:AUTHORIZED_FOR]->(a:Application) "
             "RETURN s.key AS a, a.key AS b",
         ) == set()
+
+
+def test_freight_links_only_to_its_own_repository_image():
+    """A Freight promotes one image: an unrelated repository that happens to
+    use the same tag must not join to it."""
+    with SessionGraph() as graph:
+        mapper = Mapper(graph, MAPPINGS)
+        _map_all(mapper)
+        other = copy.deepcopy(POD)
+        other["metadata"].update(name="redis-0", uid="b1a4c3d2-0000-4000-8000-000000000002")
+        other["spec"]["containers"][0]["image"] = f"redis:{TAG}"
+        mapper.map_call("kubernetes", "pods_get", redact(other), call_id="pod-2",
+                        called_at=CALL_TIME)
+        assert _pairs(
+            graph,
+            "MATCH (f:Freight)-[:PROMOTES_IMAGE]->(i:ImageTag) RETURN f.key AS a, i.key AS b",
+        ) == {(FREIGHT, f"registry.alter.lab/mcgp-demo/checkout:{TAG}")}

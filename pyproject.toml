@@ -11,7 +11,6 @@ dependencies = [
     "pyyaml==6.0.4",
     "pyjwt==2.15.1",
     "cryptography==50.0.2",
-    "markdown-it-py==4.3.0",
 ]
 
 [project.optional-dependencies]
@@ -39,7 +38,6 @@ packages = ["src/karto"]
 "mappings" = "karto/_resources/mappings"
 "fixtures" = "karto/_resources/fixtures"
 "examples/scoped-gateway/scope-rules.yaml" = "karto/_resources/scope-rules.yaml"
-"docs/site" = "karto/_resources/docs_site"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

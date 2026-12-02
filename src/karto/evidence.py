@@ -351,7 +351,8 @@ def read_run_evidence(
     entries: list[EvidencePath] = []
     skipped = 0
     chunks = data.splitlines()
-    for chunk in chunks[:MAX_ANSWERS]:
+    # The newest answers: a long run's latest paths are the ones to recall.
+    for chunk in chunks[-MAX_ANSWERS:]:
         try:
             obj = json.loads(chunk)
         except (ValueError, RecursionError):
@@ -384,11 +385,14 @@ def read_run_evidence(
                 text=answer["text"],
             )
         )
-    skipped += max(0, len(chunks) - MAX_ANSWERS)
     notes = []
     if skipped:
         notes.append(
             f"{ANSWERS_FILE}: {skipped} unverified or corrupt record(s); skipped"
+        )
+    if len(chunks) > MAX_ANSWERS:
+        notes.append(
+            f"{ANSWERS_FILE}: only the newest {MAX_ANSWERS} of {len(chunks)} records searched"
         )
     return entries, notes
 

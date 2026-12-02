@@ -21,8 +21,6 @@ def valid_spiffe_id(value: Any) -> bool:
     trailing ``/``; no query, fragment, userinfo or port; at most 2048 bytes
     total. Shared by the issuer (--agent-id) and the checker (the
     gateway-forwarded identity), so both ends validate identically."""
-    import re
-
     if not isinstance(value, str) or not value.isascii():
         return False
     if len(value.encode()) > 2048 or not value.startswith("spiffe://"):

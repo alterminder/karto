@@ -103,6 +103,7 @@ Core proxy capture, YAML mappings, replay scenarios (`synthetic` and `homelab`),
 - Add Kargo promotion as a scoped executable action (read-only post-action health check `action_check` is already implemented).
 - Gateway SVID `actor_token` support once `agentgateway` exposes gateway workload identity in `oauthTokenExchange.actorToken.source` ([credential brokering](credential-brokering.md)).
 - Run an updated evaluation against the current build and mappings.
+- Keep `graph_query` from blocking the proxy on large graphs. It copies the whole session graph on the event loop before its deadline starts, and join edges do not count toward `node_cap`, so 20 Applications and 400 pods in one namespace (500 nodes, 5,517 edges) took 3.35 s to copy and every query timed out at 2 s. Options: count join edges toward the cap, start the deadline before the copy, or copy only the subgraph the query can reach.
 
 Shared evidence storage, whole-graph retention, and executable fixes inside the proxy remain out of scope.
 

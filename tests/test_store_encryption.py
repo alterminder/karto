@@ -569,3 +569,17 @@ def test_connections_test_uses_decrypted_secret(tmp_path, monkeypatch):
                 live.close()
         finally:
             store.close()
+
+
+def test_a_printable_32_byte_key_file_warns_that_it_looks_like_a_password(tmp_path, caplog):
+    typed = tmp_path / "typed.key"
+    typed.write_bytes(b"correct-horse-battery-staple-123")  # 32 printable bytes
+    typed.chmod(0o600)
+    random_key = tmp_path / "random.key"
+    random_key.write_bytes(b"\x00" + os.urandom(31))
+    random_key.chmod(0o600)
+    with caplog.at_level(logging.WARNING):
+        assert len(load_db_key({"KARTO_DB_KEY_FILE": str(random_key)})) == 32
+        assert "password" not in caplog.text
+        assert load_db_key({"KARTO_DB_KEY_FILE": str(typed)}) == typed.read_bytes()
+    assert "password" in caplog.text

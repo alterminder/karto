@@ -742,3 +742,19 @@ def test_cli_keygen(tmp_path, capsys):
     assert code == 0 and out == ""
     assert (tmp_path / "keys" / "key.pem").is_file()
     assert (tmp_path / "keys" / "jwks.json").is_file()
+
+def test_the_approval_summary_shows_what_a_github_grant_allows():
+    """The approver must see the repository, base branch and files a
+    revert_pr grant writes to, not only the PR number."""
+    claims = {
+        "scope_id": "s1", "run_id": "r1", "mode": "manual", "iat": 0, "exp": 900,
+        "bundle_digest": "d", "resources": [],
+        "actions": [{
+            "kind": "PullRequest", "namespace": None, "name": "12", "actions": ["revert_pr"],
+            "repo": "acme/payments", "base_branch": "release",
+            "approved_paths": ["src/app.py", "src/lib/a.py"],
+        }],
+    }
+    text = scope_issuer.summary(claims)
+    assert "acme/payments" in text and "release" in text
+    assert "src/app.py" in text and "src/lib/a.py" in text

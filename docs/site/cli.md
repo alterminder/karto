@@ -6,7 +6,6 @@ Each section below is the `--help` output of one command. This page is generated
 
 | Command | What it does |
 | --- | --- |
-| [`karto spike`](#karto-spike) | check that Relate and FastMCP work here, with latency numbers |
 | [`karto demo`](#karto-demo) | replay three scripted questions through the proxy and open the viewer |
 | [`karto export-static`](#karto-export-static) | run the replay headless and write a self-contained static viewer site |
 | [`karto check-mappings`](#karto-check-mappings) | lint mapping YAML for missing producers, join keys and duplicate identities |
@@ -18,18 +17,6 @@ Each section below is the `--help` output of one command. This page is generated
 | [`karto scope-check`](#karto-scope-check) | run the agentgateway extAuthz sidecar that enforces the token's scope |
 | [`karto config`](#karto-config) | manage Connections store configuration and stored secrets |
 | [`karto serve`](#karto-serve) | serve the read-only proxy, one agent per process and port |
-
-## karto spike
-
-```text
-usage: karto spike [-h]
-
-Check that the embedded Relate graph and the FastMCP proxy work on this machine.
-Prints a sample path and latency numbers. This does not run an agent.
-
-options:
-  -h, --help  show this help message and exit
-```
 
 ## karto demo
 

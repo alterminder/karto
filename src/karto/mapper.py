@@ -107,7 +107,8 @@ def _tag(value: Any) -> Any:
     ref = value.rsplit("/", 1)[-1]
     if ":" in ref:
         return ref.rsplit(":", 1)[1]
-    return value
+    # No tag means :latest, as Docker reads it; never the repository name.
+    return "latest"
 
 
 _DOCKER_HUB_HOSTS = frozenset({"docker.io", "index.docker.io", "registry-1.docker.io"})

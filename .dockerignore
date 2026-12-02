@@ -8,8 +8,7 @@ __pycache__/
 .qoder
 evidence/
 data/
-docs/*
-!docs/site/
+docs/
 tests/
 *.log
 .DS_Store

@@ -94,6 +94,28 @@ def test_verify_reports_a_missing_file(tmp_path, capsys):
     assert code == 1 and "answers file not found" in out
 
 
+def test_verify_refuses_a_path_file_outside_the_run_directory(tmp_path, capsys):
+    """A record may name only a file beside answers.jsonl: a hashed
+    ../../etc/hosts must never print OK."""
+    outside = tmp_path / "outside.rl"
+    outside.write_bytes(b"not evidence")
+    run = tmp_path / "run"
+    run.mkdir()
+    record = {"record": "answer_path", "path_subgraph_file": "../outside.rl",
+              "path_subgraph_sha256": hashlib.sha256(b"not evidence").hexdigest()}
+    (run / "answers.jsonl").write_text(json.dumps(record) + "\n", encoding="utf-8")
+    code, out = _verify(capsys, run / "answers.jsonl")
+    assert code == 1 and "OK" not in out
+
+
+def test_verify_skips_lines_that_are_not_records(tmp_path, capsys):
+    shutil.copy(SAMPLE, tmp_path / SAMPLE.name)
+    lines = ANSWERS.read_text(encoding="utf-8")
+    (tmp_path / "answers.jsonl").write_text("[1]\n" + lines, encoding="utf-8")
+    code, out = _verify(capsys, tmp_path / "answers.jsonl", tmp_path / SAMPLE.name)
+    assert code == 0 and out.startswith("OK"), out
+
+
 def test_handwritten_configs_match_the_generated_gate():
     import re
 

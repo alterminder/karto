@@ -60,7 +60,7 @@ from .mapper import (
     parse_payload,
 )
 from .tool_routing import GatewayRoute, ToolRouter, parse_routes, validate_upstream_names, validate_upstreams
-from .policy import WRITES_DENY, WRITES_MODES, Refusal, WriteGuard
+from .policy import RESERVED_TOOL_NAMES, WRITES_DENY, WRITES_MODES, Refusal, WriteGuard
 from .proxy import CallRecorder, LocalToolArgs, ToolCallRecord, build_proxy
 from .redact import (
     MIN_CREDENTIAL,
@@ -593,6 +593,12 @@ def mcp_config(settings: ProxySettings) -> dict[str, Any]:
             for name in upstream.env
             if name in os.environ
         }
+        # The same rule as a header credential: long enough to scrub, then
+        # registered so an upstream that echoes it never reaches the graph.
+        for name, value in env.items():
+            if is_credential_header(name):
+                check_credential(upstream.name, name, value)
+                register_secret(value)
         if env:
             entry["env"] = env
         servers[upstream.prefix] = entry
@@ -616,20 +622,6 @@ def _sample_args(arguments: Mapping[str, Any]) -> dict[str, Any]:
 # The proxy's own tool names. The recorder skips them by name (an upstream
 # tool with one of these names is refused by the guard before it is called);
 # the write policy exempts only the proxy's own tool functions, by identity.
-LOCAL_TOOLS = (
-    "graph_path",
-    "graph_neighbours",
-    "graph_query",
-    "evidence_query",
-    "past_routes",
-    "new_session",
-    "fix_scope",
-    "action_check",
-    "draft_mapping",
-    "handoff_bundle",
-)
-
-
 class ProxyRuntime:
     """One graph, one mapper and one startup run id per proxy process."""
 
@@ -682,7 +674,7 @@ class ProxyRuntime:
             fingerprint_headers=self._fingerprint_headers,
             retain_results=False,
             history_limit=100,
-            local_tools=LOCAL_TOOLS,
+            local_tools=RESERVED_TOOL_NAMES,
             router=router,
             pod_log_servers=(pod_server,) if pod_server else ("kubernetes",),
             loki_log_servers=(loki_server,) if loki_server else ("grafana",),

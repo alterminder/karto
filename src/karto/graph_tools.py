@@ -561,8 +561,15 @@ class GraphPathTool(_GraphReads):
         max_hops: int,
         deadline: float,
     ) -> dict[str, Any]:
-        path, parents, adjacency = self._bounded_path(
-            db, start_label, start_key, end_label, end_key, max_hops, deadline
+        path, parents, adjacency = bounded_shortest_path(
+            db,
+            start_label,
+            start_key,
+            end_label=end_label,
+            end_key=end_key,
+            max_hops=max_hops,
+            neighbors_fn=self._neighbors,
+            check_deadline=lambda: self._check_deadline(deadline),
         )
         truncated = self.mapper.truncated
         if not path.found:
@@ -637,31 +644,6 @@ class GraphPathTool(_GraphReads):
         return answer
 
     # -- bounded traversal -----------------------------------------------
-
-    def _bounded_path(
-        self,
-        db: relate.Connection,
-        start_label: str,
-        start_key: str,
-        end_label: str,
-        end_key: str | None,
-        max_hops: int,
-        deadline: float,
-    ) -> tuple[
-        PathResult,
-        dict[tuple[str, str], tuple[tuple[str, str], PathEdge] | None],
-        dict[tuple[str, str], list[tuple[tuple[str, str], PathEdge]]],
-    ]:
-        return bounded_shortest_path(
-            db,
-            start_label,
-            start_key,
-            end_label=end_label,
-            end_key=end_key,
-            max_hops=max_hops,
-            neighbors_fn=self._neighbors,
-            check_deadline=lambda: self._check_deadline(deadline),
-        )
 
     def _summary(self, nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> str:
         chain = " -> ".join(f"{node['type']} {node['key']}" for node in nodes)

@@ -149,7 +149,7 @@ def test_end_to_end_through_proxy_middleware(tmp_path):
                 "matched": 1,
                 "dangling": 6,
             },
-            "Freight.tag -> ImageTag.tag": {"matched": 0, "dangling": 5},
+            "Freight.image_repo+tag -> ImageTag.repository+tag": {"matched": 0, "dangling": 5},
             "Stage.namespace+freight -> Freight.namespace+name": {
                 "matched": 0,
                 "dangling": 0,

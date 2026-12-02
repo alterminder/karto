@@ -710,6 +710,11 @@ class ScopeChecker:
         # Single-use writes: jtis already consumed by an allowed write. One
         # sidecar instance is assumed; the state file only survives restarts.
         self._state_file = Path(state_file) if state_file is not None else None
+        if self._state_file is None:
+            log.warning(
+                "no --state-file: a used write token is single-use only until "
+                "this sidecar restarts, then reusable until it expires"
+            )
         self._used: set[str] = set()
         self._lock = threading.Lock()
         if self._state_file is not None and self._state_file.exists():
@@ -1050,6 +1055,10 @@ class ScopeChecker:
                     return False, f"github push_files: path {norm} is under .github/"
                 if norm not in approved_norm:
                     return False, f"github push_files: path {norm} is not an approved file"
+                # GitHub receives raw, so only a raw string that is already
+                # the checked form may pass.
+                if raw != norm:
+                    return False, f"github push_files: path {str(raw)[:80]} is not canonical; send {norm}"
                 paths.add(norm)
             # What the caps already decide is decided before any tree read: an
             # over-cap push is refused anyway, and its mode walk would cost one

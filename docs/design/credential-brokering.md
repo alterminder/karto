@@ -41,7 +41,7 @@ Fixing agents hold only a short-lived scope JWT; `agentgateway` exchanges it for
 ```text
 fixing agent --scope JWT--> agentgateway /scoped/github
   1. jwtAuth           verify scope JWT (iss, aud=agentgateway, exp)
-  2. extAuthz          scope-check: repo, branch, from_branch, normalized paths, cumulative cap, file modes, durable PR state
+  2. extAuthz          scope-check: repo, branch, from_branch, canonical paths, cumulative cap, file modes, durable PR state
   3. mcpAuthorization  allowlist [get_file_contents, create_branch, push_files, create_pull_request]
   4. backendAuth       RFC 8693 exchange at contrib/fixer-issuer -> installation token
 --Bearer installation token--> github-mcp-server (http mode) --> api.github.com
@@ -105,7 +105,7 @@ routes:
 | --- | --- |
 | `get_file_contents` | Matches the single nonempty approved `repo`. |
 | `create_branch` | Same repo; `branch == "fix/" + scope_id`; `from_branch` omitted only if default branch equals signed `base_branch`. |
-| `push_files` | Same repo; `branch == "fix/" + scope_id` rooted at signed `base_branch`; normalized paths inside `approved_paths` (traversal, absolute paths, `.github/` refused); cumulative 20-file cap across pushes; git trees check ensures every pushed path is plain `100644` (or new) at both `base_branch` and target head so executable (`100755`) / symlink (`120000`) files cannot lose modes; no PR opened yet. |
+| `push_files` | Same repo; `branch == "fix/" + scope_id` rooted at signed `base_branch`; canonical paths inside `approved_paths` (traversal, absolute paths, non-canonical forms such as `./x`, and `.github/` refused); cumulative 20-file cap across pushes; git trees check ensures every pushed path is plain `100644` (or new) at both `base_branch` and target head so executable (`100755`) / symlink (`120000`) files cannot lose modes; no PR opened yet. |
 | `create_pull_request` | Same repo; `head == "fix/" + scope_id` -> `base == base_branch`; live `compare` diff validates ancestry (`behind_by == 0`), >= 1 commit ahead, changed files <= 20 and within `approved_paths`; gated by `flock`-locked `(run_id, scope_id, generation)` durable JSON state (`0600`). |
 | Anything else | Hidden by `mcpAuthorization` and refused by `scope-check`. |
 
