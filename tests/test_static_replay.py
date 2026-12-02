@@ -3200,3 +3200,39 @@ def test_player_works_in_each_theme(exported_sites, tmp_path, theme):
         assert res["accent"] != "#0a6190"
 
 
+
+
+@pytest.mark.skipif(not CHROME.exists(), reason="Google Chrome is not installed")
+def test_opening_a_recorded_scenario_starts_playing_in_browser(exported_sites, tmp_path):
+    """Opening replay.html?scenario=... plays the run without a click; the
+    Play button then reads Pause and pauses it."""
+    syn_dir, _ = exported_sites["synthetic"]
+    driver = r"""
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      (async () => {
+        const result = {};
+        try {
+          const state = () => window.__kartoReplay.getState();
+          for (let i = 0; i < 80; i++) {
+            if (window.__kartoReplay && state().active) break;
+            await wait(50);
+          }
+          await wait(1500);
+          const play = document.getElementById('rp-play');
+          result.playing = state().playing;
+          result.advanced = state().frameIdx > 0;
+          result.label = play.textContent;
+          result.pressed = play.getAttribute('aria-pressed');
+          play.click(); await wait(100);
+          result.pausedByClick = !state().playing;
+        } catch (e) { result.error = String(e); }
+        const out = document.createElement('pre'); out.id = 'browser-result';
+        out.textContent = JSON.stringify(result); document.body.appendChild(out);
+      })();
+    """
+    result = _run_chrome(
+        (syn_dir / "replay.html").as_uri() + "?scenario=02-oomkill-crashloop", driver, tmp_path,
+        inject_into=syn_dir / "replay.html",
+    )
+    assert result == {"playing": True, "advanced": True, "label": "Pause",
+                      "pressed": "true", "pausedByClick": True}, result
