@@ -19,6 +19,13 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Four jobs at once, each a quarter of the test files (tests/conftest.py).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      KARTO_TEST_SHARD: ${{ matrix.shard }}/4
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.3
