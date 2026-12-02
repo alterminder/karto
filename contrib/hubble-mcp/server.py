@@ -191,7 +191,7 @@ async def query(namespace: str, pod: str | None, to_pod: str | None, to_namespac
     try:
         return await asyncio.wait_for(collect(), timeout=QUERY_TIMEOUT)
     except asyncio.TimeoutError:
-        raise ToolError("Hubble query timed out after 30 seconds") from None
+        raise ToolError(f"Hubble query timed out after {QUERY_TIMEOUT} seconds") from None
     except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
         raise ToolError("Hubble returned malformed or oversized jsonpb output") from None
     finally:
