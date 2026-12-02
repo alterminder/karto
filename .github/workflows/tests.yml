@@ -10,15 +10,30 @@ on:
 permissions:
   contents: read
 
+# A new push to the same pull request or branch cancels the run it replaces.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Four jobs at once, each a quarter of the test files (tests/conftest.py).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      KARTO_TEST_SHARD: ${{ matrix.shard }}/4
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.13.9"
           python-version: "3.15.2"
+          enable-cache: true
       - run: uv sync --frozen
-      - run: uv run pytest -q
+      - run: echo "cores=$(nproc)"
+      # One worker per core; loadfile keeps each file's shared fixtures on one worker.
+      - run: uv run pytest -q -n auto --dist loadfile

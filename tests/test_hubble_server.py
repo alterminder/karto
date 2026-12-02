@@ -283,9 +283,12 @@ def test_malformed_output_and_byte_caps_are_errors(server_module, fake_cli):
 
 @pytest.mark.parametrize("action, message", [
     ("sys.exit(17)", "Hubble observe failed"),
-    ("time.sleep(45)", "Hubble query timed out after 30 seconds"),
+    ("time.sleep(45)", "Hubble query timed out after 1 seconds"),
 ])
-def test_failed_or_timed_out_cli_is_reaped_without_exposing_stderr(server_module, fake_cli, tmp_path, action, message):
+def test_failed_or_timed_out_cli_is_reaped_without_exposing_stderr(
+    server_module, fake_cli, tmp_path, monkeypatch, action, message
+):
+    monkeypatch.setattr(server_module, "QUERY_TIMEOUT", 1)
     executable = Path(os.environ["HUBBLE_CLI"])
     pid_file = tmp_path / "pid"
     executable.write_text(
