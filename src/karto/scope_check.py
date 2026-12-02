@@ -523,9 +523,24 @@ class ScopeChecker:
         if self._state_file is not None and self._state_file.exists():
             if self._state_file.stat().st_mode & 0o077:
                 raise ValueError(f"state file {self._state_file} must be 0600, not wider")
-            self._used.update(
-                line.strip() for line in self._state_file.read_text().splitlines() if line.strip()
-            )
+
+    def _claim(self, jti: str) -> bool:
+        if self._state_file is None:
+            if jti in self._used:
+                return False
+            self._used.add(jti)
+            return True
+        # flock, then reread: other sidecars may share this file.
+        fd = os.open(self._state_file, os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "a+") as handle:
+            if os.fstat(fd).st_mode & 0o077:
+                raise OSError(f"state file {self._state_file} is wider than 0600")
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            handle.seek(0)
+            if any(line.strip() == jti for line in handle):
+                return False
+            handle.write(jti + "\n")
+            return True
 
     def _verify(self, token: str | None) -> tuple[dict[str, Any] | None, str | None]:
         if not token:
@@ -705,24 +720,16 @@ class ScopeChecker:
                 jti, tool,
             )
         with self._lock:
-            if jti in self._used:
+            try:
+                claimed = self._claim(jti)
+            except OSError as error:
+                return (
+                    False,
+                    f"write {action}: single-use record failed for pod {pod} ({type(error).__name__})",
+                    jti, tool,
+                )
+            if not claimed:
                 return False, f"write {action}: token already used for a write, pod {pod}", jti, tool
-            if self._state_file is not None:
-                try:
-                    fd = os.open(
-                        self._state_file, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600
-                    )
-                    with os.fdopen(fd, "a") as handle:
-                        if os.fstat(handle.fileno()).st_mode & 0o077:
-                            raise OSError(f"state file {self._state_file} is wider than 0600")
-                        handle.write(jti + "\n")
-                except OSError as error:
-                    return (
-                        False,
-                        f"write {action}: single-use record failed for pod {pod} ({type(error).__name__})",
-                        jti, tool,
-                    )
-            self._used.add(jti)
         return (
             True,
             f"write {action}: delete pod {pod} via {rule['target_kind']} "
