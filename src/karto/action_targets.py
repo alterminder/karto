@@ -1,39 +1,3 @@
-"""Action targets derived from a frozen fix-scope path.
-
-A target is a resource an agent could later act on, derived deterministically
-from the path's records. This is *input* a later token issuer signs from; it
-executes nothing and writes nothing. The proxy stays read-only.
-
-``derive(nodes)`` is pure: it takes the frozen scope's node views (each a dict
-with ``type``, ``key``, ``props`` and the scope-assigned ``role``) and returns a
-deduplicated, deterministically ordered list of targets. Every target carries
-``kind``, ``api_version``, ``namespace``, ``name``, ``actions`` (action
-classes), ``from`` (the path node key(s) it was derived from) and ``derivation``
-(a fixed string naming the rule).
-
-Rules:
-* Pod owned by a ReplicaSet whose name ends with ``-<template_hash>`` -> the
-  ``apps/v1`` Deployment named by stripping that suffix, same namespace,
-  actions ``["restart", "scale"]``. Any other owner shape (StatefulSet,
-  DaemonSet, Job, a hash mismatch, a missing hash) -> a target naming that
-  owner kind/name with ``actions: []`` and a not-supported derivation; a
-  Deployment is never guessed. A Pod with no owner yields no target.
-* Application (argoproj.io/v1alpha1) -> itself, actions ``["sync"]``.
-* Stage (kargo.akuity.io/v1alpha1) -> itself, actions ``["promote"]``, plus the
-  current Freight name when the record carries it (so a later issuer can
-  enforce "only to Freight that previously ran healthy").
-* App-role Commit/PullRequest -> actions ``["revert_pr"]`` with a human-review
-  flag (never auto). Config-role commits/PRs are context-only: no target.
-* Every other record type (Alert, Event, ImageTag, ImageDigest, Metric,
-  Certificate, Volume, PVC, Flow, Policy, ...) -> no target; evidence only.
-
-The owner is read from ``metadata.ownerReferences[0]`` (the mapping language
-cannot filter ``controller: true``): the first reference is used as a fallback
-and may not be the controller. The hash-suffix check is what keeps a Deployment
-from being guessed — only a ReplicaSet owner whose name ends with
-``-<template_hash>`` derives one.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -45,7 +9,6 @@ ACTION_TARGETS_NOTE = (
 
 
 def derive(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return the deduplicated, deterministically ordered action targets."""
     targets: dict[tuple[Any, ...], dict[str, Any]] = {}
     for node in nodes:
         for target in _targets_for_node(node):
@@ -54,7 +17,7 @@ def derive(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 target["api_version"],
                 target["namespace"],
                 target["name"],
-                target.get("repo"),  # PR #12 in two repositories is two targets
+                target.get("repo"),
             )
             existing = targets.get(identity)
             if existing is None:
@@ -77,7 +40,6 @@ def _targets_for_node(node: dict[str, Any]) -> list[dict[str, Any]]:
     if node_type == "Stage":
         return [_stage_target(node)]
     if node_type in ("Commit", "PullRequest"):
-        # Config-role records are context-only; app-role records are revertible.
         if node.get("role") == "context":
             return []
         return [_github_target(node)]

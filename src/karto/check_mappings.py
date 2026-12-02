@@ -182,7 +182,6 @@ def _check_set(inputs: Sequence[str | Path]) -> list[Issue]:
                 if "time" in produced and (spec.time_meaning or (declared and declared.time_meaning)):
                     produced.add("time_meaning")
                 if spec.node in {"Commit", "PullRequest"}:
-                    # The mapper injects repository provenance from tool arguments.
                     produced.add("repo")
                 properties.setdefault(spec.node, set()).update(produced)
                 seen_edges = []

@@ -1,5 +1,3 @@
-"""Small Kubernetes-shaped MCP server for proxy tests. Returns fixture data only."""
-
 from fastmcp import FastMCP
 
 mcp = FastMCP("kubernetes-stub")

@@ -43,21 +43,17 @@ from .tool_routing import ToolRouter
 
 READ = "read"
 WRITE = "write"
-LOCAL = "local"  # one of the proxy's own tool functions
+LOCAL = "local"
 
-# Reason classes recorded for a refusal.
 WRITE_DENIED = "write_denied"
 INVENTORY_DRIFT = "inventory_drift"
 CHECK_FAILED = "check_failed"
-UNREVIEWED_SERVER = "unreviewed_server"  # resource or prompt of an Other MCP server
-NAME_COLLISION = "name_collision"  # an upstream tool named like a local tool
-METHOD_DENIED = "method_denied"  # a request type the proxy does not forward
-# Stage 2 (fix_scope): a read outside the frozen fix scope, and a call that
-# does not name the configured repository. See fix_scope.py.
+UNREVIEWED_SERVER = "unreviewed_server"
+NAME_COLLISION = "name_collision"
+METHOD_DENIED = "method_denied"
 OUTSIDE_FIX_SCOPE = "outside_fix_scope"
 OUTSIDE_REPOSITORY = "outside_repository"
 
-# The request types the proxy serves. Everything else is refused.
 ALLOWED_METHODS = frozenset({
     "initialize",
     "server/discover",
@@ -71,7 +67,6 @@ ALLOWED_METHODS = frozenset({
     "prompts/list",
     "prompts/get",
 })
-# The proxy's own tool names: recorded as local calls, and never usable by an upstream tool.
 RESERVED_TOOL_NAMES = frozenset(
     {
         "graph_path",
@@ -88,8 +83,8 @@ RESERVED_TOOL_NAMES = frozenset(
 )
 METHOD_ERROR_CODE = -32601  # JSON-RPC "method not found"
 
-WRITES_DENY = "deny"  # default: list write tools and refuse calls with guidance
-WRITES_HIDE = "hide"  # opt-in: omit refused write tools from tools/list (calls still refused)
+WRITES_DENY = "deny"
+WRITES_HIDE = "hide"
 WRITES_MODES = frozenset({WRITES_DENY, WRITES_HIDE})
 
 INSTRUCTIONS = (
@@ -179,10 +174,10 @@ def fingerprint(tool: Any) -> str:
 class Refusal:
     call_id: str
     server: str | None
-    tool: str | None  # a tool or prompt name from the inventory, else None
+    tool: str | None
     reason: str
     refused_at: str
-    kind: str = "tool"  # tool, resource, prompt or request
+    kind: str = "tool"
     gateway: str | None = None
 
 
@@ -231,8 +226,6 @@ class WriteGuard(Middleware):
     def hide_writes(self) -> bool:
         return self.writes == WRITES_HIDE
 
-    # -- refusals ---------------------------------------------------------
-
     def refuse(
         self, reason: str, server: str | None, name: str | None, kind: str, error: type
     ) -> Exception:
@@ -256,7 +249,7 @@ class WriteGuard(Middleware):
             try:
                 self.on_refused(refusal)
             except Exception:
-                pass  # recording is best effort; the call is refused either way
+                pass
         message = refusal_message(reason, name)
         if reason == OUTSIDE_REPOSITORY:
             names = ", ".join(sorted(getattr(self.scope, "repositories", {})))
@@ -269,14 +262,10 @@ class WriteGuard(Middleware):
         fn = getattr(component, "fn", None)
         return fn is not None and any(fn is local for local in self.local_fns)
 
-    # -- request types ----------------------------------------------------
-
     async def on_request(self, context: Any, call_next: Any) -> Any:
         if context.method not in ALLOWED_METHODS:
             raise self.refuse(METHOD_DENIED, None, None, "request", MCPError)
         return await call_next(context)
-
-    # -- tools ------------------------------------------------------------
 
     async def on_list_tools(self, context: Any, call_next: Any) -> Any:
         tools = await call_next(context)
@@ -286,12 +275,6 @@ class WriteGuard(Middleware):
         return [tool for tool in tools if self._allows_listed_tool(tool)]
 
     def _allows_listed_tool(self, tool: Any) -> bool:
-        """Whether ``tool`` stays visible in ``tools/list`` under ``writes: hide``.
-
-        Fails closed: anything the read-only write policy would refuse (writes,
-        write_tools overrides, Other MCP tools, unrouted gateway tools,
-        reserved-name collisions, drifted tools, or check errors) is omitted.
-        """
         try:
             if self.is_local(tool):
                 return True
@@ -324,15 +307,10 @@ class WriteGuard(Middleware):
                 verdict, server, known = await self._check_tool(name, current)
         except Exception:
             verdict = CHECK_FAILED
-        # Forwarded outside the try: an error from the tool itself is the
-        # tool's own, never turned into a refusal.
         if verdict == LOCAL:
             return await call_next(context)
         args = deepcopy(dict(context.message.arguments or {}))
         admission = None
-        # Stage 2: a live fix scope wins over the read/write verdict. Its
-        # allowed set holds only reads with exact targets, so everything else
-        # is refused as outside_fix_scope (writes stay denied either way).
         if (
             self.scope is not None and verdict not in (CHECK_FAILED, NAME_COLLISION)
             and (verdict == READ or self.scope.status() is not None)
@@ -351,14 +329,13 @@ class WriteGuard(Middleware):
                 try:
                     self.scope.observe(admission, server, self._bare(name), args, result)
                 except Exception:
-                    pass  # best effort: a failed learn never widens the scope
+                    pass
             return result
         raise self.refuse(verdict, server, name if known else None, "tool", ToolError)
 
     async def _check_tool(self, name: str, current: Any) -> tuple[str, str | None, bool]:
-        """(verdict, server, whether the name is in the upstream inventory)."""
         if current is None:
-            return CHECK_FAILED, None, False  # the caller's name, never echoed
+            return CHECK_FAILED, None, False
         await self._ensure_baseline(name)
         entry = self.router.tools.get(name)
         if entry is None:
@@ -371,8 +348,6 @@ class WriteGuard(Middleware):
             return INVENTORY_DRIFT, entry.server, True
         verdict = classify(self.mappings.get(entry.server), entry.tool, current.annotations)
         return (READ if verdict == READ else WRITE_DENIED), entry.server, True
-
-    # -- resources and prompts --------------------------------------------
 
     async def on_read_resource(self, context: Any, call_next: Any) -> Any:
         try:
@@ -421,8 +396,6 @@ class WriteGuard(Middleware):
         _, sep, rest = uri.partition("://")
         namespace = rest.split("/", 1)[0] if sep else ""
         return namespace if namespace in self.servers else None
-
-    # -- inventory --------------------------------------------------------
 
     def _split(self, name: str) -> tuple[str, str]:
         try:

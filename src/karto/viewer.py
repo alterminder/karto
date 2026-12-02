@@ -106,7 +106,7 @@ class SnapshotReader:
         def run() -> None:
             try:
                 future.set_result(fn())
-            except BaseException as exc:  # re-raised on the handler thread
+            except BaseException as exc:
                 future.set_exception(exc)
 
         try:
@@ -197,7 +197,6 @@ def _make_handler(
             if path == "/":
                 self._send(200, "text/html; charset=utf-8", PAGE_PATH.read_bytes())
             elif path in _SITE_ASSETS:
-                # Fixed allowlist of packaged fonts/favicon used by the page header.
                 content_type, load = _SITE_ASSETS[path]
                 self._send(200, content_type, load())
             elif path == "/api/graph":
@@ -221,8 +220,6 @@ def _make_handler(
                     "view unavailable",
                 )
             elif path == "/api/handoff":
-                # Read-only: in-memory last answer plus file hashes; never
-                # touches the thread-affine graph, so no owner-loop hop.
                 self._json_from(self._handoff_info, "handoff unavailable")
             elif path == "/api/incidents":
                 self._json_from(
@@ -254,8 +251,6 @@ def _make_handler(
                 self._json(404, {"error": "not found"})
 
         def _run_view(self, name: str) -> dict:
-            """One named view through the graph_query read-only worker path,
-            on the owner thread, plus the node/edge ids the page highlights."""
             result = reader.runtime.graph_query(view=name)
             return {
                 "view": name,
@@ -269,8 +264,6 @@ def _make_handler(
             }
 
         def _handoff_info(self) -> dict:
-            """The Hand off panel data: the last path file plus, when a bundle
-            was written, its brief and the copy-only target commands."""
             runtime = reader.runtime
             info = handoff_info(runtime.ledger)
             if info:
@@ -334,8 +327,6 @@ def _make_handler(
             try:
                 body = json.loads(raw or b"{}")
             except (ValueError, RecursionError, MemoryError):
-                # Malformed, undecodable or too deeply nested: a 400, not a
-                # dead request thread.
                 body = None
             if not isinstance(body, dict):
                 self._json(400, {"error": "body must be a JSON object"})
@@ -396,7 +387,6 @@ def _make_handler(
             self.wfile.write(body)
 
         def log_message(self, format: str, *args: Any) -> None:
-            # Quiet: request lines must not clutter the demo output or logs.
             pass
 
     return ViewerHandler

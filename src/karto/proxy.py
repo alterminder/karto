@@ -40,10 +40,8 @@ from .redact import (
 )
 from .tool_routing import RegisterTools, ToolRouter, validate_upstream_names
 
-# ponytail: one constant pair for pod log line bounds; no config knob unless needed.
 POD_LOGS_DEFAULT_TAIL = 200
 POD_LOGS_MAX_TAIL = 1000
-# Same reviewed-read treatment for Grafana query_loki_logs (mcp-grafana v2.3.0).
 LOKI_LOGS_DEFAULT_LIMIT = 200
 LOKI_LOGS_MAX_LIMIT = 1000
 
@@ -58,7 +56,6 @@ STUB_SERVERS: dict[str, str] = {
 
 
 def stub_config(servers: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """A canonical MCPConfig pointing at the local stdio stubs."""
     servers = servers or STUB_SERVERS
     return {
         "mcpServers": {
@@ -119,7 +116,6 @@ def _extract_result(result: Any) -> Any:
 
 
 def _extract_text(result: Any) -> str | None:
-    """Join the raw text blocks, for tools that map the text envelope."""
     texts: list[str] = []
     for item in getattr(result, "content", None) or []:
         text = getattr(item, "text", None)
@@ -131,16 +127,6 @@ def _extract_text(result: Any) -> str | None:
 
 
 class _PodListFilter:
-    """Publication boundary for the checker's Pod discovery read.
-
-    The upstream response can contain unrelated workloads (an upstream that
-    ignores ``labelSelector``, or rows sharing the template hash). Only Pods
-    whose ReplicaSet owner derives this exact Deployment — the same rule as
-    ``action_targets.py`` — may reach the public graph, viewer samples and
-    ``recent_results``. The checker itself still sees the full response; the
-    record keeps its call ID, arguments and timing either way.
-    """
-
     def __init__(self, namespace: str, deployment_name: str, path_pods: set[str]) -> None:
         self.namespace = namespace
         self.deployment_name = deployment_name
@@ -153,9 +139,6 @@ class _PodListFilter:
             self.namespace, self.deployment_name
         ):
             return False
-        # The deleted path Pod is already public; republishing its (possibly
-        # still-terminating) row would overwrite the investigation's record.
-        # Only candidate replacement rows are published.
         return (pod.get("metadata") or {}).get("name") not in self.path_pods
 
     def __call__(self, record: ToolCallRecord) -> ToolCallRecord:
@@ -196,7 +179,6 @@ class _PodListFilter:
                     if isinstance(row, dict) and (row.get("Namespace"), row.get("Name")) in names
                 ]
                 return out
-            # Not a decodable Pod list: nothing may be published from it.
             return None
         filtered = [p for p in rows if self.keep(p)]
         if isinstance(payload, dict):
@@ -225,7 +207,6 @@ def _bound_log_arg(
     default: int,
     maximum: int,
 ) -> tuple[int, str | None, dict[str, Any]]:
-    """Enforce the proxy line bounds on a pods_log ``tail`` or Loki ``limit``."""
     args = dict(arguments or {})
     raw = args.get(arg)
     if raw is None or (isinstance(raw, int) and not isinstance(raw, bool) and raw <= 0):
@@ -246,7 +227,6 @@ def _bound_log_arg(
 
 
 def _log_time_range(lines: Iterable[str]) -> tuple[str | None, str | None]:
-    """Source time range from RFC3339/ISO-8601 prefixes on log lines, if any."""
     moments: list[datetime] = []
     for line in lines:
         match = _LOG_TS_RE.match(line)
@@ -273,16 +253,6 @@ def _sanitize_pod_log_result(
     effective_tail: int,
     tail_note: str | None,
 ) -> tuple[ToolResult, dict[str, Any] | None]:
-    """Fail-closed redaction, line cap and metadata extraction for pods_log.
-
-    Log text returned to the agent passes through ``redact_text`` (registered
-    secrets, explicit credential patterns and high-entropy tokens). Only
-    metadata is returned for the graph and ledger; log text is never kept.
-    v0.1.3 pods_log is plain text: upstream structuredContent and meta are
-    dropped, so no second channel can bypass the cap or the redactor (a
-    structured dict key is never scrubbed for credential patterns). The same
-    bounds apply to error text.
-    """
     is_error = bool(getattr(result, "is_error", False))
     raw_text = _extract_text(result) or ""
 
@@ -342,8 +312,6 @@ def _sanitize_pod_log_result(
     )
 
 
-# Metric aggregations/functions, recognized only at the head of the query
-# (outside any {...}); "rate(" inside a line filter never matches.
 _METRIC_HEAD_RE = re.compile(
     r"(?:count_over_time|bytes_over_time|bytes_rate|rate_counter|rate|"
     r"sum_over_time|avg_over_time|min_over_time|max_over_time|"
@@ -373,8 +341,6 @@ def _bound_loki_log_args(
 
 
 def _norm_log_timestamp(value: Any) -> str | None:
-    """RFC3339 timestamps become UTC RFC3339 (second precision); Unix
-    nanosecond numbers are converted; anything else is dropped."""
     if isinstance(value, str):
         match = _LOG_TS_RE.match(value.strip())
         if match is None:
@@ -395,16 +361,12 @@ def _norm_log_timestamp(value: Any) -> str | None:
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-# Fallback/error text byte bound: at most one average log line per allowed
-# entry, so a single huge line (a compact payload) cannot pass uncapped.
 LOKI_TEXT_MAX_BYTES = LOKI_LOGS_MAX_LIMIT * 1024
 
 
 def _cap_text_lines(
     raw_text: str, effective_limit: int, limit_note: str | None
 ) -> tuple[str, str | None]:
-    """Cap fallback/error text by line count AND byte size; the visible text
-    is always bounded, whatever shape the upstream returned."""
     lines = raw_text.splitlines()
     if len(lines) > effective_limit:
         raw_text = "\n".join(lines[-effective_limit:])
@@ -430,9 +392,6 @@ def _is_finite_number(value: Any) -> bool:
 
 
 def _validated_samples(entries: list) -> list[dict[str, Any]]:
-    """Metric samples keep only a validated numeric shape: RFC3339/Unix-ns
-    timestamp, finite numeric value, or [unix seconds, numeric string]
-    pairs. Anything else (free text, embedded tokens) is dropped."""
     def _numeric_string(text: Any) -> bool:
         if not isinstance(text, str):
             return False
@@ -453,8 +412,6 @@ def _validated_samples(entries: list) -> list[dict[str, Any]]:
             sample["value"] = entry["value"]
         values = entry.get("values")
         if isinstance(values, list):
-            # Keep only validated pairs; a free-text reading (an embedded
-            # token) is dropped, never copied.
             valid = [
                 pair for pair in values
                 if isinstance(pair, list) and len(pair) == 2
@@ -473,16 +430,6 @@ def _sanitize_loki_log_result(
     effective_limit: int,
     limit_note: str | None,
 ) -> tuple[ToolResult, dict[str, Any] | None]:
-    """The pods_log treatment for query_loki_logs (mcp-grafana v2.3.0).
-
-    The result is one JSON text payload ({data: [{timestamp, line, labels}],
-    metadata, hints}). Every log line is capped and passed through
-    ``redact_text``; labels, structured metadata, parsed labels and hints are
-    dropped, so no second field or channel can carry unbounded or unredacted
-    log text (a dict key is never scrubbed for credential patterns). Only
-    metadata (query hash, counts, time range, call id added by the recorder)
-    reaches the mapper and ledger. The same bounds apply to error text.
-    """
     is_error = bool(getattr(result, "is_error", False))
     raw_text = _extract_text(result) or ""
     if is_error:
@@ -500,8 +447,6 @@ def _sanitize_loki_log_result(
         payload = None
     entries = payload.get("data") if isinstance(payload, dict) else None
     if not isinstance(entries, list):
-        # Not the reviewed log shape (malformed JSON or a compact payload):
-        # one bounded (lines AND bytes), redacted text channel, no evidence.
         raw_text, limit_note = _cap_text_lines(raw_text, effective_limit, limit_note)
         visible = redact_text(raw_text)
         if limit_note:
@@ -515,9 +460,6 @@ def _sanitize_loki_log_result(
         if isinstance(entry, dict) and isinstance(entry.get("line"), str)
     ]
     if entries and not log_entries:
-        # A metric result (samples with value/values, no log lines): keep only
-        # the validated numeric shape, capped like log entries; labels/hints
-        # are dropped like log labels, and no evidence record is kept.
         samples = _validated_samples(entries)
         if len(samples) > effective_limit:
             samples = samples[:effective_limit]
@@ -536,8 +478,6 @@ def _sanitize_loki_log_result(
     kept: list[dict[str, Any]] = []
     for entry in log_entries:
         item = {"line": redact_text(entry["line"])}
-        # Timestamps are validated (RFC3339 or Unix ns -> UTC RFC3339);
-        # anything else is dropped, never copied verbatim.
         ts = _norm_log_timestamp(entry.get("timestamp"))
         if ts is not None:
             item["timestamp"] = ts
@@ -556,7 +496,6 @@ def _sanitize_loki_log_result(
     out: dict[str, Any] = {"data": kept}
     meta = payload.get("metadata")
     if isinstance(meta, dict):
-        # Only the bounded numeric counts; never upstream free text.
         out["metadata"] = {
             name: meta[name]
             for name in ("maxLinesAllowed", "resultsTruncated")
@@ -578,8 +517,6 @@ def _sanitize_loki_log_result(
         value = args.get(name)
         if isinstance(value, str) and value.strip():
             log_meta[name] = redact_text(value.strip())
-    # Exact namespace/pod equality labels of a simple stream selector, for the
-    # LOGS_OF join; anything the conservative matcher cannot prove binds nothing.
     from .fix_scope import _loki_selector_labels
 
     selector = _loki_selector_labels(args.get("logql"))
@@ -587,8 +524,6 @@ def _sanitize_loki_log_result(
         for name in ("namespace", "pod"):
             if selector.get(name):
                 log_meta[name] = redact_text(selector[name])
-    # Only validated UTC RFC3339 timestamps reach log_meta (and LokiLog);
-    # there is no raw min/max fallback.
     timestamps = sorted(item["timestamp"] for item in kept if "timestamp" in item)
     first_ts, last_ts = (timestamps[0], timestamps[-1]) if timestamps else (None, None)
     if first_ts is not None:
@@ -606,9 +541,6 @@ def _sanitize_loki_patterns_result(
     effective_limit: int,
     limit_note: str | None,
 ) -> ToolResult:
-    """query_loki_patterns returns log-derived pattern strings (with <_>
-    placeholders), so they get the same bounded, redacted, text-only
-    treatment; no evidence record is kept for them."""
     is_error = bool(getattr(result, "is_error", False))
     raw_text = _extract_text(result) or ""
     try:
@@ -619,7 +551,6 @@ def _sanitize_loki_patterns_result(
         kept = [
             {
                 "pattern": redact_text(item["pattern"]),
-                # totalCount must be a non-bool int; anything else is dropped.
                 **(
                     {"totalCount": item["totalCount"]}
                     if isinstance(item.get("totalCount"), int)
@@ -781,8 +712,6 @@ class CallRecorder(Middleware):
         upstream_ms = (perf_counter() - started_clock) * 1000
         log_meta: dict[str, Any] | None = None
         if is_pod_log or is_loki_log or is_loki_patterns:
-            # Fail-closed: redaction and line capping run outside the fail-open
-            # capture block so raw log text can never return to the agent.
             if is_loki_patterns:
                 result = _sanitize_loki_patterns_result(result, effective_tail, tail_note)
             else:
@@ -812,8 +741,6 @@ class CallRecorder(Middleware):
     ) -> None:
         params = context.message
         name = params.name
-        # Local graph tools are never upstream calls, even when a single
-        # upstream leaves every tool (local included) without a prefix.
         if name in self.local_tools:
             return
         entry = self.router.tools.get(name)
@@ -833,8 +760,6 @@ class CallRecorder(Middleware):
             response_bytes = len(wire.model_dump_json(by_alias=True, exclude_none=True).encode("utf-8"))
         call_id = register_minted_id(uuid.uuid4().hex)
         if is_pod_log:
-            # Metadata only for log reads (pods_log, query_loki_logs): log text
-            # never enters ToolCallRecord, recent_results, the graph or the ledger.
             record_result: Any = {**log_meta, "call_id": call_id} if log_meta is not None else None
             record_text: str | None = None
         else:
@@ -860,10 +785,6 @@ class CallRecorder(Middleware):
                 entry.upstream, [{"kind": "none", "fingerprint": "none"}]
             ) if self.fingerprint_headers is not None else None,
         )
-        # The runtime keeps only minimal metadata: no arguments or results, so
-        # unredacted upstream output is never retained, and bounds the history
-        # so it cannot grow without limit. Spike tests keep the full diagnostic
-        # history. The processor always sees the full transient record.
         if self.retain_results:
             self.calls.append(record)
         else:
@@ -878,16 +799,11 @@ class CallRecorder(Middleware):
         published = record
         row_filter = self._row_filter.get()
         if row_filter is not None:
-            # The checker's discovery read: unrelated rows never reach the
-            # graph, samples or recent_results. A filter failure publishes
-            # nothing rather than everything.
             try:
                 published = row_filter(record)
             except Exception:
                 published = replace(record, result=None, text=None)
         try:
-            # Every completed call reaches the processor (accounting included);
-            # _process skips domain mapping for error results.
             if self.processor is not None:
                 self.processor(published)
         finally:
@@ -963,8 +879,6 @@ def build_proxy(
     # names, as before. With none (all switched off on the Connections page)
     # the proxy serves graph_path alone.
     proxy = FastMCP("karto", **settings)
-    # Stdio transports keep their subprocess alive between calls; they are
-    # kept here so a session reset (Apply) can stop the old subprocesses.
     proxy.stdio_transports = []
     validate_upstream_names(servers)
     router = guard.router if guard is not None else recorder.router if recorder is not None else ToolRouter(())
@@ -981,7 +895,6 @@ def build_proxy(
             target.httpx_client_factory = recorder.http_client_factory(name)
         namespace = name if len(servers) > 1 or name in namespaced else None
         upstream = create_proxy(target, mode="auto")
-        # Register before namespacing; the exposed name cannot prove ownership.
         upstream.add_transform(RegisterTools(router, name, namespace))
         proxy.mount(upstream, namespace=namespace)
     if guard is not None:

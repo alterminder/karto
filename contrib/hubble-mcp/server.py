@@ -115,7 +115,6 @@ def summarise(flows: list[dict]) -> list[dict]:
             groups[key].update(count=0, first_seen=flow["time"], last_seen=flow["time"], protocol=dst["protocol"], drop_reason=flow["drop_reason"], dns_rcodes=[], dns_qtypes=[], ingress_denied_by=[], egress_denied_by=[])
         group = groups[key]
         group["count"] += 1
-        # RFC3339 fractions and offsets must compare as instants, not strings.
         instant = _flow_instant(flow["time"])
         for bound, compare in (("first_seen", min), ("last_seen", max)):
             previous = _flow_instant(group[bound])

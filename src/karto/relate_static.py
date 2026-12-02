@@ -89,7 +89,6 @@ def _replace_once(text: str, old: str, new: str, *, label: str) -> str:
 
 
 def _confine_path(path: Path, root: Path, *, label: str) -> Path:
-    """Resolve ``path`` strictly and refuse anything outside ``root``."""
     try:
         resolved = path.resolve(strict=True)
     except OSError as exc:
@@ -101,7 +100,6 @@ def _confine_path(path: Path, root: Path, *, label: str) -> Path:
 
 @functools.lru_cache(maxsize=1)
 def _neo4j_viz_license_bundle() -> tuple[str, bytes, bytes]:
-    """Return ``(version, license_bytes, third_party_md_bytes)`` from the installed wheel."""
     dist = importlib_metadata.distribution("neo4j-viz")
     version = dist.version
     license_expression = dist.metadata.get("License-Expression") or "GPL-3.0-only"

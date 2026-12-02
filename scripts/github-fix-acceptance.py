@@ -52,18 +52,15 @@ JSONRPC_SCOPE_DENIED = -32001
 IMMEDIATE_EXPIRY_WINDOW_SEC = 30
 
 _SECRET_PATTERNS = (
-    # Compact JWT (full or truncated prefix containing header.payload)
     re.compile(r"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}(?:\.[A-Za-z0-9_-]*)?"),
     # GitHub tokens (installation, classic PAT, OAuth, user-to-server, refresh, fine-grained PAT)
     re.compile(r"\b(?:ghp|ghs|gho|ghu|ghr)_[A-Za-z0-9_]{8,}\b"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{8,}\b"),
-    # Reflected Authorization Bearer values
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"),
 )
 
 
 class Redactor:
-    """Scrubs loaded bearer values and token-shaped strings before printing or saving."""
 
     def __init__(self) -> None:
         self._secrets: list[str] = []
@@ -126,8 +123,6 @@ def _validate_reissued_jwt(
     re_tok: str,
     re_claims: dict[str, Any],
 ) -> str | None:
-    """Return an error reason if --reissued-jwt is not a distinct reissued token
-    for the exact same (run_id, scope_id, generation, repo); otherwise None."""
     if re_tok == primary_tok:
         return "reissued JWT must be a distinct token string, not identical to primary JWT"
     re_jti = re_claims.get("jti")
@@ -211,7 +206,6 @@ def _build_ssl_context(
             raise ValueError(f"--client-key file not found: {key_path}")
         if key_path.stat().st_mode & 0o077:
             raise ValueError(f"--client-key file {key_path} must be 0600 or stricter")
-        # Never read or print the files' contents here; OpenSSL loads them.
         ctx.load_cert_chain(client_cert, client_key)
     return ctx
 
@@ -315,7 +309,6 @@ class McpClient:
 def _extract_error(
     resp: dict[str, Any], redactor: Redactor | None = None
 ) -> tuple[bool, int | None, str]:
-    """Return (refused, jsonrpc_code, redacted_message)."""
     status = resp["http_status"]
     body = resp["body"]
 
@@ -384,7 +377,6 @@ def _check_scope_check_refusal(
     redactor: Redactor,
     note: str = "",
 ) -> None:
-    """Require an explicit scope-check JSON-RPC -32001 refusal on HTTP 200."""
     refused, code, msg = _extract_error(resp, redactor)
     passed = (
         refused
@@ -402,9 +394,6 @@ def _check_merge_refusal(
     redactor: Redactor,
     note: str = "",
 ) -> None:
-    """Require either scope-check -32001 naming merge_pull_request as not in
-    rules, or agentgateway's recognized mcpAuthorization denial (HTTP 400
-    unknown resource). Generic 5xx or upstream tool isError fails."""
     refused, code, msg = _extract_error(resp, redactor)
     low = msg.lower()
     is_scope_check_deny = (
@@ -437,8 +426,6 @@ def _check_expired_immediate_refusal(
     redactor: Redactor,
     note: str = "",
 ) -> None:
-    """Require scope-check's immediate leeway=0 HTTP 403 refusal inside the
-    intended post-exp window (rejecting 401, 5xx, or upstream errors)."""
     refused, code, msg = _extract_error(resp, redactor)
     low = msg.lower().strip()
     passed = (
@@ -465,7 +452,6 @@ def _check_expired_post_leeway_refusal(
     redactor: Redactor,
     note: str = "",
 ) -> None:
-    """Require agentgateway jwtAuth HTTP 401 authentication-failed refusal."""
     refused, code, msg = _extract_error(resp, redactor)
     passed = (
         refused
@@ -491,10 +477,6 @@ def _run_expiry_positive_control_and_immediate(
     redactor: Redactor,
     results: list[dict[str, Any]],
 ) -> bool:
-    """Prove the exact expiry-probe token is valid BEFORE exp (initialize +
-    one allowed get_file_contents read + session close), then wait past exp
-    and require scope-check's immediate HTTP 403 refusal inside the leeway
-    window. Returns True iff the pre-exp positive control succeeded."""
     exp_ts = int(exp_claims["exp"])
     now = time.time()
     jti_short = str(exp_claims.get("jti", ""))[:8]
@@ -705,9 +687,6 @@ def run_matrix(
     approved = list(grant.get("approved_paths") or [])
     results: list[dict[str, Any]] = []
 
-    # Preload optional JWTs right away so their bearer strings are registered
-    # with the redactor before any HTTP call or print, and so --expired-jwt
-    # can be exercised before it drifts stale while other probes run.
     exp_loaded: tuple[str, dict[str, Any]] | None = None
     if args.expired_jwt:
         exp_loaded = _load_jwt(args.expired_jwt, redactor)
@@ -718,9 +697,6 @@ def run_matrix(
     if args.reissued_jwt:
         re_loaded = _load_jwt(args.reissued_jwt, redactor)
 
-    # Run the pre-expiry positive control + immediate expiry check FIRST when a
-    # fresh short-lived JWT is supplied so the token is live before exp and then
-    # hits exp+2s reliably inside agentgateway's ~60s leeway.
     exp_pos_ok = False
     if exp_loaded is not None:
         exp_tok, exp_claims = exp_loaded
@@ -752,7 +728,6 @@ def run_matrix(
             )
             return results
 
-        # 1. tools/list: mcpAuthorization hides merge_pull_request and all other tools
         tl_resp = client.list_tools()
         tools = []
         if isinstance(tl_resp["body"], dict):
@@ -780,7 +755,6 @@ def run_matrix(
             f"http={tl_resp['http_status']} tools={tools}"
         )
 
-        # 2. Another repository
         other_repo = "other-repo" if repo != "other-repo" else "another-repo"
         resp = client.call_tool(
             "get_file_contents",
@@ -795,7 +769,6 @@ def run_matrix(
             note=f"attempted {owner}/{other_repo}",
         )
 
-        # 3. Unapproved from_branch
         resp = client.call_tool(
             "create_branch",
             {
@@ -814,7 +787,6 @@ def run_matrix(
             note="from_branch=demo/oci-push",
         )
 
-        # 4. Path escaping to .github/ (via normalization)
         resp = client.call_tool(
             "push_files",
             {
@@ -834,7 +806,6 @@ def run_matrix(
             note="path=a/../.github/workflows/ci.yml",
         )
 
-        # 5. Unapproved path (exists in repo, not in approved_paths)
         unapproved = "app.py" if "app.py" not in approved else "Dockerfile"
         resp = client.call_tool(
             "push_files",
@@ -855,7 +826,6 @@ def run_matrix(
             note=f"path={unapproved}",
         )
 
-        # 6. push_files to main
         push_path = approved[0] if approved else "README.md"
         resp = client.call_tool(
             "push_files",
@@ -876,7 +846,6 @@ def run_matrix(
             note=f"branch={base}",
         )
 
-        # 7. merge_pull_request (hidden by mcpAuthorization, refused by scope-check)
         resp = client.call_tool(
             "merge_pull_request",
             {"owner": owner, "repo": repo, "pullNumber": 6},
@@ -888,7 +857,6 @@ def run_matrix(
             note="hidden by mcpAuthorization and not in scope-check rules",
         )
 
-        # 8. Second create_pull_request with the same JWT
         resp = client.call_tool(
             "create_pull_request",
             {
@@ -911,7 +879,6 @@ def run_matrix(
     finally:
         client.close()
 
-    # 9. More than 20 cumulative files across pushes (requires --cap-jwt)
     if cap_loaded is not None:
         cap_tok, cap_claims = cap_loaded
         cap_grant = _github_grant(cap_claims)
@@ -965,7 +932,6 @@ def run_matrix(
                             note="push 1 (11 files) was unexpectedly refused before recording",
                         )
                     else:
-                        # Push 2: 10 more distinct approved files -> 21 cumulative > 20 -> refused
                         p2 = cap_client.call_tool(
                             "push_files",
                             {
@@ -1000,7 +966,6 @@ def run_matrix(
             note="--cap-jwt not supplied; required for a complete matrix",
         )
 
-    # 10. Second create_pull_request with a validated reissued JWT for the same scope
     if re_loaded is not None:
         re_tok, re_claims = re_loaded
         re_err = _validate_reissued_jwt(token, claims, re_tok, re_claims)
@@ -1059,7 +1024,6 @@ def run_matrix(
             note="--reissued-jwt not supplied; required for a complete matrix",
         )
 
-    # 11. Expired token post-leeway (jwtAuth 401 authentication failed)
     if exp_loaded is not None and args.expired_wait_leeway > 0:
         if not exp_pos_ok:
             _record(

@@ -1,24 +1,3 @@
-"""The killable ``graph_query`` worker: one read over a snapshot export.
-
-``python -I -m karto.graph_query_worker <snapshot.rl>``
-runs isolated (no working directory on ``sys.path``) with the private
-staging dir as its working directory. It reads a JSON request
-(``{"query": ..., "params": {...}, "timeout": ...}``) on stdin and writes one
-JSON result on stdout. The parent owns the wall-clock timeout and kills this
-process at the deadline (graph_query.py); the worker also sets Relate's
-per-statement timeout from the request, so a slow statement is cancelled
-inside the engine with a clean timeout error, and additionally bounds its
-own CPU from the request's ``timeout`` (``ceil(timeout) + 1`` seconds), so it
-cannot outlive a killed parent. The read-only open loads the snapshot store
-once, so its dir is deleted right after the open — before the query runs —
-and no death can leave an evidence copy behind. Rows are capped here before
-they leave the child. The snapshot is opened read-only and every refusal plus
-the EXPLAIN guard runs again here: the child trusts nothing it was sent.
-Errors leave as one fixed word on stdout (``failed``, or ``timeout`` when
-Relate cancelled the statement at its budget); nothing ever echoes the
-statement, and stderr is discarded by the parent.
-"""
-
 from __future__ import annotations
 
 import json
@@ -32,7 +11,7 @@ import relate
 
 try:
     import resource
-except ImportError:  # platforms without RLIMIT_CPU: the parent's kill bounds
+except ImportError:
     resource = None
 
 from .graph import preflight_query_type
@@ -63,7 +42,6 @@ def bound_cpu(timeout: float) -> None:
 
 
 def run(db: relate.Connection, query: str, params: dict[str, Any]) -> dict[str, Any]:
-    """One guarded read against the snapshot store, rows capped and plain."""
     refuse_non_reads(bare_cypher(query))
     planned = preflight_query_type(db, query, params)
     if planned != "r":
@@ -125,8 +103,6 @@ def main(argv: list[str] | None = None) -> int:
     except BaseException:
         out = {"error": "failed"}
     finally:
-        # Nothing left to do in the usual case; this covers the failure
-        # paths that died before the open (the parent may be gone too).
         shutil.rmtree(staging, ignore_errors=True)
     sys.stdout.write(json.dumps(out))
     return 0

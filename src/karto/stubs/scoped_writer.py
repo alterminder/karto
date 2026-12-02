@@ -1,9 +1,3 @@
-"""Loopback-only stub Kubernetes writer MCP server (no cluster is touched).
-
-Shared by ``karto demo --fixer`` and ``tests/test_scoped_gateway_e2e.py`` so both
-exercise the exact same stub tools behind agentgateway + ``karto scope-check``.
-"""
-
 from __future__ import annotations
 
 import argparse

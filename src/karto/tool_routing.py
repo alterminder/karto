@@ -139,7 +139,6 @@ class ToolRouter:
             )
         if any(name in self.tools and self.tools[name] != entry for name, entry in entries.items()):
             raise ValueError("upstream tool registrations must not overlap")
-        # Keep ownership stable for calls in flight during an inventory refresh.
         self.tools.update(entries)
 
     def resolve(self, upstream: str, tool: str) -> tuple[str | None, str]:

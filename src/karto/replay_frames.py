@@ -1,22 +1,3 @@
-"""Build deterministic, per-tool-call replay frames from recorded incident scenarios.
-
-Frame source (selected by empirical comparison of ledger-only, ledger+transcript,
-and proxy replay): replay the recorded ``calls.json`` sequence through the
-fixture-backed proxy at export time, snapshotting the session graph after each
-call.  Ledger-only and ledger+transcript cannot reconstruct off-path nodes or
-``no_path`` scenarios because ``path_*.rl`` only exports nodes on a found or
-partial path.
-
-Integrity check:
-  1. For any recorded answer with ``path_subgraph_file`` / ``path_subgraph_sha256``,
-     the recorded ``evidence/<path_subgraph_file>`` bytes MUST hash to the exact
-     ``path_subgraph_sha256`` in ``evidence/answers.jsonl``.
-  2. The replayed final answer's status (``found``, ``partial``, ``missing``) and
-     path nodes/hops MUST match the recorded ``answers.jsonl`` and the canonical
-     subgraph inside ``evidence/<path_subgraph_file>``.  Any mismatch fails the
-     export with ``DigestDriftError``.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -85,7 +66,6 @@ class DigestDriftError(ValueError):
 
 
 def default_scenarios_dir() -> Path | None:
-    """Return ``replay/scenarios`` if present in cwd or source checkout, else None."""
     cwd_candidate = Path("replay") / "scenarios"
     if cwd_candidate.is_dir():
         return cwd_candidate.resolve()
@@ -98,7 +78,6 @@ def default_scenarios_dir() -> Path | None:
 
 
 def discover_scenarios(scenarios_dir: str | Path) -> list[Path]:
-    """Return sorted scenario directories containing ``scenario.yaml`` and ``calls.json``."""
     root = Path(scenarios_dir)
     if not root.is_dir():
         raise FileNotFoundError(f"scenarios directory not found: {root}")
@@ -153,7 +132,6 @@ def _log_tool_kind(tool: str) -> str | None:
 
 
 def _extract_returned_log_lines(tool: str, res: Any) -> list[str]:
-    """Extract returned log/pattern lines from pods_log / query_loki_* results."""
     kind = _log_tool_kind(tool)
     if kind is None or getattr(res, "is_error", False):
         return []
@@ -216,9 +194,6 @@ def _extract_returned_log_lines(tool: str, res: Any) -> list[str]:
 
 
 def _is_protected_identifier(text: str) -> bool:
-    """Return True for structured technical identifiers (SHAs, digests, UUIDs,
-    scope IDs, PR/issue refs, K8s names/namespaces, graph keys, ISO timestamps)
-    that must never be replaced with ``[pod log excerpt]``."""
     cleaned = text.strip()
     if not cleaned:
         return True
@@ -264,8 +239,6 @@ def _parse_json_dict(raw: Any) -> dict[str, Any] | None:
 def _read_recorded_minted_ids(
     scenario_dir: Path,
 ) -> dict[tuple[str, int], dict[str, str]]:
-    """Read session-minted IDs (e.g. fix_scope ``scope_id``) from ``transcript.jsonl``
-    keyed by ``(tool_name, per_tool_occurrence_index)``."""
     transcript_path = scenario_dir / "transcript.jsonl"
     if not transcript_path.is_file():
         return {}
@@ -342,7 +315,6 @@ def _extract_replayed_minted_ids(res: Any) -> dict[str, str]:
 
 
 def _rebind_call_arguments(value: Any, id_map: dict[str, str]) -> Any:
-    """Substitute recorded session-minted IDs with their replay-minted equivalents."""
     if isinstance(value, str):
         if value in id_map:
             return id_map[value]
@@ -359,7 +331,6 @@ def _rebind_call_arguments(value: Any, id_map: dict[str, str]) -> Any:
 
 
 class _PodLogScrubber:
-    """Replace returned pod/Loki log lines (or >=20-char substrings) with a marker."""
 
     def __init__(
         self,
@@ -465,8 +436,6 @@ def _scrub_log_excerpts_in_value(
     *,
     in_prose_field: bool = False,
 ) -> Any:
-    """Scrub pod-log excerpts only from free-text prose argument fields, never
-    from structured identifier fields such as ``sha``, ``name``, or ``scope_id``."""
     if isinstance(value, str):
         return scrubber.scrub(value) if in_prose_field else value
     if isinstance(value, list):
@@ -492,16 +461,6 @@ def _sanitize_call_arguments(
     log_scrubber: _PodLogScrubber | None = None,
     in_prose_field: bool = False,
 ) -> Any:
-    """Sanitize tool-call arguments for the call strip without weakening export scans.
-
-    Resource-kind metadata such as ``kind="Secret"`` on a refused
-    ``kubernetes_resources_get`` is request context, not Secret contents, and
-    is kept so the replay shows that a Secret read was refused;
-    ``assert_export_safe`` allows only scalar reference dicts and still
-    rejects actual Secret payloads. Workload-identity keys and non-controller
-    usernames are redacted in place, and excerpts matching returned pod/Loki
-    log lines in prose fields are replaced with ``[pod log excerpt]``.
-    """
     if isinstance(value, str):
         cleaned = sanitize_export_text(value)
         if log_scrubber is not None and in_prose_field:
@@ -607,12 +566,6 @@ def _read_recorded_answers(evidence_dir: Path | None) -> list[dict[str, Any]]:
 
 
 def _recorded_action_check_refs(evidence_dir: Path | None) -> dict[str, dict[str, Any]]:
-    """Frozen recorded action_check digests, keyed by check file name.
-
-    The replayed action_check file embeds a wall-clock checked_at, so its bytes
-    (and digest) differ between exports; the static Incidents export cites the
-    recorded digest instead, verified against the recorded file here.
-    """
     refs: dict[str, dict[str, Any]] = {}
     if evidence_dir is None:
         return refs
@@ -644,14 +597,6 @@ def _recorded_action_check_refs(evidence_dir: Path | None) -> dict[str, dict[str
 def _normalize_static_tabs(
     scenario_id: str, tabs: dict[str, Any], det_run_id: str
 ) -> dict[str, Any]:
-    """Pin a scenario's replayed Incidents data to deterministic values.
-
-    The replayed ledger carries wall-clock answered_at/checked_at and random
-    scope ids; pin them to the replay's call times (same convention as the
-    scripted demo export). Path digests cite the frozen recorded ledger,
-    verified before the replay ran. Seeded past runs keep their own frozen
-    timestamps; only measured durations are omitted.
-    """
     started_iso = tabs["started_iso"]
     ended_iso = tabs["ended_iso"]
     incidents = tabs["incidents"]
@@ -749,7 +694,6 @@ def _normalize_static_tabs(
 
 
 def _canonical_rl_path_signature(rl_path: Path) -> dict[str, Any]:
-    """Read a ``path_*.rl`` store and return its deterministic logical node/edge keys."""
     db = relate.connect(str(rl_path), read_only=True)
     try:
         raw_nodes = db.execute(
@@ -824,7 +768,6 @@ def _build_replay_settings(
     settings = load_settings(config_path)
     proxy_cfg = meta.get("proxy_config") if isinstance(meta.get("proxy_config"), dict) else {}
 
-    # Determine optional fixture directory override from scenario.yaml / proxy_config or local fixtures/
     fixture_dir: Path | None = None
     raw_fixture_dir = proxy_cfg.get("fixture_dir") or meta.get("fixture_dir")
     if raw_fixture_dir:
@@ -832,13 +775,11 @@ def _build_replay_settings(
     elif (scenario_dir / "fixtures").is_dir():
         fixture_dir = (scenario_dir / "fixtures").resolve()
 
-    # Optional post-fix restart log (e.g. scenario 10: action_check)
     restart_log: Path | None = None
     raw_restart_log = proxy_cfg.get("restart_log") or meta.get("restart_log")
     if raw_restart_log:
         restart_log = _resolve_scenario_relpath(str(raw_restart_log), scenario_dir)
 
-    # Ensure python executable is sys.executable and attach --fixture-dir / --restart-log when set
     def _fix_cmd(name: str, cmd: tuple[str, ...]) -> tuple[str, ...]:
         if not cmd:
             return cmd
@@ -862,7 +803,6 @@ def _build_replay_settings(
         for name in (proxy_cfg.get("extra_upstreams") or meta.get("extra_upstreams") or [])
     }
 
-    # Wire optional fixture stubs (hubble, registry) if listed in proxy_config.extra_upstreams or called
     for extra_name, prefix_checks in (
         ("hubble", ("hubble_",)),
         ("registry", ("registry_", "oci_registry_")),
@@ -885,7 +825,6 @@ def _build_replay_settings(
             )
             existing_names.add(extra_name)
 
-    # Configure repositories from proxy_config / scenario.yaml or default when fix_scope is invoked
     repos = settings.repositories
     raw_repos = proxy_cfg.get("repositories") or meta.get("repositories")
     raw_repo = proxy_cfg.get("repository") or meta.get("repository")
@@ -914,7 +853,6 @@ def _build_replay_settings(
 
 
 def _seed_past_evidence(scenario_dir: Path, meta: dict[str, Any], evidence_root: Path) -> None:
-    """Copy optional seeded past runs (e.g. scenario 06 BM25) into the replay evidence root."""
     seed_src: Path | None = None
     if meta.get("seed_evidence"):
         candidate = Path(str(meta["seed_evidence"]))
@@ -936,18 +874,6 @@ def _resolve_call_times(
     calls: list[dict[str, Any]],
     fallback_origin: datetime,
 ) -> tuple[datetime, list[tuple[int, datetime]]]:
-    """Return ``(origin_dt, [(t_ms, call_dt), ...])`` with guaranteed monotonic ``t_ms``.
-
-    - Fully timed scenarios keep exact ``started_at - first_started_at`` offsets
-      (clamped against clock skew so ``t_ms`` never moves backward).
-    - Leading untimed calls before the first timed call ``k0`` shift ``origin_dt``
-      back by ``k0 * MISSING_TIMESTAMP_STEP_MS`` so leading untimed calls advance
-      by 1 s steps into the first timed call.
-    - Interior untimed calls between two timed calls are evenly interpolated
-      between ``prev_t`` and the next timed offset (when ``next_t >= prev_t``).
-    - Trailing untimed calls (or all-untimed scenarios) advance by
-      ``prev_t + MISSING_TIMESTAMP_STEP_MS`` (starting at 0 ms for call 0).
-    """
     parsed = [_parse_iso(c.get("started_at")) for c in calls]
     first_timed_idx = next((i for i, dt in enumerate(parsed) if dt is not None), None)
     if first_timed_idx is None:
@@ -973,7 +899,6 @@ def _resolve_call_times(
             t_ms = 0
             call_dt = origin_dt
         else:
-            # Find next timed call to avoid overshooting it.
             next_timed = next(
                 (
                     (j, int(round((parsed[j] - origin_dt).total_seconds() * 1000)))
@@ -1011,7 +936,6 @@ def _derive_recorded_outcome(recorded_final: dict[str, Any] | None) -> Any:
 
 
 def _parse_unsupported_claims(raw: Any) -> list[dict[str, str]]:
-    """Defensively normalize ``answer_unsupported_claims`` to ``[{quote, reason?}]``."""
     if not isinstance(raw, list):
         return []
     out: list[dict[str, str]] = []
@@ -1110,8 +1034,6 @@ def export_scenario_frames(
     recorded_answers = _read_recorded_answers(evidence_dir)
     recorded_final = recorded_answers[-1] if recorded_answers else None
 
-    # 1. Verify frozen path_*.rl file hashes against frozen answers.jsonl
-    #    using the existing verify-evidence helper (handoff.evidence_state).
     recorded_digests: list[str | None] = []
     recorded_rl_sigs: list[dict[str, Any] | None] = []
     for rec in recorded_answers:
@@ -1159,7 +1081,6 @@ def export_scenario_frames(
             recorded_digests.append(None)
             recorded_rl_sigs.append(None)
 
-    # Determine monotonic elapsed times across timed and untimed calls
     fallback_origin = _parse_iso(recorded_at) or datetime(2026, 11, 15, 10, 8, 0, tzinfo=UTC)
     origin_dt, call_times = _resolve_call_times(calls, fallback_origin)
     started_iso = origin_dt.isoformat().replace("+00:00", "Z")
@@ -1210,9 +1131,6 @@ def export_scenario_frames(
 
             runtime.recorder.processor = det_process
 
-            # Pin refusal identity/time at the guard callback so BOTH the
-            # mapper's refused-call record and the ledger's policy.jsonl
-            # write_refused record carry the deterministic call id and time.
             orig_on_refused = runtime.guard.on_refused
 
             def det_on_refused(refusal: Any) -> None:
@@ -1238,8 +1156,6 @@ def export_scenario_frames(
             tool_occ_counts: dict[str, int] = {}
             last_answer_count = 0
             type_labels: dict[str, str] = {}
-            # The ledger writes wall-clock answered_at/checked_at; map them back
-            # to pinned replay call times for the per-scenario Incidents export.
             det_answer_times: list[str] = []
             answered_times: dict[str, str] = {}
             action_check_times: list[str] = []
@@ -1296,7 +1212,6 @@ def export_scenario_frames(
                         snap = session_snapshot(runtime)
                         type_labels = dict(snap.get("type_labels") or {})
 
-                        # Track new answer records written to answers.jsonl during this call
                         ans_file = runtime.ledger.directory / "answers.jsonl"
                         if ans_file.is_file():
                             cur_ans = [
@@ -1374,7 +1289,6 @@ def export_scenario_frames(
 
                         fix_scope = snap.get("fix_scope")
                         if isinstance(fix_scope, dict) and fix_scope.get("active"):
-                            # Strip wall-clock expiry randomness for deterministic export
                             fix_scope = {
                                 **fix_scope,
                                 "scope_id": f"scope-{det_run_id[:12]}",
@@ -1420,11 +1334,8 @@ def export_scenario_frames(
                             frame["arguments"], scrubber
                         )
 
-                # Named views over the final graph, computed here in Relate
-                # so the static page can highlight them without a server.
                 views_payload = compute_views(runtime.graph)
 
-                # Read replayed final path_*.rl signature if one was produced
                 replayed_final_rl_sig: dict[str, Any] | None = None
                 if replayed_answers:
                     rep_last = replayed_answers[-1]
@@ -1434,17 +1345,12 @@ def export_scenario_frames(
                             runtime.ledger.directory / rep_fname
                         )
 
-                # Connections projection for the scenario's own Incidents /
-                # Connections tabs (tiles reflect this scenario's proxy_config).
                 from .connections import ConnectionsAPI
 
                 connections_projection = ConnectionsAPI(runtime=runtime).projection()
             finally:
                 runtime.close()
 
-            # Per-scenario saved runs, read from the replayed ledger after the
-            # session closed (checked.json is written on close). Seeded past
-            # runs (scenario 06) were copied into the same evidence root.
             from .incidents import list_incidents, read_incident
 
             incidents_list = list_incidents(ev_root)
@@ -1482,7 +1388,6 @@ def export_scenario_frames(
         views_payload, static_tabs,
     ) = asyncio.run(_run_replay())
 
-    # 2. Cross-check replayed final answer against recorded answers.jsonl & path_*.rl
     replayed_final = replayed_answers[-1] if replayed_answers else None
     if recorded_final is not None:
         if replayed_final is None:
@@ -1507,7 +1412,6 @@ def export_scenario_frames(
         recorded_final.get("path_subgraph_file") if recorded_final is not None else None
     )
 
-    # 3. Annotate the final frame with path keys, verified digest, and caveat wording
     if frames:
         final_frame = frames[-1]
         final_ans = final_frame.get("last_answer")
@@ -1528,7 +1432,6 @@ def export_scenario_frames(
             path_keys = []
             ans_kind = "no_answer"
 
-        # Final digest equality guard required by spec
         expected_recorded_sha = (
             recorded_final.get("path_subgraph_sha256") if recorded_final is not None else None
         )
@@ -1553,9 +1456,6 @@ def export_scenario_frames(
         else ""
     )
 
-    # Build a bounded allowlist of verified identifiers from the frozen ledger
-    # and exported graph so structured recorded_outcome endpoints (such as
-    # Alert:CheckoutHigh5xx/shop/checkout-7f9c) survive free-text entropy redaction.
     verified_ids: set[str] = set()
     for ans in recorded_answers:
         for ep_key in ("start", "end"):

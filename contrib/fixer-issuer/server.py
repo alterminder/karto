@@ -1,43 +1,6 @@
 """The fixer issuer: RFC 8693 token exchange for GitHub behind agentgateway.
 
-``POST /token`` is the credential broker of [credential brokering](../../docs/design/credential-brokering.md):
-the fixing agent holds only a scope JWT, agentgateway exchanges that JWT here
-for a repository-scoped GitHub App installation token, and injects only the
-token it gets back upstream. The agent never holds a GitHub credential.
-
-The endpoint, in order:
-
-1. Authenticates the gateway with ``private_key_jwt`` (RFC 7523): a client
-   assertion signed by the gateway's key, ``iss`` = ``sub`` = the configured
-   client id, ``aud`` = this endpoint's URL. Any other client is refused, and
-   each ``(client_id, jti)`` is consumed through ``exp`` plus the verifier's
-   expiry leeway — the whole window the assertion is accepted — so an identical
-   assertion cannot mint twice. The verified client id is recorded as the
-   RFC 8693 actor.
-2. Verifies ``subject_token``: the scope JWT, ES256 against the scope issuer's
-   JWKS, ``iss=karto-scope-issuer``, ``aud=agentgateway``, leeway 0, ``exp``
-   respected. It must carry an approved ``revert_pr`` action with a nonempty
-   ``repo`` from the signed scope (never tool arguments or OAuth ``resource``
-   parameters).
-3. Mints a GitHub App installation token restricted to that one repository
-   and the permissions the ``revert_pr`` action allows (contents and
-   pull_requests write), through an injectable GitHub client.
-4. Answers RFC 8693 with ``expires_in`` no later than the scope token's ``exp``.
-5. Appends one line per issuance to ``issuance.jsonl`` (0600): scope id, jti,
-   subject, actor, repository, permissions, the SHA-256 fingerprint (first 12
-   hex characters) and iat/exp. Never the token.
-6. Revokes the installation token (``DELETE /installation/token``) when the
-   scope token expires; GitHub's own lifetime is one hour. Revocation jobs are
-   persisted in a separate 0600 state file (the only place the raw token lives)
-   and reloaded on start, so a restart still revokes every token. A transient
-   GitHub error keeps the job and retries with bounded backoff; the revoker
-   thread never dies. Token responses carry ``Cache-Control: no-store`` and
-   ``Pragma: no-cache`` (RFC 6749 5.1).
-
-GitHub calls go through ``GitHubClient`` so tests use a stub and make no real
-GitHub calls. ``GitHubAppClient`` is the production implementation (App JWT ->
-installation lookup -> scoped access token). No homelab or GitHub settings are
-changed here; this is the issuer only.
+``POST /token`` is the credential broker of [credential brokering](../../docs/design/credential-brokering.md).
 """
 
 from __future__ import annotations
@@ -68,16 +31,10 @@ GRANT = "urn:ietf:params:oauth:grant-type:token-exchange"
 ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 JWT_TYPE = "urn:ietf:params:oauth:token-type:jwt"
 ACCESS_TYPE = "urn:ietf:params:oauth:token-type:access_token"
-# A token-exchange form is two JWTs plus a few fields; 64 KiB is generous.
 MAX_BODY = 64 * 1024
-# The only GitHub action class the scope signs (action_targets.py): a revert
-# PR needs contents and pull_requests write, and nothing else.
 ACTION_PERMISSIONS = {"revert_pr": {"contents": "write", "pull_requests": "write"}}
 GITHUB_KINDS = ("Commit", "PullRequest")
-# Bounded exponential backoff (seconds) between revocation retries.
 MAX_REVOKE_BACKOFF = 60
-# Clock leeway (seconds) for client-assertion expiry. Replay entries are kept
-# through exp + this leeway, the whole window the verifier accepts an assertion.
 ASSERTION_LEEWAY = 10
 
 
@@ -110,10 +67,6 @@ class GitHubClient(Protocol):
 
 
 class GitHubAppClient:
-    """Production GitHub client: authenticate as the App, find the repo's
-    installation, mint a repository- and permission-scoped installation token,
-    and revoke it. Uses only the standard library against the GitHub REST API."""
-
     def __init__(self, app_id: str, app_key_pem: bytes, *, api_base: str = "https://api.github.com", clock=time.time):
         self.app_id = str(app_id)
         self._key = serialization.load_pem_private_key(app_key_pem, password=None)
@@ -154,8 +107,6 @@ class GitHubAppClient:
 
 
 class ExchangeError(Exception):
-    """An RFC 8693 error response: ``status``, ``error`` and a description."""
-
     def __init__(self, status: int, error: str, description: str):
         super().__init__(description)
         self.status = status
@@ -164,9 +115,6 @@ class ExchangeError(Exception):
 
 
 class FixerIssuer:
-    """The exchange endpoint logic, independent of the HTTP transport so tests
-    can drive ``exchange`` directly with a stub GitHub client."""
-
     def __init__(
         self,
         jwks_file: str | Path,
@@ -206,9 +154,6 @@ class FixerIssuer:
         self.issuance_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         _secure_path(self.issuance_file.parent, directory=True)
         _secure_path(self.issuance_file, directory=False)
-        # Revocation needs the raw token, so the durable job list lives in its
-        # own 0600 state file (never in issuance.jsonl, which is fingerprint
-        # only). It is reloaded on start so a restart still revokes every token.
         self.state_file = (
             Path(state_file)
             if state_file is not None
@@ -218,13 +163,8 @@ class FixerIssuer:
         _secure_path(self.state_file.parent, directory=True)
         self._pending: list[dict[str, Any]] = self._load_state()
         self.revocations: list[str] = []
-        # Consumed (client_id, jti) -> assertion exp, for replay refusal.
         self._replay: dict[tuple[str, str], int] = {}
         self._cond = threading.Condition()
-        # Set while the background revoker is blocked in its indefinite
-        # no-work wait; lets a test prove the worker is idle before exercising
-        # the cleanup-failure notification, which is that worker's only wake
-        # source in that flow.
         self._revoker_idle = threading.Event()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -239,7 +179,6 @@ class FixerIssuer:
         return [j for j in loaded if isinstance(j, dict) and "token" in j and "exp" in j]
 
     def _save_state(self) -> None:
-        """Atomically persist the pending revocation jobs. Caller holds _cond."""
         data = json.dumps(self._pending, separators=(",", ":")).encode()
         fd, tmp = tempfile.mkstemp(dir=self.state_file.parent, prefix=".revocations-", suffix=".tmp")
         try:
@@ -253,8 +192,6 @@ class FixerIssuer:
             except OSError:
                 pass
             raise
-
-    # -- verification --------------------------------------------------------
 
     def _key(self, token: str) -> jwt.PyJWK:
         kid = jwt.get_unverified_header(token).get("kid")
@@ -284,9 +221,6 @@ class FixerIssuer:
             raise ExchangeError(401, "invalid_client", f"client assertion refused: {type(error).__name__}") from error
         if claims.get("sub") != self.client_id:
             raise ExchangeError(401, "invalid_client", "client assertion sub must equal client_id")
-        # Consume (client_id, jti) atomically through exp + leeway — the whole
-        # window the verifier accepts the assertion — so an identical assertion
-        # cannot mint twice, even replayed after exp but inside the leeway.
         key = (self.client_id, claims["jti"])
         with self._cond:
             now = int(self.clock())
@@ -313,8 +247,6 @@ class FixerIssuer:
 
     @staticmethod
     def _approved_repo(claims: dict[str, Any]) -> str:
-        """The one repository an approved revert_pr action allows, from the
-        signed scope only. Refused when absent or ambiguous."""
         repos = set()
         for entry in claims.get("actions") or []:
             if not isinstance(entry, dict) or entry.get("kind") not in GITHUB_KINDS:
@@ -329,8 +261,6 @@ class FixerIssuer:
         if len(repos) != 1:
             raise ExchangeError(400, "invalid_request", "scope approves revert_pr on more than one repository")
         return repos.pop()
-
-    # -- issuance ------------------------------------------------------------
 
     def _append_issuance(self, record: dict[str, Any]) -> None:
         _secure_path(self.issuance_file, directory=False)
@@ -369,12 +299,6 @@ class FixerIssuer:
             "iat": now,
             "exp": exp,
         }
-        # Schedule durable revocation immediately after minting, BEFORE the
-        # audit write, so a persistence or ledger failure can never leave a live
-        # token with no revocation job. The raw token lives only in the state
-        # file. The job is kept in memory first so a failed save still leaves a
-        # recoverable retry, and both the save and the audit write share one
-        # post-mint cleanup flow.
         job = {"token": token, "exp": exp, "attempts": 0, "next_retry": exp}
         with self._cond:
             self._pending.append(job)
@@ -384,9 +308,6 @@ class FixerIssuer:
                 self._cond.notify_all()
             self._append_issuance(record)
         except Exception as error:
-            # Persistence or audit failed: revoke the minted token now. If
-            # cleanup itself fails, keep the job in memory, retry promptly and
-            # wake the revoker so the token is not abandoned.
             try:
                 self.github.revoke_installation_token(token)
             except Exception:
@@ -403,7 +324,7 @@ class FixerIssuer:
                 try:
                     self._save_state()
                 except Exception:
-                    pass  # token already revoked; in-memory job removed
+                    pass
             self.revocations.append(token)
             return 500, {"error": "server_error", "error_description": f"issuance failed: {type(error).__name__}"}
         return 200, {
@@ -413,13 +334,7 @@ class FixerIssuer:
             "expires_in": max(0, exp - now),
         }
 
-    # -- revocation ----------------------------------------------------------
-
     def revoke_due(self, now: int | None = None) -> int:
-        """Revoke every job whose retry deadline has passed (a fresh job's
-        deadline is its expiry). A failed revocation keeps its job and backs
-        off; a succeeded one is removed and persisted. Returns the number
-        revoked. Called by the background revoker and directly by tests."""
         now = int(self.clock() if now is None else now)
         with self._cond:
             due = [p for p in self._pending if p.get("next_retry", p["exp"]) <= now]
@@ -442,8 +357,6 @@ class FixerIssuer:
         return revoked
 
     def wake_revoker(self) -> None:
-        """Nudge the background revoker to re-evaluate deadlines (tests advance
-        the injectable clock then call this instead of waiting on wall time)."""
         with self._cond:
             self._cond.notify_all()
 
@@ -462,8 +375,6 @@ class FixerIssuer:
             try:
                 self.revoke_due()
             except Exception:
-                # The revoker must never die: a transient error (e.g. saving
-                # state) backs off briefly and the loop retries.
                 with self._cond:
                     self._cond.wait(timeout=1.0)
 
@@ -481,9 +392,6 @@ class FixerIssuer:
             self._thread = None
 
 
-# -- HTTP transport ----------------------------------------------------------
-
-
 def make_server(issuer: FixerIssuer, host: str, port: int) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -493,7 +401,6 @@ def make_server(issuer: FixerIssuer, host: str, port: int) -> ThreadingHTTPServe
             if self.path != "/token":
                 self.send_error(404)
                 return
-            # Checked before any read: this runs before authentication.
             length = self.headers.get("Content-Length") or "0"
             if not length.isdigit() or int(length) > MAX_BODY:
                 self.send_error(400)
@@ -516,8 +423,6 @@ def make_server(issuer: FixerIssuer, host: str, port: int) -> ThreadingHTTPServe
 
 
 def serve(issuer: FixerIssuer, host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
-    """Start the HTTP endpoint in a daemon thread; returns the bound server
-    (``server_port`` is the real port when 0 was requested)."""
     server = make_server(issuer, host, port)
     threading.Thread(target=server.serve_forever, name="fixer-issuer", daemon=True).start()
     return server

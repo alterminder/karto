@@ -19,8 +19,7 @@ def valid_spiffe_id(value: Any) -> bool:
     domain of lowercase [a-z0-9._-] up to 255 bytes, then a workload path of
     non-empty [a-zA-Z0-9._-] segments with no ``.``/``..`` segment and no
     trailing ``/``; no query, fragment, userinfo or port; at most 2048 bytes
-    total. Shared by the issuer (--agent-id) and the checker (the
-    gateway-forwarded identity), so both ends validate identically."""
+    total."""
     if not isinstance(value, str) or not value.isascii():
         return False
     if len(value.encode()) > 2048 or not value.startswith("spiffe://"):
@@ -46,10 +45,6 @@ _PEM_CERT_RE = re.compile(
 
 
 def parse_agent_cert(pem: bytes | str):
-    """Exactly ONE framed PEM certificate, parsed once: surrounding junk,
-    DER input and multi-certificate chains are refused (ValueError). Both
-    the SPIFFE SAN and the RFC 8705 thumbprint are derived from this one
-    object, so what is validated is exactly what is bound."""
     from cryptography import x509
 
     raw = pem.encode() if isinstance(pem, str) else pem
@@ -68,8 +63,7 @@ def cert_spiffe_id(cert) -> str:
     """The SPIFFE ID of a parsed certificate: its FIRST spiffe:// URI SAN
     (the same choice agentgateway makes for source.tls.spiffe_id). An
     invalid first SPIFFE SAN is an error, never skipped for a later valid
-    one — the gateway would forward the invalid value. ValueError when the
-    certificate carries no SPIFFE SAN or the first one is malformed."""
+    one — the gateway would forward the invalid value."""
     from cryptography import x509
 
     try:

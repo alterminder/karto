@@ -36,9 +36,6 @@ def _count(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-# The exact kind shapes config._fingerprint_headers writes: "none", "bearer",
-# or the lowercased credential header name, which redact() may rewrite with
-# the redaction marker. Anything else is corrupt and never printed.
 _KIND_NAME_RE = re.compile(r"[a-z0-9!#$%&'*+.^_`|~-]+")
 _NONE_CREDENTIAL = {"kind": "none", "fingerprint": "none"}
 
@@ -110,7 +107,6 @@ def query_audit(root: str | Path, name: str) -> dict[str, Any]:
             directory, filename, read_notes, lines=filename.endswith(".jsonl"),
             max_records=None,
         )
-        # Answers and policy files only exist after the first answer/refusal.
         if filename in ("answers.jsonl", "policy.jsonl"):
             read_notes = [n for n in read_notes if n != f"{filename}: missing; skipped"]
         notes.extend(f"{run_id}: {note}" for note in read_notes)
@@ -137,9 +133,6 @@ def query_audit(root: str | Path, name: str) -> dict[str, Any]:
                     fields = {key: record.get(key) for key in ("call_id", "upstream", "server", "tool")}
                     if not all(isinstance(fields[k], str) for k in ("call_id", "server", "tool")):
                         raise ValueError("corrupt credential call")
-                    # Only an absent field is legacy evidence; an explicit
-                    # null or a "none" entry mixed with real credentials is
-                    # corrupt, as is any kind outside the producer's shapes.
                     if "credentials" not in record:
                         if fields["upstream"] is not None and not isinstance(fields["upstream"], str):
                             raise ValueError("corrupt credential call")

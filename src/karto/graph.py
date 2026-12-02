@@ -1,17 +1,3 @@
-"""Relate operations the proxy needs.
-
-Node identity is ``(label, key)`` everywhere: upserts, relationship endpoints
-and path start/end. A natural key is only unique within its node type, so a
-tag ``a1b2c3d`` and a commit ``a1b2c3d`` are two distinct nodes.
-
-Writes are MERGE-style so that the mapper can replay the same tool result
-without duplicating records. Edges carry an append-only ``call_ids`` list
-because a relationship cannot be the target of another relationship.
-Edges written with a ``rule`` also accumulate a de-duplicated ``rules``
-list; ``basis`` and ``match`` keep the first producer's facts (later
-producers only add their rule id to ``rules``).
-"""
-
 from __future__ import annotations
 
 import re
@@ -50,23 +36,17 @@ def _checked_props(
 
 @dataclass(frozen=True)
 class PathEdge:
-    """One relationship with its stored endpoints, independent of traversal."""
-
     type: str
     from_label: str
     from_key: str
     to_label: str
     to_key: str
     call_ids: list[str] = field(default_factory=list)
-    # Epoch seconds of the newest call that saw this edge; 0.0 when unknown.
-    # Derived from call_ids, so it is not part of the edge's identity.
     observed_at: float = field(default=0.0, compare=False)
 
 
 @dataclass(frozen=True)
 class PathResult:
-    """One shortest path: traversal-ordered nodes plus stored-direction edges."""
-
     node_keys: list[str] = field(default_factory=list)
     node_labels: list[str] = field(default_factory=list)
     edges: list[PathEdge] = field(default_factory=list)
@@ -80,19 +60,6 @@ class PathResult:
 def path_tie_rank(
     path: PathResult,
 ) -> tuple[int, list[float], str, list[tuple[str, str]], list[tuple[str, ...]]]:
-    """Tie-break key for equal-hop shortest paths (smaller wins).
-
-    1. Lineage tier:
-       - 0: running-image lineage (through ``ImageTag`` or ``ImageDigest``,
-         not config lineage)
-       - 1: other paths (neither running-image nor config lineage)
-       - 2: config lineage (through ``Application`` or ``SYNCED_FROM``)
-    2. Newest observation: edge by edge from the start, the edge seen most
-       recently wins, so a re-read record's current link beats its old one.
-    3. Lexicographically smallest end key.
-    4. Full node sequence and stored-edge sequence so the choice never
-       depends on database or fetch order.
-    """
     labels = set(path.node_labels)
     edge_types = {edge.type for edge in path.edges}
     is_config = "SYNCED_FROM" in edge_types or "Application" in labels
@@ -118,8 +85,6 @@ class ReadOnlyViolation(RuntimeError):
 
 
 class SessionGraph:
-    """A Relate store for one session; ``:memory:`` or a ``.rl`` file."""
-
     def __init__(self, path: str | None = None) -> None:
         self.path = path or ":memory:"
         self._db = relate.connect(self.path)
@@ -178,9 +143,6 @@ class SessionGraph:
             "props": props,
         }
         if rule is not None:
-            # ``rules`` accumulates without duplicates; ``basis``/``match``
-            # are first-wins so a mixed record+join edge keeps its first
-            # producer's facts and every rule id stays listed.
             rule_set = """
                 r.rules = CASE WHEN $rule IN coalesce(r.rules, [])
                           THEN r.rules
@@ -245,7 +207,6 @@ class SessionGraph:
         end_key: str | None = None,
         max_hops: int = 6,
     ) -> PathResult:
-        """Shortest non-OBSERVED path, ranking equal-hop lineage before endpoints."""
         path, _, _ = bounded_shortest_path(
             self._db,
             start_label,
@@ -259,7 +220,6 @@ class SessionGraph:
     def run_read_only(
         self, query: str, params: Mapping[str, Any] | None = None
     ) -> list[dict[str, Any]]:
-        """Plan first, run only if Relate reports ``query_type == 'r'``."""
         return read_only_rows(self._db, query, params)
 
     def node_keys(self, label: str) -> list[str]:
@@ -273,7 +233,6 @@ class SessionGraph:
 def preflight_query_type(
     db: relate.Connection, query: str, params: Mapping[str, Any] | None = None
 ) -> str:
-    """Read the plan-time ``query_type`` (r/w/rw/s) without running the query."""
     cursor = db.execute(f"EXPLAIN {query}", dict(params or {}))
     cursor.fetchall()
     return cursor.consume().query_type
@@ -282,7 +241,6 @@ def preflight_query_type(
 def read_only_rows(
     db: relate.Connection, query: str, params: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
-    """Plan first, run only if Relate reports ``query_type == 'r'``."""
     planned = preflight_query_type(db, query, params)
     if planned != "r":
         raise ReadOnlyViolation(f"statement planned as {planned!r}, expected 'r'")
@@ -294,7 +252,6 @@ def node_neighbors(
     node: tuple[str, str],
     cap: int | None = None,
 ) -> list[tuple[tuple[str, str], PathEdge]]:
-    """Read-only non-OBSERVED neighbours of ``node`` with stored edge directions."""
     label, key = node
     label = _checked_name(label, "label")
     rows = read_only_rows(
@@ -329,7 +286,6 @@ def node_neighbors(
 
 
 def _call_times(db: relate.Connection, call_ids: set[str]) -> dict[str, float]:
-    """Epoch seconds of each ToolCall's called_at; unparseable times are left out."""
     if not call_ids:
         return {}
     rows = read_only_rows(
@@ -370,9 +326,6 @@ def _reconstruct_path(
     )
 
 
-# (node label, edge in, edge out) a path never takes. DEPLOYS is
-# namespace-wide: in from one Pod and out to another would link two pods that
-# only share a namespace and hand one the other's image and commit.
 _NO_PASS_THROUGH = frozenset({("Application", "DEPLOYS", "DEPLOYS")})
 
 
@@ -409,7 +362,6 @@ def bounded_shortest_path(
     dict[tuple[str, str], tuple[tuple[str, str], PathEdge] | None],
     dict[tuple[str, str], list[tuple[tuple[str, str], PathEdge]]],
 ]:
-    """Rank equal-depth candidates before retaining one parent per node."""
     start_label = _checked_name(start_label, "label")
     end_label = _checked_name(end_label, "label")
     if not isinstance(max_hops, int) or max_hops < 1:

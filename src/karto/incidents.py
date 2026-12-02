@@ -65,7 +65,6 @@ def _records(
     for chunk in chunks[:max_records]:
         try:
             record = json.loads(chunk)
-            # Version 1 records (short node keys) stay readable as written.
             if not isinstance(record, dict) or record.get('schema_version') not in SUPPORTED_SCHEMA_VERSIONS:
                 raise ValueError('unsupported record')
             result.append(record)
@@ -100,8 +99,6 @@ def _valid_answer(record: dict) -> bool:
 
 
 def _summary_fields(source: dict) -> dict | None:
-    """The rendered summary of an action_check record or payload, or None when
-    those fields are not a well-formed summary."""
     overall = source.get('overall')
     scope_id = source.get('scope_id')
     checked_at = source.get('checked_at')
@@ -124,8 +121,6 @@ def _summary_fields(source: dict) -> dict | None:
 
 
 def _verified_summary(data: bytes, filename: str, notes: list[str]) -> dict | None:
-    """The summary rendered from the bytes whose digest just passed, or None
-    when those bytes are not a usable action_check payload."""
     try:
         payload = json.loads(data)
     except (ValueError, RecursionError):
@@ -143,14 +138,6 @@ def _verified_summary(data: bytes, filename: str, notes: list[str]) -> dict | No
 
 
 def _action_checks(directory: Path, policy: list[dict], notes: list[str]) -> list[dict]:
-    """Read recorded ``action_check`` entries from ``policy.jsonl``.
-
-    A line's summary is only ``verified`` when the ``action_check_NNNN.json``
-    file it names hashes to the recorded digest *and* says the same thing: the
-    values shown come from those checked bytes, never from the summary alone.
-    A summary edited while the protected file and its digest stayed put reads
-    ``modified`` and shows the payload's values.
-    """
     out: list[dict] = []
     for record in policy:
         if record.get('record') != 'action_check':
@@ -173,7 +160,7 @@ def _action_checks(directory: Path, policy: list[dict], notes: list[str]) -> lis
                 else:
                     verified = _verified_summary(data, filename, notes)
                     if verified is None:
-                        pass  # unverified note already recorded
+                        pass
                     elif verified == shown:
                         verification = 'verified'
                     else:
@@ -271,7 +258,6 @@ def list_incidents(root: str | Path) -> dict:
 
 
 def _path_snapshot(data: bytes, answer: dict, run_id: str) -> dict:
-    # Parse the exact bytes whose digest passed, even if a run file is replaced.
     with tempfile.TemporaryDirectory(prefix='karto-incident-') as tmp:
         path = Path(tmp) / 'path.rl'
         path.write_bytes(data)

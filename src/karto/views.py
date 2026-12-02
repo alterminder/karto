@@ -1,13 +1,3 @@
-"""Named graph views ("lenses"): saved, read-only Cypher over the session graph.
-
-Each view is a name, a one-line description and one Cypher read statement that
-runs through the same read-only guard as every other graph read (graph.py /
-graph_query.py). The Cypher text is the point: the MCP tool, the CLI, the live
-viewer and the static replay all show it alongside the records it selects. Node
-ids are ``Label:key`` and edge ids ``TYPE|FromLabel:from_key|ToLabel:to_key``,
-the same shapes the viewer page uses.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -79,11 +69,6 @@ ORDER BY type, key
 
 
 def view_ids(name: str, rows: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """The node and edge ids one view's rows select, sorted and deduplicated.
-
-    Rows are the plain dicts the read-only paths return (scalars and string
-    lists only), so the ids derive from the returned fields, never from
-    Relate object identity."""
     nodes: set[str] = set()
     edges: set[str] = set()
     for row in rows:
@@ -117,7 +102,6 @@ def list_views() -> list[dict[str, str]]:
 
 
 def compute_views(graph: Any) -> dict[str, dict[str, Any]]:
-    """Run every view read-only against an in-memory ``SessionGraph`` for static export."""
     from .graph_query import bare_cypher, refuse_non_reads, scrub_rows
 
     out: dict[str, dict[str, Any]] = {}
@@ -133,8 +117,6 @@ def compute_views(graph: Any) -> dict[str, dict[str, Any]]:
 
 
 def _copy_verified_store(source: relate.Connection, target: Path) -> None:
-    """Merge nodes and edges from one verified read-only store into ``target``,
-    checking every label and relationship type before Cypher interpolation."""
     nodes = source.execute(
         "MATCH (n) RETURN labels(n)[0] AS label, properties(n) AS props"
     ).fetchall()
@@ -193,13 +175,6 @@ def _copy_verified_store(source: relate.Connection, target: Path) -> None:
 def run_view_over_run(
     root: str | Path, name: str, run_id: str | None = None
 ) -> dict[str, Any]:
-    """One view over a recorded run's digest-verified path exports.
-
-    A recorded run persists its graph as the numbered ``path_NNNN.rl`` stores
-    its answers name; each file's bytes are read once without following
-    symlinks, checked against the SHA-256 in ``answers.jsonl``, and staged in a
-    private temporary directory so a swapped file is never re-opened. The view
-    statement runs read-only through the same guard as ``graph_query``."""
     from .graph_query_worker import run as run_guarded_query
     from .incidents import (
         MAX_PATH_BYTES,

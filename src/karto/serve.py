@@ -80,7 +80,6 @@ def run_serve(
     settings = load_settings(config_path)
     if bundled:
         settings = replace(settings, evidence_root=user_evidence_root())
-    # Upstreams: proxy.yaml seeds an empty store once; the store wins after.
     store = open_store(data_dir if data_dir is not None else user_data_dir())
     seeded = store.seed(settings.upstreams, settings.connection_mode)
     settings = replace(settings, upstreams=store.enabled_upstreams(), connection_mode=store.connection_mode)
@@ -112,7 +111,6 @@ def run_serve(
                 # stderr, never stdout: under --stdio, stdout is the MCP channel.
                 print(f"Session viewer: {viewer_url(vhost, vport)}", file=sys.stderr, flush=True)
                 if viewer.admin_token is not None:
-                    # Printed once, here only: the page asks for it before any write.
                     print(
                         f"Connections admin token: {viewer.admin_token}",
                         file=sys.stderr,
@@ -128,8 +126,6 @@ def run_serve(
                 live.close()
 
     live = LiveSession(settings, lifespan=session_lifespan, data_dir=store.path.parent)
-    # Eager, not inside the viewer branch: construction registers draft_mapping
-    # on the front server, and --no-viewer must keep that tool.
     connections = ConnectionsAPI(live=live, store=store)
 
     try:
@@ -137,7 +133,6 @@ def run_serve(
             live.front.run(transport="stdio", show_banner=False)
         else:
             # Install before run so Uvicorn saves and later restores it.
-            # ``live.close`` closes whichever runtime is current at exit.
             _close_on_exit_signal(
                 live, before_close=lambda: viewer.stop() if viewer is not None else None
             )

@@ -1,117 +1,5 @@
 """The agentgateway ``extAuthz`` scope checker (docs/design/graph-scoped-gateway-access.md),
 run as a sidecar on localhost: ``karto scope-check``.
-
-agentgateway's ``jwtAuth`` verifies the token and strips ``Authorization``;
-the gateway forwards the raw token in ``x-scope-token`` and the JSON-RPC body
-(``includeRequestBody``). This service re-verifies the token (leeway 0, all
-scope claims required) and allows a ``tools/call`` only when its arguments
-name a resource in the token's ``resources`` claim, per the rules file.
-
-Sender binding: a token issued with ``--agent-id``/``--agent-cert``
-carries ``cnf: {"x5t#S256": …}`` (RFC 8705 §3.1). For such a token the
-gateway must forward the VERIFIED downstream identity in two headers it
-sets itself from ``source.tls`` (overwriting any client-supplied copy):
-``x-agent-spiffe-id`` (``source.spiffeId``) and ``x-agent-client-cert``
-(``base64Encode(source.certificate)``, the client-certificate PEM).
-The checker requires both: the forwarded SPIFFE ID must be well-formed,
-the forwarded certificate's first SPIFFE URI SAN must equal it, and the
-certificate's SHA-256 thumbprint must equal the signed ``cnf`` claim.
-A missing header, no client certificate, a mismatch, or a malformed ``cnf``
-claim denies every request, protocol verbs included (fail closed). Tokens
-without ``cnf`` skip this check — unless the route requires
-binding: the gateway-set header ``x-scope-check-require-binding: true``
-(set via extAuthz addRequestHeaders on the mTLS routes only) denies any
-token without a valid ``cnf`` claim, the same deny path and logging as
-other binding failures, protocol verbs and metadata mode included. The
-header can only make checks stricter: any other value counts as absent.
-A client sending it on a route without the wiring is harmless — it can
-never widen anything, and on agentgateway v1.7.0 HTTP extAuthz forwards
-only Authorization plus the configured addRequestHeaders, so a client
-copy never even reaches the checker there.
-``scope-check --require-binding`` makes the sidecar always require it.
-
-Fail closed: one JSON-RPC object per
-request (no batches), a missing, truncated or oversized body is a refusal,
-only ``initialize``, ``ping``, ``tools/list``, ``server/discover`` and
-``notifications/*`` pass without a resource check, any other method is
-refused, and an unknown tool is refused. A read rule without ``name_arg``
-is a namespace-wide read: it passes only if the token has at least one
-resource in that namespace.
-
-The MCP streamable-HTTP protocol verbs are handled too: a GET (the
-server-to-client SSE stream) and a DELETE (session end) with a valid token
-and no body are allowed; any body on them, and every other HTTP method, is
-refused. A POST without a body stays refused.
-
-A write rule (``action`` + ``target_kind``) allows the call only when
-the token's ``actions`` claim has an entry of that kind in the same namespace
-with the action approved and the named pod in the entry's ``pods``. Each
-allowed write consumes the token: its ``jti`` is recorded and any further
-write with the same ``jti`` is refused (reads stay allowed until ``exp``).
-The record lives in memory and, with ``--state-file``, in an append-only
-0600 file so a sidecar restart does not reset it; a state file wider than
-0600 is refused, and a write whose consumption cannot be recorded is denied.
-ONE sidecar instance is assumed: two instances sharing a state file would
-race between check and append. One log line per decision (writes include the
-namespace/name); the token is never logged. Tool-call decisions and every deny are INFO; allows that are not tool calls
-("not a tool call", "protocol stream", "session end") are DEBUG, so
-``--log-level INFO`` keeps the audit to tool calls and refusals.
-
-When the gateway opts in via ``x-scope-check-mode: metadata`` (paired with a
-fail-closed ``directResponse`` route policy on agentgateway), allowed requests
-return HTTP 200 ``{"allow": true, "denyBody": ""}`` and refused ``tools/call``
-requests with a valid JSON-RPC ``id`` return HTTP 200
-``{"allow": false, "denyBody": "<JSON-RPC error>"}`` so the gateway answers
-HTTP 200 to the MCP client without killing the streamable-HTTP session or
-forwarding to the upstream writer. Non-``tools/call`` refusals (missing or bad
-token, malformed body, batches, non-``tools/call`` methods, missing/invalid
-``id``) and requests without the opt-in header stay HTTP 403.
-
-GitHub rules (credential brokering for ``/scoped/github``, ``github: <verb>``
-in the rules file)
-enforce the signed scope over the four ``github-mcp-server`` tools the
-brokering route allows. Every GitHub write additionally requires a positive
-integer ``generation`` claim and a nonempty ``base_branch`` on the grant. The
-approved repository is the single nonempty ``repo`` of an approved
-``revert_pr`` action entry (Commit or PullRequest); zero or two distinct
-repositories refuse the call — the repository is never taken from tool
-arguments beyond matching them against the grant. Because the pinned server
-resolves an omitted branch source to the LIVE repository default, writes are
-only allowed on a branch rooted at the trusted base: ``create_branch`` of
-exactly ``fix/<scope_id>`` with ``from_branch`` equal to the base, or with
-``from_branch`` omitted only after the live default is verified equal to it;
-``push_files`` onto that branch only after it is verified to exist and be
-rooted at the base (no auto-creation from the default), with every path
-normalized (no traversal, no absolute path, never ``.github/``) exactly equal
-to one ``approved_paths`` entry (signed filenames are files, never subtree
-grants), every pushed path that already exists verified through the trees API
-to be a plain ``100644`` blob at the base and at the destination branch head
-(the pinned server writes each tree entry with a fixed ``100644``, so a push
-onto an executable or a symlink would silently reset its mode; a path with no
-entry is a new file and is allowed, and only a complete listing of
-well-formed entries proves an absence), the cumulative unique file count
-across all pushes capped at 20 — every cap checked before any tree read — and
-no PR opened yet; ``create_pull_request`` from that branch to the trusted
-``base_branch`` only after the live diff is fetched and verified — ancestry
-(behind_by 0), at least one commit ahead, every changed file and rename
-endpoint within the approved set, the file count capped — and at most once
-per scope. These live checks run through ``GithubDiffValidator`` over an
-injectable repository-read client (``GithubApiReader``), wired by
-``run_scope_check`` (``--github-api-base``, token from ``--github-token-env``);
-without a validator a covered call is refused, fail closed. Any other GitHub
-tool (merge, delete, ref updates) is refused as "not in the rules".
-
-GitHub write state is durable per ``(run_id, scope_id)`` — the generation of
-the first allowed write is bound to the scope, and a later GitHub write whose
-generation differs is refused (an old-generation replay cannot claim a second
-PR slot), the pushed-file set and the opened-PR flag survive sidecar
-restarts. The state lives in one 0600 JSON file under a 0700 directory
-(``--github-state-file``). Each gate decision is one exclusive transaction:
-a process-shared ``flock`` on a sibling 0600 lock file, the persisted state
-reloaded inside the lock and rewritten atomically before release, so two
-checker instances sharing one state file cannot both authorize the same
-scope's PR. A missing state file, a lock or write error, or a wider mode
-refuses the write rather than allowing it unrecorded.
 """
 
 from __future__ import annotations
@@ -147,7 +35,6 @@ METADATA_MODE = "metadata"
 # (from source.tls); the example gateway config overwrites client-supplied copies.
 SPIFFE_HEADER = "x-agent-spiffe-id"
 CLIENT_CERT_HEADER = "x-agent-client-cert"
-# Gateway-set opt-in: this route only accepts certificate-bound tokens.
 REQUIRE_BINDING_HEADER = "x-scope-check-require-binding"
 MAX_DENY_REASON = 512
 MAX_DENY_ID = 128
@@ -180,7 +67,6 @@ log = logging.getLogger("karto.scope-check")
 
 
 def _valid_rpc_id(rpc: dict[str, Any]) -> Any:
-    """Return a bounded JSON-RPC 2.0 request id (int or str), or _NO_ID."""
     if "id" not in rpc:
         return _NO_ID
     req_id = rpc["id"]
@@ -194,9 +80,6 @@ def _valid_rpc_id(rpc: dict[str, Any]) -> Any:
 
 
 def _build_deny_body(rpc_id: int | str, reason: str) -> str:
-    """One JSON-RPC 2.0 error carrying only the refusal reason and the
-    request's id, strictly capped to MAX_DENY_BODY UTF-8 bytes while always
-    preserving the fixed refusal prefix and as much of the reason as fits."""
     prefix = "scope-check denied: "
 
     def _serialize(msg: str) -> str:
@@ -215,8 +98,6 @@ def _build_deny_body(rpc_id: int | str, reason: str) -> str:
     if len(payload.encode("utf-8")) <= MAX_DENY_BODY:
         return payload
 
-    # Binary search the longest character prefix of trimmed whose JSON-encoded
-    # envelope fits within MAX_DENY_BODY bytes, always keeping the fixed prefix.
     lo, hi = 0, len(trimmed)
     best = _serialize("scope-check denied")
     while lo <= hi:
@@ -231,14 +112,6 @@ def _build_deny_body(rpc_id: int | str, reason: str) -> str:
 
 
 def load_rules(path: str | Path) -> dict[str, dict[str, str]]:
-    """The validated tool rules; ValueError on anything malformed. A read
-    rule names a resource by a constant ``kind`` or a ``kind_arg``, a required
-    ``namespace_arg`` and an optional ``name_arg`` (absent = namespace-wide
-    read). A write rule carries ``action`` and ``target_kind`` instead of
-    kind/kind_arg, and requires ``name_arg``. ``api_version`` is documentation:
-    matching is on (kind, namespace, name). A GitHub rule carries only
-    ``github: <verb>`` with a verb in GITHUB_VERBS and must not carry any
-    Kubernetes rule field."""
     data = yaml.safe_load(Path(path).read_text())
     tools = data.get("tools") if isinstance(data, dict) else None
     if not isinstance(tools, dict) or not tools:
@@ -284,20 +157,6 @@ def load_rules(path: str | Path) -> dict[str, dict[str, str]]:
 
 
 class GithubState:
-    """Durable per-scope GitHub write state: for each
-    ``(run_id, scope_id)`` the bound generation, the cumulative set of unique
-    pushed files, and whether the scope's single pull request was opened. The
-    generation is what makes the doc's ``(run_id, scope_id, generation)``
-    keying replay-proof: it is bound by the first allowed GitHub write, so a
-    reissued token of another generation cannot claim a second PR slot. One
-    0600 JSON file under a 0700 directory, rewritten atomically. The
-    read-modify-write transaction is exclusive across processes:
-    ``transaction()`` holds a process-shared ``flock`` on a sibling lock file
-    and reloads the persisted state inside it, so two checker instances (or
-    overlapping sidecar restarts) sharing one state file cannot both authorize
-    the same PR or clobber each other's cumulative file counts. Within one
-    process the checker's threading lock serializes callers."""
-
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.lock_path = self.path.with_name(self.path.name + ".lock")
@@ -351,11 +210,6 @@ class GithubState:
 
     @contextmanager
     def transaction(self):
-        """The exclusive read-modify-write section: flock the sibling lock
-        file (0600; a wider lock file is refused), reload the persisted state
-        into self.scopes, and yield. OSError/ValueError on a lock or state
-        problem — the caller denies rather than acting on stale or unshared
-        state."""
         self._ensure_dir()
         fd = os.open(self.lock_path, os.O_RDWR | os.O_CREAT, 0o600)
         try:
@@ -371,17 +225,11 @@ class GithubState:
                 os.close(fd)
 
     def view(self, key: str) -> dict[str, Any] | None:
-        """A consistent snapshot of one scope entry inside an exclusive
-        transaction (used to feed the validator before the gate records)."""
         with self.transaction():
             entry = self.scopes.get(key)
             return dict(entry, files=list(entry["files"])) if entry else None
 
     def save(self) -> None:
-        """Persist atomically. Call only inside transaction(): the flock is
-        still held, so the replace lands before any other owner reads.
-        OSError/ValueError on any failure — the caller denies rather than
-        allowing an unrecorded write."""
         parent = self._ensure_dir()
         fd, tmp = tempfile.mkstemp(dir=parent, prefix=".github-state-")
         try:
@@ -397,9 +245,6 @@ class GithubState:
 
 
 def _normalize_github_path(raw: Any) -> str | None:
-    """The normalized in-repo path (``./x`` -> ``x``, ``a/../b`` -> ``b``), or
-    None when raw is not a string path, empty, absolute, or escapes above the
-    repository root."""
     if not isinstance(raw, str) or not raw or raw.startswith("/"):
         return None
     norm = posixpath.normpath(raw)
@@ -428,13 +273,6 @@ def _validated_tree_entry(entry: Any, treeish: str) -> dict[str, Any]:
 
 
 class GithubApiReader:
-    """The repository-read boundary for GitHub diff/ancestry validation:
-    read-only GETs against the GitHub REST API with a deployment-supplied
-    token (the deployment delivers the production credential). Tests inject fixture
-    repos through the same four-method protocol (default_branch,
-    branch_head, compare, path_modes); the validator never learns which
-    one it got."""
-
     def __init__(self, api_base: str = "https://api.github.com",
                  token: str | None = None, timeout: float = 10.0):
         self.api_base = api_base.rstrip("/")
@@ -466,7 +304,6 @@ class GithubApiReader:
         return branch if isinstance(branch, str) and branch else None
 
     def branch_head(self, repo: str, ref: str) -> str | None:
-        """The branch tip SHA, or None when the branch does not exist."""
         path = f"{self._repo_path(repo)}/git/ref/heads/{urllib.parse.quote(ref, safe='')}"
         try:
             payload = self._get(path)
@@ -509,22 +346,18 @@ class GithubApiReader:
             for depth, segment in enumerate(segments):
                 entry = self._tree_child(repo, treeish, segment, trees)
                 if entry is None:
-                    break  # no entry at or above this path: it would be new
+                    break
                 if depth + 1 == len(segments):
                     found = entry
                     break
                 if entry["type"] != "tree":
-                    break  # a blob or a gitlink occupies a parent segment
+                    break
                 treeish = entry["sha"]
             modes[path] = None if found is None else found["mode"]
         return modes
 
     def _tree_child(self, repo: str, treeish: str, name: str,
                     trees: dict[str, list[dict[str, Any]]]) -> dict[str, Any] | None:
-        """The validated tree entry named ``name`` directly under ``treeish``,
-        or None when that directory is fully listed and holds no such entry. A
-        truncated tree, a malformed entry or any other unprovable response
-        raises so the caller refuses the push."""
         if treeish not in trees:
             quoted = urllib.parse.quote(str(treeish), safe="")
             payload = self._get(f"{self._repo_path(repo)}/git/trees/{quoted}")
@@ -543,14 +376,6 @@ class GithubApiReader:
 
 
 class GithubDiffValidator:
-    """Live diff/ancestry validation over the repository-read client
-    (GithubApiReader in production, a fixture repo in tests). Every method
-    returns None when the check passes or a refusal reason. Anything
-    unproven — a missing branch, a branch not rooted at the trusted base, a
-    malformed compare, a pushed path whose mode push_files would reset, a diff
-    touching a file outside the signed approved set (rename endpoints included)
-    or over the file cap — is a refusal, never a pass."""
-
     def __init__(self, reader: Any):
         self.reader = reader
 
@@ -573,8 +398,7 @@ class GithubDiffValidator:
         destination: push_files builds its new tree from the CURRENT head, so a
         human chmod, another writer or a fix branch reused across attempts can
         hold an executable where the base holds a plain file, and the push resets
-        it (PR #90 review P2). The branch check's SHA feeds the destination
-        lookup instead of being refetched."""
+        it (PR #90 review P2)."""
         head_sha = self.reader.branch_head(repo, head)
         if head_sha is None:
             return (f"branch {head} does not exist in {repo}; only create_branch "
@@ -590,11 +414,6 @@ class GithubDiffValidator:
         return None
 
     def verify_push_modes(self, repo: str, ref: str, paths: Any) -> str | None:
-        """push_files builds its tree with a fixed ``100644`` mode on every
-        entry, so pushing onto a path that exists at ``ref`` as an executable, a
-        symlink or a submodule silently resets that mode and the PR carries the
-        change. Refuse unless every existing pushed path is a plain blob; a path
-        with no entry is a new file and stays allowed."""
         for path, mode in sorted(self.reader.path_modes(repo, ref, paths).items()):
             if mode is not None and mode != GIT_BLOB_MODE:
                 return (f"push_files would reset {path} from {mode} to "
@@ -605,11 +424,6 @@ class GithubDiffValidator:
         self, repo: str, head: str, base: str, grant: dict[str, Any],
         generation: int, state: dict[str, Any] | None,
     ) -> str | None:
-        """Ancestry from the trusted base, a non-empty diff ahead of it, and
-        the ACTUAL changed-file set (rename endpoints included) checked for
-        exact membership in the signed approved_paths and against the file
-        cap. The scope state (bound generation, pushed-file set) is part of
-        the contract so a stale or mismatched scope never reaches the gate."""
         if self.reader.branch_head(repo, head) is None:
             return f"branch {head} does not exist in {repo}"
         comparison = self.reader.compare(repo, base, head)
@@ -637,7 +451,7 @@ class GithubDiffValidator:
             if reason:
                 return reason
             changed.add(_normalize_github_path(item.get("filename")))
-            if "previous_filename" in item:  # rename/copy endpoint
+            if "previous_filename" in item:
                 reason = self._check_diff_path(
                     item.get("previous_filename"), approved_norm, "rename source")
                 if reason:
@@ -696,19 +510,8 @@ class ScopeChecker:
         self.audience = audience
         self.rules = rules
         self.require_binding = require_binding
-        # GitHub: durable per-scope write state plus the live
-        # diff/ancestry validator (GithubDiffValidator over an injectable
-        # repository-read client). create_branch with an omitted from_branch,
-        # every push_files and every create_pull_request require it; without
-        # one those calls are refused, fail closed. run_scope_check always
-        # wires the real reader (public repos read anonymously; the CLI
-        # token env --github-token-env, default KARTO_GITHUB_READ_TOKEN,
-        # covers private ones); the deployment supplies the production
-        # credential.
         self._github_state = GithubState(github_state_file) if github_state_file is not None else None
         self.github_validator = github_validator
-        # Single-use writes: jtis already consumed by an allowed write. One
-        # sidecar instance is assumed; the state file only survives restarts.
         self._state_file = Path(state_file) if state_file is not None else None
         if self._state_file is None:
             log.warning(
@@ -718,8 +521,6 @@ class ScopeChecker:
         self._used: set[str] = set()
         self._lock = threading.Lock()
         if self._state_file is not None and self._state_file.exists():
-            # A group/other-writable history could have had a used jti
-            # removed: refuse to trust it rather than reset single use.
             if self._state_file.stat().st_mode & 0o077:
                 raise ValueError(f"state file {self._state_file} must be 0600, not wider")
             self._used.update(
@@ -727,8 +528,6 @@ class ScopeChecker:
             )
 
     def _verify(self, token: str | None) -> tuple[dict[str, Any] | None, str | None]:
-        """(claims, None) or (None, deny reason): header, signature, issuer,
-        audience, leeway 0, every scope claim required."""
         if not token:
             return None, "missing x-scope-token header"
         try:
@@ -745,15 +544,6 @@ class ScopeChecker:
         self, claims: dict[str, Any], spiffe_id: str | None, client_cert_b64: str | None,
         require_binding: bool = False,
     ) -> str | None:
-        """None when the token's sender binding holds, else a deny
-        reason. An unbound token (no ``cnf``) passes unless binding is
-        required for this request (the route header or --require-binding),
-        in which case it is refused — fail closed. A bound token needs both gateway-set
-        headers: the forwarded SPIFFE ID must be well-formed, the forwarded
-        client-certificate PEM's first SPIFFE URI SAN must equal it (so the
-        two headers cannot attest different identities), and the DER
-        thumbprint must equal the signed RFC 8705 ``cnf.x5t#S256`` claim.
-        Anything missing or malformed is a refusal, fail closed."""
         required = require_binding or self.require_binding
         if "cnf" not in claims:
             if required:
@@ -799,10 +589,6 @@ class ScopeChecker:
         spiffe_id: str | None = None, client_cert_b64: str | None = None,
         require_binding: bool = False,
     ) -> tuple[bool, str, str, str]:
-        """(allow, reason, jti, tool) for one extAuthz POST. ``body`` is
-        None when it was missing, truncated or oversized. ``spiffe_id`` and
-        ``client_cert_b64`` are the gateway-set sender-binding identity headers;
-        ``require_binding`` refuses unbound tokens on this request."""
         allow, reason, jti, tool, _ = self._decide_post(
             token, body, spiffe_id, client_cert_b64, require_binding)
         return allow, reason, jti, tool
@@ -812,8 +598,6 @@ class ScopeChecker:
         spiffe_id: str | None = None, client_cert_b64: str | None = None,
         require_binding: bool = False,
     ) -> tuple[bool, str, str, str, Any]:
-        """Like decide(), plus the validated JSON-RPC id when the request was
-        a verified tools/call with a valid id (otherwise _NO_ID)."""
         claims, error = self._verify(token)
         if claims is None:
             return False, error, "-", "-", _NO_ID
@@ -875,10 +659,6 @@ class ScopeChecker:
         spiffe_id: str | None = None, client_cert_b64: str | None = None,
         require_binding: bool = False,
     ) -> tuple[bool, str, str, str]:
-        """(allow, reason, jti, tool) for a non-POST request. The token is
-        verified exactly as for POST, the sender binding included.
-        GET (the server-to-client SSE stream) and DELETE (session end) pass
-        only without a body; every other HTTP method is refused."""
         claims, error = self._verify(token)
         if claims is None:
             return False, error, "-", "-"
@@ -898,10 +678,6 @@ class ScopeChecker:
     def _decide_write(
         self, claims: dict[str, Any], rule: dict[str, str], args: dict[str, Any], jti: str, tool: str
     ) -> tuple[bool, str, str, str]:
-        """One write action: the token must carry an approved action
-        entry of the rule's target_kind in the same namespace whose ``pods``
-        list the named pod, and the token's jti must not have been used for a
-        write before. An allowed write consumes the jti."""
         namespace = args.get(rule["namespace_arg"])
         name = args.get(rule["name_arg"])
         if not (isinstance(namespace, str) and namespace and isinstance(name, str) and name):
@@ -941,8 +717,6 @@ class ScopeChecker:
                             raise OSError(f"state file {self._state_file} is wider than 0600")
                         handle.write(jti + "\n")
                 except OSError as error:
-                    # Never allow a write whose consumption was not recorded;
-                    # the handler logs this deny like any other decision.
                     return (
                         False,
                         f"write {action}: single-use record failed for pod {pod} ({type(error).__name__})",
@@ -959,13 +733,7 @@ class ScopeChecker:
     def _decide_github(
         self, claims: dict[str, Any], verb: str, args: dict[str, Any]
     ) -> tuple[bool, str]:
-        """The GitHub rules table (docs/design/credential-brokering.md). The
-        approved repository comes only from an approved revert_pr action
-        entry with a nonempty repo; branch and file arguments are checked
-        against the signed scope, never trusted on their own. GitHub writes
-        do NOT consume the jti — create_branch -> push_files ->
-        create_pull_request is one multi-step sequence on one token; the
-        one-PR cap and the cumulative file cap live in durable state."""
+        """The GitHub rules table (docs/design/credential-brokering.md)."""
         grant, error = self._github_grant(claims)
         if grant is None:
             return False, error
@@ -987,8 +755,7 @@ class ScopeChecker:
         branch = f"{GITHUB_BRANCH_PREFIX}{scope_id}"
         base = grant.get("base_branch")
         if not (isinstance(base, str) and base):
-            # Without a signed trusted base there is nothing to root a branch
-            # at, and github-mcp-server would fall back to the live default.
+            # github-mcp-server falls back to the live default branch without one.
             return False, f"github {verb}: the scope has no trusted base_branch"
 
         if verb == "create_branch":
@@ -996,9 +763,6 @@ class ScopeChecker:
                 return False, f"github create_branch: branch {str(args.get('branch'))[:80]} is not {branch}"
             from_branch = args.get("from_branch")
             if from_branch in (None, ""):
-                # The pinned server resolves an omitted from_branch to the
-                # LIVE default branch; allow it only once verified equal to
-                # the signed base.
                 if self.github_validator is None:
                     return False, (
                         "github create_branch: no repository-read client is wired to verify "
@@ -1039,8 +803,6 @@ class ScopeChecker:
                 and all(isinstance(p, str) and p for p in approved)
             ):
                 return False, "github push_files: the scope has no approved paths"
-            # approved_paths is the signed PR's file set; require exact
-            # membership — a learned filename must never act as a subtree grant.
             approved_norm = {_normalize_github_path(p) for p in approved} - {None}
             files = args.get("files")
             if not isinstance(files, list) or not files:
@@ -1055,14 +817,9 @@ class ScopeChecker:
                     return False, f"github push_files: path {norm} is under .github/"
                 if norm not in approved_norm:
                     return False, f"github push_files: path {norm} is not an approved file"
-                # GitHub receives raw, so only a raw string that is already
-                # the checked form may pass.
                 if raw != norm:
                     return False, f"github push_files: path {str(raw)[:80]} is not canonical; send {norm}"
                 paths.add(norm)
-            # What the caps already decide is decided before any tree read: an
-            # over-cap push is refused anyway, and its mode walk would cost one
-            # GET per directory it touches (PR #90 review P2).
             if len(paths) > MAX_CUMULATIVE_PUSH_FILES:
                 return False, (
                     f"github push_files: {len(paths)} files in one push exceeds the "
@@ -1071,9 +828,6 @@ class ScopeChecker:
             over_cap = self._push_cap_preflight(run_id, scope_id, paths)
             if over_cap is not None:
                 return False, over_cap
-            # The pinned server auto-creates a missing branch from the live
-            # default, and pushes land on the branch head rather than on the
-            # signed base, so both trees are verified before any write.
             try:
                 reason = self.github_validator.verify_push(grant["repo"], branch, base, paths)
             except Exception as error:
@@ -1133,10 +887,6 @@ class ScopeChecker:
 
     @staticmethod
     def _github_grant(claims: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
-        """The scope's single approved GitHub entry: an approved revert_pr on
-        a Commit or PullRequest with a nonempty repo. Zero or several
-        distinct repositories refuse every GitHub call (fail closed, and the
-        fixer issuer refuses ambiguous repositories the same way)."""
         grants: dict[str, dict[str, Any]] = {}
         for entry in claims["actions"]:
             if not isinstance(entry, dict) or entry.get("kind") not in GITHUB_KINDS:
@@ -1159,9 +909,6 @@ class ScopeChecker:
     def _github_state_view(
         self, run_id: str, scope_id: str
     ) -> dict[str, Any] | None:
-        """Snapshot of one scope's durable entry for the live verifier, read
-        inside the same file transaction the gate uses. Raises OSError or
-        ValueError if the state cannot be read; the caller denies."""
         if self._github_state is None:
             return None
         with self._lock:
@@ -1170,11 +917,6 @@ class ScopeChecker:
     def _push_cap_preflight(
         self, run_id: str, scope_id: str, paths: set[str]
     ) -> str | None:
-        """Read-only early refusal for a push that cannot fit the scope's
-        cumulative file budget, so a push certain to be denied reads no
-        repository trees. Advisory: the gate re-reads the state and re-applies
-        the cap inside its exclusive transaction, and stays the authority. An
-        unrecorded scope or an unreadable state falls through to it."""
         try:
             state = self._github_state_view(run_id, scope_id)
         except (OSError, ValueError):
@@ -1193,16 +935,6 @@ class ScopeChecker:
         self, tool: str, run_id: str, scope_id: str, generation: int,
         add_files: set[str] | None = None, open_pr: bool = False,
     ) -> tuple[bool, str | None, dict[str, Any] | None]:
-        """Durable state gate for every GitHub write. The whole read-modify-
-        write runs under an exclusive process-shared file lock: the persisted
-        state is reloaded inside it, so two checker instances sharing one
-        --github-state-file cannot both authorize the same scope's PR (the
-        lock is per-flock, not per-thread; the in-process threading.Lock
-        serializes threads on top of it). Binds the scope's generation (a
-        write of another generation is an old replay and is refused), refuses
-        pushes and PRs once the PR is open, caps cumulative unique pushed
-        files, and records the PR-opened flag. A lock or persistence failure
-        denies the call and rolls the in-memory view back."""
         if self._github_state is None:
             return False, f"github {tool}: no --github-state-file is configured (fail closed)", None
         key = f"{run_id}/{scope_id}"
@@ -1276,7 +1008,7 @@ class ScopeChecker:
 def make_server(checker: ScopeChecker, host: str = "127.0.0.1", port: int = 8080) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args: Any) -> None:
-            pass  # one decision line below, never the default request log
+            pass
 
         def __getattr__(self, name: str) -> Any:
             # Every HTTP method is decided and logged here; none may fall
@@ -1286,10 +1018,6 @@ def make_server(checker: ScopeChecker, host: str = "127.0.0.1", port: int = 8080
             raise AttributeError(name)
 
         def _body(self) -> tuple[bytes | None, bool]:
-            """(body, present): body is None when missing, truncated or
-            oversized; present is True whenever a body was indicated, even
-            a malformed or incomplete one (only an absent Content-Length or
-            Content-Length: 0 counts as no body)."""
             length = self.headers.get("Content-Length")
             if length is None:
                 return None, False
@@ -1315,16 +1043,11 @@ def make_server(checker: ScopeChecker, host: str = "127.0.0.1", port: int = 8080
         def _handle(self, http_method: str) -> None:
             body, present = self._body()
             token = self.headers.get("x-scope-token")
-            # Sender-binding identity headers: exactly one value each; a duplicated
-            # header (possible if a client copy survived a misconfigured
-            # strip) is treated as missing, fail closed.
             spiffe_values = self.headers.get_all(SPIFFE_HEADER)
             cert_values = self.headers.get_all(CLIENT_CERT_HEADER)
             spiffe_id = spiffe_values[0] if spiffe_values and len(spiffe_values) == 1 else None
             client_cert_b64 = cert_values[0] if cert_values and len(cert_values) == 1 else None
             metadata_mode = self.headers.get_all(MODE_HEADER) == [METADATA_MODE]
-            # Route opt-in (stricter only): exactly one "true" value; any
-            # other or duplicated value counts as absent.
             require_binding = self.headers.get_all(REQUIRE_BINDING_HEADER) == ["true"]
             rpc_id: Any = _NO_ID
             if http_method == "POST":
@@ -1362,11 +1085,6 @@ def run_scope_check(
     github_read_token: str | None = None, log_level: str = "INFO",
     require_binding: bool = False,
 ) -> int:
-    # Every GitHub write that needs live evidence goes
-    # through GithubDiffValidator over the repository-read client. The token
-    # is optional (public repos read anonymously); private repos need
-    # KARTO_GITHUB_READ_TOKEN. Unreachable API or malformed responses fail
-    # closed inside the validator's callers.
     validator = GithubDiffValidator(
         GithubApiReader(github_api_base, github_read_token)
     )

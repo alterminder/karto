@@ -37,18 +37,12 @@ async def run(args):
                 viewer.reader.attach_loop(asyncio.get_running_loop())
                 print("Session viewer: " + viewer_url(*viewer.address), flush=True)
             async with Client(runtime.proxy) as client:
-                # A bounded Prometheus instant query per evaluation instant:
-                # three dated memory observations on the payments pod.
                 for at, _ in CLIMB:
                     await client.call_tool("grafana_query_prometheus", {
                         "datasourceUid": "prometheus",
                         "expr": f'{METRIC}{{namespace="shop",pod="payments-9a1b"}}',
                         "queryType": "instant", "endTime": at,
                     })
-                # pods_top is the same shape of observation from the metrics
-                # server; its result carries no timestamp, so the sample has
-                # no source time (the card says "sampled at call time") and
-                # the call time is kept only as observed_at.
                 await client.call_tool("kubernetes_pods_top", {"namespace": "shop"})
                 await client.call_tool("kubernetes_pods_get", {"namespace": "shop", "name": "payments-9a1b"})
                 print(QUESTION)

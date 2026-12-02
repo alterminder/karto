@@ -1,36 +1,3 @@
-"""The handoff bundle: one evidence directory per frozen fix scope (Cut 8).
-
-After ``fix_scope`` freezes a scope and the agent has a proposal for a person,
-``handoff_bundle`` writes one bundle directory per scope under
-``evidence/<run>/handoff/<scope_id>/``:
-
-- ``brief.md``: the question, the linked path summary (linked, not caused),
-  the evidence digest, the scope ID, and the agent's proposed change and
-  verification steps from the optional ``proposal`` argument. Every text is
-  stored as data: redacted and bounded.
-- the path file copy, verified against the digest frozen in the scope,
-- ``mcp.json``: the read-only Relate config (handoff.py), pointed at that copy,
-- ``manifest.json``: the SHA-256 of every file above.
-
-Writing the bundle is local evidence only: the proxy never writes upstream and
-never calls an external service. The viewer's Hand off panel shows the bundle
-and copies its files plus the configured ``handoff.targets`` command lines;
-those are shown and copied, never executed by the proxy.
-
-Two rules keep the bundle trustworthy. First, a rendered target line is
-paste-safe by construction: every template word is a whole ``{repo}`` /
-``{brief}`` placeholder or a plain shell-safe literal, and placeholders are
-substituted in one pass with single-quote escaping, so a pasted line passes
-each value as exactly one argument and nothing expands. Second, every bundle
-file is created, hashed and removed beneath directory descriptors opened
-with ``O_NOFOLLOW`` from an evidence-root anchor reached by walking each
-path component from "/" one at a time, so a symlink planted anywhere in the
-tree — including an ancestor directory swapped while the tool runs — can
-neither redirect a write or a read outside the evidence root, redirect the
-cleanup that removes a displaced bundle, nor smuggle outside content into
-the viewer.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -47,11 +14,6 @@ from typing import Any
 from fastmcp.exceptions import ToolError
 
 from .action_targets import ACTION_TARGETS_NOTE
-
-# ponytail: reuse the one gated config, so the bundle can never configure
-# differently from the handoff panel. Every digest here is taken from bytes
-# read back through an anchored fd (see _digest_at), never from a re-resolved
-# path.
 from .handoff import config_json
 from .redact import redact_text
 
@@ -108,14 +70,6 @@ BUNDLE_DESCRIPTION = (
     "scope."
 )
 
-# -- target command templates ------------------------------------------------
-
-# A template is a plain argument list: single-space-separated words where
-# each word is either a whole {repo} / {brief} placeholder or a literal of
-# safe shell characters only. Quoted or embedded placeholders and every shell
-# metacharacter (including tab and newline, which end a command) are refused,
-# so no accepted template can change shape when its rendered line is pasted
-# into a shell.
 _SAFE_WORD = re.compile(r"^[A-Za-z0-9_@%+=:,./-]+$")
 _TEMPLATE_CHARS = frozenset(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-{} "
@@ -124,7 +78,6 @@ _PLACEHOLDERS = ("{repo}", "{brief}")
 
 
 def check_target_template(template: Any) -> list[str]:
-    """The template's words, or ValueError. One narrow grammar on purpose."""
     words = template.split() if isinstance(template, str) else []
     if not words or not set(template) <= _TEMPLATE_CHARS:
         raise ValueError(
@@ -146,11 +99,6 @@ def check_target_template(template: Any) -> list[str]:
 
 
 def render_target(template: str, repo: str, brief: str) -> str:
-    """The command line to show and copy: one pass over the validated words,
-    placeholders substituted with single-quote escaping (``shlex.quote``).
-    Pasting the line passes each value as exactly one argument however hostile
-    the values look. The proxy shows and copies this line; it never executes
-    it."""
     return " ".join(
         shlex.quote(repo)
         if word == "{repo}"
@@ -161,12 +109,7 @@ def render_target(template: str, repo: str, brief: str) -> str:
     )
 
 
-# -- no-follow file access beneath a verified directory fd -------------------
-
-
 def _read_at(parent_fd: int, name: str, limit: int) -> bytes:
-    """One regular file beneath an already-opened directory fd, never through
-    a symlink (the pattern from incidents._read)."""
     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent_fd)
     with os.fdopen(fd, "rb") as handle:
         info = os.fstat(handle.fileno())
@@ -179,8 +122,6 @@ def _read_at(parent_fd: int, name: str, limit: int) -> bytes:
 
 
 def _write_at(parent_fd: int, name: str, data: bytes) -> None:
-    """One new file beneath an already-opened directory fd: exclusive create,
-    never through a symlink."""
     fd = os.open(
         name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600,
         dir_fd=parent_fd,
@@ -190,8 +131,6 @@ def _write_at(parent_fd: int, name: str, data: bytes) -> None:
 
 
 def _append_at(parent_fd: int, name: str, data: bytes) -> None:
-    """Append bytes to one regular file beneath an open directory fd, never
-    through a symlink."""
     fd = os.open(
         name, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600,
         dir_fd=parent_fd,
@@ -204,21 +143,14 @@ def _append_at(parent_fd: int, name: str, data: bytes) -> None:
 
 
 def _open_dir_at(parent_fd: int, name: str) -> int:
-    """One real directory beneath an already-opened directory fd. A symlink
-    fails here (O_NOFOLLOW) instead of being followed anywhere."""
     return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent_fd)
 
 
 def _digest_at(parent_fd: int, name: str) -> str:
-    """SHA-256 of one file beneath an opened directory fd: the bytes are read
-    back through that fd, so hashing can never re-resolve a swapped path."""
     return hashlib.sha256(_read_at(parent_fd, name, MAX_FILE_BYTES)).hexdigest()
 
 
 def _drain_dir(fd: int) -> None:
-    """Empty one open directory: entries are unlinked by name beneath the
-    fd. A symlink is unlinked as itself (never followed) and real
-    subdirectories are drained by handle first."""
     for entry in os.listdir(fd):
         try:
             child_fd = _open_dir_at(fd, entry)
@@ -239,10 +171,6 @@ def _drain_dir(fd: int) -> None:
 
 
 def _remove_tree_at(parent_fd: int, name: str) -> None:
-    """Delete one directory tree beneath an open directory fd — only ever
-    the named entry of THAT directory, never a re-resolved path. A symlink or
-    a non-directory at the name is left alone (unlinked nowhere, followed
-    nowhere)."""
     try:
         fd = _open_dir_at(parent_fd, name)
     except OSError:
@@ -258,17 +186,6 @@ def _remove_tree_at(parent_fd: int, name: str) -> None:
 
 
 def _open_run_tree(directory: str | Path) -> tuple[int, int]:
-    """The evidence root and run directory as anchored fds (openat chain).
-
-    Every component from "/" down is opened with ``O_NOFOLLOW|O_DIRECTORY``
-    relative to its parent's fd, so the returned root fd IS the configured
-    root by construction: an ancestor swapped to a symlink — before, during
-    or after this call — is refused at its component instead of followed,
-    and the fds stay pinned to the real tree while they are used. The root
-    path must therefore be fully resolved (load_settings, build_runtime and
-    the serve startup all resolve it). Raises OSError on anything missing or
-    unsafe.
-    """
     run_dir = Path(directory)
     root = run_dir.parent
     if run_dir.name in ("", ".", "..") or not root.is_absolute():
@@ -290,13 +207,7 @@ def _open_run_tree(directory: str | Path) -> tuple[int, int]:
     return fd, run_fd
 
 
-# -- the brief ---------------------------------------------------------------
-
-
 def _action_targets_section(scope: Any) -> str:
-    """A short human-readable view of the scope's action targets. The same
-    list is written verbatim into manifest.json for a later issuer; this
-    section is for the person reading the brief."""
     lines = []
     for target in getattr(scope, "action_targets", []) or []:
         namespace = target.get("namespace")
@@ -351,21 +262,7 @@ cause. Re-check live state before acting.
 """
 
 
-# -- building the bundle -----------------------------------------------------
-
-
 def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
-    """Write the bundle for this frozen scope and return its manifest plus
-    the bundle directory.
-
-    The path file is copied into a private staging directory first and the
-    COPY is verified against the frozen digest before the manifest exists:
-    whatever happens to the source meanwhile, a published bundle is always
-    byte-exact to the digest its brief names. Every check and write runs
-    beneath the session directory's own fd (``O_NOFOLLOW``, exclusive
-    creates), so no symlink can lead outside it, and a refusal removes the
-    staging directory and leaves any previous bundle in place.
-    """
     if proposal is not None and not isinstance(proposal, str):
         raise ToolError(BUNDLE_ARGS_ERROR)
     text = proposal or ""
@@ -381,10 +278,6 @@ def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
         root_fd, run_fd = _open_run_tree(run_dir)
     except OSError:
         raise ToolError(BUNDLE_REFUSALS[UNSAFE_PATH]) from None
-    # The run directory is verified real, so joining its verified parent and
-    # name gives absolute paths WITHOUT following any entry below it (a
-    # previous bundle's files included) — mcp.json must name the new bundle's
-    # own copy even when an old copy is a symlink to somewhere else.
     run_abs = os.path.join(str(run_dir.parent), run_dir.name)
     published = False
     try:
@@ -398,9 +291,6 @@ def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
         staging_fd = _open_dir_at(run_fd, staging_name)
         try:
             _write_at(staging_fd, filename, source)
-            # The copy, not the source: the source can be replaced at any
-            # moment, so the frozen digest is checked against the bytes that
-            # will actually ship, before the manifest is written.
             if _digest_at(staging_fd, filename) != scope.path_sha256:
                 raise ToolError(BUNDLE_REFUSALS[DIGEST_MISMATCH])
             _write_at(
@@ -426,9 +316,6 @@ def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
                 "generation": scope.generation,
                 "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
                 "action_targets": getattr(scope, "action_targets", []) or [],
-                # The PR file set the frozen scope learned from structured
-                # get_files records: approved-path metadata a later issuer
-                # signs for the GitHub checker.
                 "approved_paths": sorted(getattr(scope, "files", []) or []),
                 "files": [
                     {"name": name, "sha256": _digest_at(staging_fd, name)}
@@ -449,16 +336,12 @@ def build_bundle(scope: Any, ledger: Any, proposal: str | None = None) -> dict:
         }
     finally:
         if not published:
-            # Only the staging directory this build created, by handle.
             _remove_tree_at(run_fd, staging_name)
         os.close(run_fd)
         os.close(root_fd)
 
 
 def _carry_action_checks(old_fd: int, run_fd: int, staging_name: str) -> None:
-    """Copy the action checks mirrored into the previous bundle into the new
-    one: a rebuild replaces the proposal, not the record of what was checked.
-    The manifest never lists them, so the new bundle digest is unaffected."""
     staging_fd = _open_dir_at(run_fd, staging_name)
     try:
         for name in os.listdir(old_fd):
@@ -471,20 +354,13 @@ def _carry_action_checks(old_fd: int, run_fd: int, staging_name: str) -> None:
 
 
 def _publish(run_fd: int, staging_name: str, scope_id: str) -> None:
-    """Move the verified staging directory into ``handoff/<scope_id>``.
-
-    Every name is looked up beneath directory fds opened with ``O_NOFOLLOW``,
-    so a symlink in the tree is refused instead of followed, and a rebuild
-    displaces the previous bundle directory and removes the displaced copy by
-    handle — a parent directory replaced after the publication rename cannot
-    redirect that removal outside."""
     try:
         handoff_fd = _open_dir_at(run_fd, "handoff")
     except FileNotFoundError:
         try:
             os.mkdir("handoff", dir_fd=run_fd)
         except FileExistsError:
-            pass  # raced into existence; the open below decides if it is safe
+            pass
         try:
             handoff_fd = _open_dir_at(run_fd, "handoff")
         except OSError:
@@ -498,7 +374,6 @@ def _publish(run_fd: int, staging_name: str, scope_id: str) -> None:
         except FileNotFoundError:
             pass
         except OSError:
-            # A symlink or a non-directory in the slot: refuse, touch nothing.
             raise ToolError(BUNDLE_REFUSALS[UNSAFE_PATH]) from None
         else:
             try:
@@ -514,7 +389,7 @@ def _publish(run_fd: int, staging_name: str, scope_id: str) -> None:
                 staging_name, scope_id, src_dir_fd=run_fd, dst_dir_fd=handoff_fd
             )
         except OSError:
-            if stale_name is not None:  # put the previous bundle back first
+            if stale_name is not None:
                 os.rename(
                     stale_name, scope_id,
                     src_dir_fd=handoff_fd, dst_dir_fd=handoff_fd,
@@ -526,13 +401,7 @@ def _publish(run_fd: int, staging_name: str, scope_id: str) -> None:
         os.close(handoff_fd)
 
 
-# -- verifying a bundle (the issuer's input check) ---------------------------
-
-
 def _open_abs_dir(directory: str | Path) -> int:
-    """One absolute directory as an anchored fd: every component from "/"
-    down is opened ``O_NOFOLLOW|O_DIRECTORY`` relative to its parent, so a
-    symlink anywhere in the path is refused instead of followed."""
     path = Path(directory)
     if not path.is_absolute() or path.name in ("", ".", "..") or ".." in path.parts:
         raise ValueError("bundle directory must be an absolute path")
@@ -549,14 +418,6 @@ def _open_abs_dir(directory: str | Path) -> int:
 
 
 def _verify_bundle(directory: str | Path) -> tuple[dict, str, bytes, bytes, str]:
-    """Verify one handoff bundle directory and return ``(manifest, path file
-    name, path file bytes, brief.md bytes, manifest.json SHA-256)``;
-    ``ValueError`` on any mismatch.
-
-    ``brief.md`` and one path file must appear in ``manifest.json``, and all
-    returned bytes come from the same anchored ``O_NOFOLLOW`` read that
-    verified each file's SHA-256 against the manifest.
-    """
     fd = _open_abs_dir(directory)
     try:
         try:
@@ -626,40 +487,13 @@ def _verify_bundle(directory: str | Path) -> tuple[dict, str, bytes, bytes, str]
 
 
 def verify_bundle(directory: str | Path) -> tuple[dict, str, bytes, str]:
-    """Verify one handoff bundle directory and return ``(manifest, path file
-    name, path file bytes, manifest.json SHA-256)``; ``ValueError`` on any
-    mismatch.
-
-    The manifest and every file it names are read beneath directory fds
-    opened with ``O_NOFOLLOW`` (the same anchored pattern as the writer), and
-    each file's SHA-256 must equal the manifest digest. The caller passes a
-    resolved absolute path; a symlink component is refused, not followed.
-    ``brief.md`` is required in the manifest, and the path file is the one
-    manifest entry that is not ``brief.md`` or ``mcp.json``; its bytes come
-    from the same anchored read that checked the digest, so what the caller
-    parses is exactly what was verified.
-    """
     manifest, path_name, path_bytes, _, manifest_digest = _verify_bundle(directory)
     return manifest, path_name, path_bytes, manifest_digest
-
-
-# -- what the viewer shows ---------------------------------------------------
 
 
 def bundle_info(
     directory: str | Path, *, repository: str | None = None, targets: Any = ()
 ) -> dict | None:
-    """What the viewer's Hand off panel shows for the newest bundle, or None.
-
-    Read-only, and never through a symlink: the manifest, the brief and the
-    config are read beneath directory fds opened with ``O_NOFOLLOW`` from the
-    trusted evidence-root anchor, bounded in size. A symlinked bundle
-    directory or brief is refused outright (None), and so is a bundle whose
-    ``mcp.json`` does not name its own self-resolving path copy, so outside
-    file contents can never reach the browser. ``targets`` entries have
-    ``name`` and ``command`` (the ``handoff.targets`` config); their rendered
-    command lines are shown and copied by the panel, never executed.
-    """
     run_dir = Path(directory)
     try:
         root_fd, run_fd = _open_run_tree(run_dir)
@@ -671,12 +505,12 @@ def bundle_info(
         except OSError:
             return None
         try:
-            best = None  # (mtime, name, manifest bytes)
+            best = None
             for name in os.listdir(handoff_fd):
                 try:
                     fd = _open_dir_at(handoff_fd, name)
                 except OSError:
-                    continue  # a symlink or non-directory is never followed
+                    continue
                 try:
                     try:
                         manifest_bytes = _read_at(fd, "manifest.json", MAX_MANIFEST)
@@ -692,7 +526,7 @@ def bundle_info(
             if best is None:
                 return None
             _, name, manifest_bytes = best
-            manifest = json.loads(manifest_bytes)  # corrupt JSON is a 503, as before
+            manifest = json.loads(manifest_bytes)
             fd = _open_dir_at(handoff_fd, name)
             try:
                 try:
@@ -700,10 +534,7 @@ def bundle_info(
                 except FileNotFoundError:
                     brief = ""
                 except (OSError, ValueError, UnicodeDecodeError):
-                    return None  # a symlinked or unreadable brief: refused
-                # The config must select this bundle's own path copy: the
-                # named file resolves to itself and sits inside the bundle,
-                # never somewhere the old copy's symlink points at.
+                    return None
                 try:
                     config = json.loads(_read_at(fd, "mcp.json", MAX_MANIFEST))
                 except (OSError, ValueError, UnicodeDecodeError):
@@ -761,14 +592,6 @@ def append_action_check(
     data: bytes,
     record: dict[str, Any],
 ) -> bool:
-    """Mirror a digest-protected ``action_check`` result into
-    ``handoff/<scope_id>/`` if that bundle directory already exists.
-
-    Never creates a handoff directory, never follows a symlink, and leaves
-    ``manifest.json`` untouched so any previously issued token's
-    ``bundle_digest`` remains valid. Returns ``True`` when written, ``False``
-    when no handoff directory exists or the path is unsafe.
-    """
     if (
         not isinstance(scope_id, str)
         or not scope_id
@@ -815,13 +638,6 @@ def append_action_check(
 
 
 def register_handoff_bundle(proxy: Any, manager: Any) -> Any:
-    """Register ``handoff_bundle`` as a local tool on the runtime proxy.
-
-    Like ``fix_scope`` it is exempt from the write policy only as this
-    function object, and its arguments go through the local-tool argument
-    guard (a fixed message, never FastMCP's input echo).
-    """
-
     @proxy.tool(name="handoff_bundle", description=BUNDLE_DESCRIPTION)
     async def handoff_bundle(proposal: str | None = None) -> dict:
         scope = manager.active()

@@ -1,9 +1,3 @@
-"""Write docs/site/cli.md from the `karto` argument parser.
-
-Run: uv run python scripts/gen_cli_reference.py
-tests/test_cli_reference.py fails when the page is out of date.
-"""
-
 from __future__ import annotations
 
 import argparse

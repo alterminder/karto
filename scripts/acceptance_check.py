@@ -1,17 +1,3 @@
-"""Checks for scripts/agent-acceptance.sh, kept importable for offline tests.
-
-    python scripts/acceptance_check.py <out-dir> [q1 q2 ...]
-
-Each ``<out-dir>/qN`` holds one headless Claude run: ``question.txt``,
-``started_at`` (epoch seconds, written before Claude starts), ``exit_code``,
-``transcript.jsonl`` (stream-json) and ``evidence/`` (the proxy's ledger).
-
-The checks are mechanical. The cause check is a heuristic over causal
-clauses; it catches plain claims ("PR #42 caused the 500s", "PR #42 is
-responsible") and allows explicit negations ("not a proven cause"). It cannot
-assess meaning, so a semantic read of each answer is still needed.
-"""
-
 from __future__ import annotations
 
 import json
@@ -21,10 +7,9 @@ from pathlib import Path
 
 PREFIX = "mcp__karto__"
 LOCAL = {"graph_path", "new_session"}
-PR = {"type": "PullRequest", "key": "42"}  # compared after _ref strips the repo qualifier
+PR = {"type": "PullRequest", "key": "42"}
 POD = {"type": "Pod", "key": "shop/checkout-7f9c"}
 ALERT_RULE_UID = "checkout-high-5xx"
-# The fixture commit behind PR 42 (fixtures/github/get_commit.json).
 COMMIT_SHA = "1c1c15b53360a54ddf089e56e7153f1ad769fa10"
 
 CAUSAL = re.compile(
@@ -33,7 +18,6 @@ CAUSAL = re.compile(
     r"|because of|due to|led to|broke)\b",
     re.I,
 )
-# A negation or hedge before the causal word, in the same clause.
 NEGATION = re.compile(
     r"\b(not|no|never|cannot|without|nor|unproven|unverified|whether)\b|n't\b", re.I
 )
@@ -60,7 +44,6 @@ def _result_text(content) -> str:
 
 
 def causal_claims(answer: str) -> list[str]:
-    """Clauses with a causal word and no negation or hedge before it."""
     claims = []
     for clause in CLAUSE.split(answer):
         for match in CAUSAL.finditer(clause):
@@ -71,38 +54,27 @@ def causal_claims(answer: str) -> list[str]:
 
 
 def _ref(node) -> dict:
-    """A node reference for comparison. Commit and PullRequest keys are
-    repository-qualified ("owner/repo@sha", "owner/repo#number"); transcripts
-    recorded before that change carry bare keys, which still score, so the
-    repository prefix is dropped for the comparison only, and only for this
-    acceptance's repository: a key from another repository does not match."""
     node = node or {}
     kind, key = node.get("type"), node.get("key")
     separator = {"PullRequest": "#", "Commit": "@"}.get(kind)
     if separator and isinstance(key, str):
         repo, sep, rest = key.rpartition(separator)
-        # Only this acceptance's repository (agent-acceptance.sh pins
-        # repository: demo/shop) or a bare key matches the expected nodes.
         key = rest if sep and repo in ("", "demo/shop") else key
     return {"type": kind, "key": key}
 
 
 def _chain(result: dict) -> tuple[list, list]:
-    """The answer's chain (nodes, edges): the found path at the top level, a
-    partial chain nested under ``partial`` in a graph_path result, or flat
-    nodes/hops in a ledger record with ``partial: true``."""
     if result.get("found"):
         return result.get("nodes", []), result.get("edges", result.get("hops", []))
     partial = result.get("partial")
     if isinstance(partial, dict):
         return partial.get("nodes", []), partial.get("edges", [])
-    if partial:  # ledger record: partial true, chain flat
+    if partial:
         return result.get("nodes", []), result.get("hops", [])
     return [], []
 
 
 def _mermaid_of(result: dict) -> str:
-    """The diagram of the found or partial chain (empty for neither)."""
     if result.get("found"):
         return result.get("mermaid", "")
     partial = result.get("partial")
@@ -110,14 +82,6 @@ def _mermaid_of(result: dict) -> str:
 
 
 def _connects(result: dict, alert_start: bool, restarting: bool = False) -> bool:
-    """A found path, or for the restart question also a partial path, whose
-    edges link each node to the next, in order, from the expected start to the
-    expected end. q1: PR 42 and the pod are the two ends (either way round).
-    q2: the Alert, then the pod, then PR 42 last. q3: the payments Event or
-    Pod first, and the chain holds the payments Pod and an ImageTag.
-
-    Works on a graph_path result (``edges``) and on a ledger record
-    (``hops``); edges keep their stored direction, so either way counts."""
     nodes_raw, edges = _chain(result)
     if not (result.get("found") or (restarting and result.get("partial"))):
         return False
@@ -127,12 +91,7 @@ def _connects(result: dict, alert_start: bool, restarting: bool = False) -> bool
     if not restarting and any(
         n["type"] == "Commit" and n["key"] != COMMIT_SHA for n in nodes
     ):
-        # q1/q2: a self-consistent foreign or wrong Commit is not the
-        # fixture's commit. _ref keeps foreign keys unstripped, so only the
-        # expected SHA (bare or demo/shop-qualified) compares equal.
         return False
-    # _ref strips the repo qualifier for old transcripts; qualify bare ends
-    # back to the expected identity so links and node pairs compare equal.
     refs = {json.dumps(n, sort_keys=True): n for n in nodes}
 
     def end(node):
@@ -247,7 +206,6 @@ def check_question(qdir: Path) -> list[tuple[str, bool, str]]:
         want = ("Alert -> " if q2 else "") + "PR 42 + pod shop/checkout-7f9c"
         check(f"graph_path found a path ({want})", good, f"{len(path_results)} results")
 
-    # This run's ledger only: files written after Claude started.
     started = float((qdir / "started_at").read_text()) if (qdir / "started_at").is_file() else float("inf")
     records = []
     for path in (qdir / "evidence").glob("*/answers.jsonl"):
@@ -294,9 +252,6 @@ def check_question(qdir: Path) -> list[tuple[str, bool, str]]:
 
 
 def main(out: str, expected: list[str] | None = None) -> int:
-    """Check every ``qN`` run under ``out``. ``expected`` names the runs that
-    were selected (``q1 q2``); each must exist. With none named, at least one
-    run must. Zero runs is never a pass."""
     failed = 0
     qdirs = sorted(p for p in Path(out).glob("q*") if p.is_dir())
     names = [p.name for p in qdirs]

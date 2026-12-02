@@ -28,7 +28,6 @@ def bundled_replay_dir() -> Path | None:
 
 def checkout_replay_dir() -> Path | None:
     """The repository root when running from a source checkout, else None."""
-    # src/karto/resources.py -> the repo root is parents[2].
     root = Path(__file__).resolve().parents[2]
     if (root / "proxy.yaml").is_file() and (root / "mappings").is_dir():
         return root

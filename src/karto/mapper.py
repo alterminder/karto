@@ -1,33 +1,3 @@
-"""Mapping config loader and the graph mapper.
-
-Path syntax is deliberately small: ``$``, ``.field``, ``[index]``, ``[*]``,
-``["field.with.punctuation"]`` for keys the field token cannot name (Kubernetes
-annotation keys), and ``| transform`` for named transforms. ``each`` may fan
-out; a key may be a list of paths joined with ``/``. A join reference is
-``Label.path`` or ``Label.path+path``.
-
-A tool mapping may carry an optional ``when`` filter (exact string match on
-record fields such as ``kind`` and ``apiVersion``) and a tool may list several
-such variants; the first variant whose ``when`` matches a record maps it. A
-record no variant matches is not mapped.
-
-The mapper assumes it receives a redacted payload. The proxy middleware parses
-and redacts before calling it. Kubernetes Secrets are blocked here as well, so
-a mapping file cannot accidentally map one. A file may declare its own node
-types in a ``types:`` section (see ``DeclaredType``) and name new join edge
-types with ``edge:``; built-in types and edge types behave exactly as before.
-Declared types are shared across the mapping set: one file may declare a type
-and another file's tool mapping may create nodes of it.
-
-Every record handed to a tool mapping carries one reserved field beyond its
-own fields: ``[\"@called_at\"]`` resolves to the tool call time (ISO 8601).
-It exists for tools whose results carry no observation timestamp of their own
-(``pods_top``): there the call time is kept as the separately labelled
-``observed_at`` property and never becomes a source time. ``@``-prefixed
-field names are the mapper's reserved namespace: a transform mints them
-(``@row`` in ``longhorn_volume_rows``) and an upstream-supplied one is removed.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -61,27 +31,14 @@ JOIN_EDGE_TYPES: dict[tuple[str, str], str] = {
     ("Alert", "Pod"): "FIRED_ON",
     ("Event", "Pod"): "EVENT_ON",
     ("Commit", "PullRequest"): "MERGED_VIA",
-    # Kargo freight carries the image tag (the app commit SHA); the stage holds
-    # its freight, an Application deploys into its destination namespace, and
-    # the authorized-stage annotation (namespace:stage) names the promoting stage.
     ("Freight", "ImageTag"): "PROMOTES_IMAGE",
     ("Stage", "Freight"): "HAS_FREIGHT",
     ("Application", "Pod"): "DEPLOYS",
     ("Stage", "Application"): "AUTHORIZED_FOR",
-    # Application.sync_revision is a commit in the config repository the
-    # Application's spec.source.repoURL names (the mapper gates the rule to
-    # configured "config" repositories).
     ("Application", "Commit"): "SYNCED_FROM",
     ("Flow", "Policy"): "DENIED_BY",
 }
 
-# A mapping file may declare its own node types in a ``types:`` section: the
-# type name (CamelCase like 'ImageDigest', or a short initialism of two to five
-# capitals like 'PVC'; colliding with neither the built-ins nor another
-# file's declarations), its key fields and an optional display label and time
-# meaning. A join names a new edge type with ``edge: SOME_TYPE`` (UPPERCASE).
-# Two joins may share their field text; different edge types or normalisations
-# make them distinct rules (see ``JoinRule.identity``) and both write edges.
 _TYPE_NAME_RE = re.compile(r"(?:[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*|[A-Z]{2,5})")
 _EDGE_NAME_RE = re.compile(r"[A-Z][A-Z0-9_]*")
 _TYPE_FIELDS = frozenset({"key", "label", "time_meaning"})
@@ -115,7 +72,6 @@ _DOCKER_HUB_HOSTS = frozenset({"docker.io", "index.docker.io", "registry-1.docke
 
 
 def normalize_registry_host(value: Any) -> str | None:
-    """Canonical registry host and explicit port, or None for invalid input."""
     if not isinstance(value, str):
         return None
     raw = value.strip()
@@ -142,7 +98,6 @@ def normalize_registry_host(value: Any) -> str | None:
 
 
 def _split_image_ref(value: Any) -> tuple[str | None, str] | None:
-    """Separate an optional explicit registry host from the untagged repository."""
     if not isinstance(value, str):
         return None
     ref = value.strip()
@@ -191,7 +146,6 @@ def _image_repository(value: Any) -> str | None:
 
 
 def _image_ref(value: Any) -> str | None:
-    """Use the canonical repository and tag together as the image identity."""
     repository = _image_repository(value)
     tag = _tag(value)
     if repository is None or not isinstance(tag, str) or not tag or _has_redaction_marker(tag):
@@ -200,7 +154,6 @@ def _image_ref(value: Any) -> str | None:
 
 
 def _registry_repository(record: Any) -> str | None:
-    """Reject unknown or conflicting registry attribution instead of guessing."""
     if not isinstance(record, Mapping):
         return None
     split = _split_image_ref(record.get("repository"))
@@ -322,9 +275,6 @@ def _policy_rule_count(record: Mapping[str, Any], direction: str) -> int:
 
 
 def _moment(value: Any) -> datetime | None:
-    """A timestamp from a unix-seconds number or an ISO 8601 string with a
-    usable timezone; a string without an offset is unknown, never UTC. ``bool``
-    is never a timestamp, and an unrepresentable number is not either."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
@@ -363,7 +313,6 @@ def _iso_time(value: Any) -> str | None:
 
 
 def _time_bucket(value: Any) -> str | None:
-    # Observation identity: measurements inside one minute merge into one node.
     moment = _moment(value)
     if moment is None:
         return None
@@ -371,13 +320,6 @@ def _time_bucket(value: Any) -> str | None:
 
 
 def _pod_top_rows(payload: Any) -> Any:
-    """Melt one ``pods_top`` result into one row per pod and metric.
-
-    The v0.1.3 structured items are ``{Namespace, Name, CPU, Memory}``
-    aggregated over containers (pkg/toolsets/core/pods.go), so one item is two
-    measurements; a Metric observation is one value. Anything not shaped like
-    that result passes through untouched.
-    """
     if not isinstance(payload, Mapping):
         return payload
     items = payload.get("items")
@@ -402,13 +344,6 @@ def _pod_top_rows(payload: Any) -> Any:
 
 
 def _longhorn_volume_rows(value: Any) -> Any:
-    """Split one Longhorn Volume (longhorn.io/v1beta2) into its own record
-    plus a derived PVC row (``@row: pvc``) built from ``status.kubernetesStatus``
-    -- the only place the PVC name and its workload pod names appear together.
-    ``@``-prefixed fields are the mapper's reserved namespace: one the upstream
-    supplies is removed here, so only this transform can mint a derived row.
-    Every other record passes through unchanged.
-    """
     if isinstance(value, list):
         rows: list[Any] = []
         for item in value:
@@ -444,8 +379,6 @@ def _longhorn_volume_rows(value: Any) -> Any:
     return [value, row]
 
 
-# The container series a Prometheus instant query may map (see
-# mappings/grafana.yaml); the unit records what each series' value counts.
 _CONTAINER_METRIC_UNITS = {
     "container_memory_working_set_bytes": "bytes",
     "container_cpu_usage_seconds_total": "seconds",
@@ -457,14 +390,6 @@ def _metric_unit(name: Any) -> str | None:
 
 
 def _prom_instant_row(record: Any) -> Any:
-    """Validate one bounded Prometheus instant sample into a Metric row.
-
-    The supported shape (mcp-grafana v2.3.0, the wire format documented in
-    ui/mcp-apps/app/parsePrometheusResult.ts) is one object with non-empty
-    string ``namespace``, ``pod`` and ``__name__`` labels and a two-element
-    ``value`` of a finite timestamp and a non-empty string reading. A malformed
-    sample maps to None and never aborts its siblings.
-    """
     if not isinstance(record, Mapping):
         return None
     labels = record.get("metric")
@@ -487,8 +412,6 @@ def _prom_instant_row(record: Any) -> Any:
 
 
 def _bounded_names(value: Any) -> list[str] | None:
-    """A bounded name list (Certificate dnsNames): at most 10 names of at most
-    253 characters (the DNS name limit)."""
     if not isinstance(value, list):
         return None
     return [item[:253] for item in value if isinstance(item, str)][:10]
@@ -526,23 +449,15 @@ def _certificate_condition(record: Any, field: str) -> str | None:
             return out if isinstance(out, str) else None
     return None
 
-# Repository-qualified identities: the
-# GitHub node types are keyed "owner/repo@sha" (Commit) and "owner/repo#number"
-# (PullRequest); the owner/repo comes from the tool call arguments, never from
-# the record. A record whose call names no safe owner/repo gets no qualified
-# key and is not written.
 _REPO_KEY_SEPARATORS = {"Commit": "@", "PullRequest": "#"}
 _REPO_PART_RE = re.compile(r"[A-Za-z0-9_.-]{1,100}")
 _REPO_SLUG_RE = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
-# A sync revision is matched as an exact full SHA (review blocker 2).
 _FULL_SHA_RE = re.compile(r"[0-9a-f]{40}")
 _SCP_LIKE_RE = re.compile(r"^[^/\s]+@[^/\s]+:(.+)$")
 _URL_PREFIX_RE = re.compile(r"^[A-Za-z+]+://[^/]+/")
 
 
 def _repo_from_args(args: Any) -> str | None:
-    """The call's repository ("owner/name", lowercased) from GitHub tool call
-    arguments; None when they name no safe owner/repo."""
     if not isinstance(args, Mapping):
         return None
     owner, repo = args.get("owner"), args.get("repo")
@@ -554,9 +469,6 @@ def _repo_from_args(args: Any) -> str | None:
 
 
 def _repo_slug(value: Any) -> Any:
-    """A repository URL to "owner/name" (lowercased): https://, ssh:// and
-    git@host: forms with an optional .git suffix, or a bare owner/repo slug.
-    Anything else yields no value (and so no join)."""
     if not isinstance(value, str):
         return None
     slug = value.strip()
@@ -580,8 +492,6 @@ TRANSFORMS = {
     "registry_repository": _registry_repository,
     "registry_image_ref": _registry_image_ref,
     "repo_slug": _repo_slug,
-    # 'yes'/'no' presence marker so a when filter can match "field is set";
-    # a missing field resolves to None and matches neither value.
     "present": lambda value: "no" if value is None or value == "" else "yes",
     "strip_v_prefix": _strip_v_prefix,
     "strip": lambda value: value.strip() if isinstance(value, str) else value,
@@ -683,12 +593,8 @@ def resolve_each(data: Any, expression: str) -> list[Any]:
 
 # Deeply nested upstream data overflows the pure-Python YAML parser, json past
 # its C depth limit, and the recursive walks (redaction, secret stripping).
-# Such a result is malformed: nothing is mapped, the agent's result is untouched.
 TOO_DEEP = (RecursionError, MemoryError)
 
-# One safe parser per process, chosen once: libyaml's CSafeLoader (about 7x
-# faster on large pod lists) when installed, else pure-Python SafeLoader. The
-# Docker image always has libyaml (cp315 wheels, amd64 and arm64).
 _LOADER = yaml.CSafeLoader if yaml.__with_libyaml__ else yaml.SafeLoader
 if _LOADER is yaml.SafeLoader:
     logging.getLogger(__name__).warning(
@@ -709,7 +615,6 @@ def load_yaml(text: str | bytes) -> Any:
 
 
 def parse_payload(value: Any) -> Any:
-    """Parse JSON or YAML text; return structured data unchanged."""
     if not isinstance(value, str):
         return value
     try:
@@ -733,12 +638,6 @@ def _is_secret_object(value: Any) -> bool:
 
 
 def _strip_secrets(value: Any) -> tuple[Any, int]:
-    """Remove Secret objects and all their descendants before any path applies.
-
-    The ban is hard-coded and independent of the mapping's ``each`` path, so a
-    mapping cannot select a Secret subobject. Secrets inside lists are dropped
-    too. Returns the cleaned payload and the number of Secrets removed.
-    """
     count = 0
 
     def walk(node: Any, gateway_path: tuple | None = None) -> Any:
@@ -747,7 +646,6 @@ def _strip_secrets(value: Any) -> tuple[Any, int]:
                 and node.get("apiVersion") == "gateway.networking.k8s.io/v1":
             gateway_path = ()
         if _is_secret_object(node):
-            # A name-only Gateway reference is not a fetched Secret object.
             if gateway_path == ("spec", "listeners", "*", "tls", "certificateRefs", "*") \
                     and set(node) <= {"name", "namespace", "kind", "group"} \
                     and node.get("name") and all(isinstance(value, str) for value in node.values()):
@@ -780,7 +678,6 @@ def _scalar(value: Any) -> str | int | float | bool | None:
 
 
 def _has_redaction_marker(value: str) -> bool:
-    # Case-insensitive: normalisation can lowercase the marker.
     return REDACTED.lower() in value.lower()
 
 
@@ -804,8 +701,6 @@ def _parse_props(raw: Any, where: str) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class DeclaredType:
-    """A node type declared by one mapping file (``types:``)."""
-
     name: str
     key: tuple[str, ...]
     label: str | None = None
@@ -889,12 +784,7 @@ class ToolSpec:
     time_meaning: str | None = None
     edges: tuple[EdgeSpec, ...] = ()
     source: str = "structured"
-    # Props resolved against the whole payload (the rule detail root, say),
-    # merged under the record's own props. Needed when a node prop lives
-    # outside the per-record slice (the Alert's rule_uid).
     root_props: dict[str, str] = field(default_factory=dict)
-    # Optional record filter: exact string matches on record fields (kind,
-    # apiVersion, ...). None matches every record.
     when: tuple[tuple[str, str], ...] | None = None
 
     def matches(self, record: Mapping[str, Any]) -> bool:
@@ -920,9 +810,6 @@ class JoinRule:
 
     @property
     def identity(self) -> "JoinIdentity":
-        """Internal identity: rules differing in edge type or normalisation are
-        distinct joins even when their field text (``key``) repeats. The join
-        indexes and the edge deduplication key on this, never on ``key``."""
         return (self.key, self.edge_type, self.normalise)
 
 
@@ -935,9 +822,7 @@ class ServerMapping:
     tools: dict[str, tuple[ToolSpec, ...]]
     joins: tuple[JoinRule, ...]
     revision: str
-    # Per-file node type declarations (``types:``); the file's type/key registry.
     types: dict[str, DeclaredType] = field(default_factory=dict)
-    # Write-policy overrides (see policy.py): reviewed tool names only.
     read_tools: frozenset[str] = frozenset()
     write_tools: frozenset[str] = frozenset()
 
@@ -1037,8 +922,6 @@ def _parse_tool(
 ) -> ToolSpec:
     if not isinstance(raw, dict):
         raise MappingError(f"{where} must be a mapping")
-    # A present ``when`` key must be a valid filter, even when its value is
-    # blank/null (YAML ``when:``); only an absent key means unconditional.
     if "when" in raw:
         when = raw["when"]
         if not isinstance(when, dict) or not when:
@@ -1137,10 +1020,6 @@ def load_mappings(directory: str | Path) -> MappingSet:
     paths = sorted(set(directory.glob("*.yaml")) | set(directory.glob("*.yml")))
     if not paths:
         raise MappingError(f"no mapping files in {directory}")
-    # Pass 1 reads every file and builds the shared type registry: declared
-    # types are global to the mapping set, so one file may declare a type and
-    # another file's tool mapping may create nodes of it (Cut 4c). A name two
-    # files declare still collides.
     loaded: list[tuple[Path, bytes, dict, str, dict[str, DeclaredType]]] = []
     servers_seen: set[str] = set()
     declared_by: dict[str, str] = {}
@@ -1177,9 +1056,6 @@ def load_mappings(directory: str | Path) -> MappingSet:
             raise MappingError(f"{path.name}.tools must be a mapping")
         tools: dict[str, tuple[ToolSpec, ...]] = {}
         for name, raw in tools_raw.items():
-            # A tool is one spec or a list of variants chosen per record by
-            # their ``when``; variants must share source and each so the
-            # records all come from the same envelope slice.
             if isinstance(raw, list):
                 specs = tuple(
                     _parse_tool(f"tools.{name}[{index}]", item, shared_types)
@@ -1260,15 +1136,6 @@ class MapResult:
 
 
 class Mapper:
-    """One mapper per proxy process, writing into one ``SessionGraph``.
-
-    ``repositories`` (config-lineage design) maps ``owner/name`` (lowercased)
-    to its role ("app" or "config"): a mapped record that names a repository
-    outside the set is not written to the graph. Empty means no pin and every
-    repository maps. Old evidence that cannot show its repository is kept as-is;
-    ``fix_scope`` refuses it instead.
-    """
-
     def __init__(
         self,
         graph: SessionGraph,
@@ -1292,11 +1159,6 @@ class Mapper:
             if normalized is None:
                 raise ValueError(f"invalid registry host for {server_name!r}")
             self.registries[server_name] = normalized
-        # Repository provenance for the qualified keys comes only from the
-        # reviewed GitHub server's call arguments (design §2; review blocker
-        # 1). The server's identity is the mapping's producer of PullRequest
-        # records — the same convention as fix_scope's repository server. A
-        # record of any other server gets no repository and no qualified key.
         self.repo_source = self.mappings.producers.get("PullRequest")
         self._call_repo: str | None = None
         self._call_registry: str | None = None
@@ -1306,7 +1168,6 @@ class Mapper:
         self._join_rules = [
             rule for mapping in mappings.servers.values() for rule in mapping.joins
         ]
-        # Every declared type across the files; collisions are refused at load.
         self._declared = {
             name: declared
             for mapping in mappings.servers.values()
@@ -1350,8 +1211,6 @@ class Mapper:
         return list(self._dangling)
 
     def join_stats(self) -> dict[str, dict[str, int]]:
-        """Counts per rule text; rules that share their text (same fields but
-        different edge types) are summed under that text."""
         stats: dict[str, dict[str, int]] = {}
         for rule in self._join_rules:
             entry = stats.setdefault(rule.key, {"matched": 0, "dangling": 0})
@@ -1395,9 +1254,6 @@ class Mapper:
         ]
 
         records = [] if payload is _DROP else resolve_each(payload, specs[0].each)
-        # A mapped call that legitimately returns no records still writes its
-        # ToolCall. Unmapped tools, malformed results and Secret-only results
-        # write nothing.
         empty_accepted = (
             not records and skipped == 0 and isinstance(payload, (list, dict))
         )
@@ -1408,20 +1264,16 @@ class Mapper:
         for record in records:
             if not isinstance(record, dict):
                 continue
-            # Reserved metadata must replace upstream-supplied values.
             record = {**record, "@called_at": called_at, "@registry": self._call_registry}
             variant = next(
                 (i for i, spec in enumerate(specs) if spec.matches(record)), None
             )
             if variant is None:
-                continue  # no ``when`` matched this record
+                continue
             spec = specs[variant]
             root_props = root_props_by_variant[variant]
             primary_props = {**root_props, **self._props_for(record, spec.props, spec.time)}
             if spec.node == "Pod":
-                # Container status and owner reference are one observation;
-                # absent fields must delete stale values, so an orphaned read
-                # cannot keep a previous owner's action target alive.
                 for name, path in spec.props.items():
                     if path.startswith((
                         "status.containerStatuses[0].",
@@ -1432,10 +1284,6 @@ class Mapper:
             if spec.time_meaning and "time" in primary_props:
                 primary_props["time_meaning"] = spec.time_meaning
             if spec.node in _REPO_KEY_SEPARATORS:
-                # Repository-qualified identity: the call's owner/repo is the
-                # record's repository. Without one there is no qualified key,
-                # so the record is not written; a result that names another
-                # repository than its call is dropped (fail closed).
                 if self._call_repo is None:
                     continue
                 named = primary_props.get("repo")
@@ -1448,7 +1296,7 @@ class Mapper:
                 and named is not None
                 and str(named).lower() not in self.repositories
             ):
-                continue  # a record from a repository outside the configured set
+                continue
             primary_keys = self._keys_for(record, spec.key, spec.node)
             if len(primary_keys) != 1:
                 continue
@@ -1508,16 +1356,12 @@ class Mapper:
         result.tool_call_written = self._current_tool_call is not None
         return result
 
-    # ponytail: refused calls get at most this many graph nodes per session,
-    # so a burst of refused writes cannot fill the node cap; the ledger keeps
-    # every refusal.
     REFUSED_NODE_LIMIT = 50
 
     def record_refused_call(
         self, call_id: str, server: str | None, tool: str | None, called_at: str, reason: str,
         *, gateway: str | None = None,
     ) -> bool:
-        """A ToolCall node with ``refused: true`` for a write the proxy refused."""
         refused = getattr(self, "_refused_nodes", 0)
         if refused >= self.REFUSED_NODE_LIMIT or len(self._known_nodes) >= self.node_cap:
             return False
@@ -1580,8 +1424,6 @@ class Mapper:
                 self.truncated = True
                 return False
             self._known_nodes.add(node)
-        # A declared type's time meaning fills in where the tool mapping left
-        # it open; the viewer card reads it from the node's properties.
         declared = self._declared.get(label)
         if (
             declared
@@ -1626,9 +1468,6 @@ class Mapper:
         return self._qualified_keys(label, keys)
 
     def _qualified_keys(self, label: str | None, keys: list[str]) -> list[str]:
-        """Repository-qualified identity: Commit "owner/repo@sha" and
-        PullRequest "owner/repo#number", from the call's owner/repo. Without
-        one the record has no qualified key and is not written (design §2)."""
         separator = _REPO_KEY_SEPARATORS.get(label or "")
         if separator is None:
             return keys
@@ -1714,9 +1553,6 @@ class Mapper:
                         self._record_dangling(rule, label, key, rule.to_label, value)
                     self._join_index[rule.identity]["from"].setdefault(value, set()).add(key)
             if label == rule.to_label:
-                # MERGED_VIA only links a Commit to a PR with a non-empty
-                # merged_at; the merged boolean alone is not evidence, and an
-                # open or closed-unmerged PR is not a join target.
                 if rule.edge_type == "MERGED_VIA" and not self._has_merge_evidence(
                     props
                 ):
@@ -1739,12 +1575,6 @@ class Mapper:
     def _join_repo_gate(
         self, rule: JoinRule, label: str, props: Mapping[str, Any]
     ) -> bool:
-        """Repository-role gates. SYNCED_FROM
-        (Application.sync_revision -> Commit) matches only repositories with
-        the configured "config" role and only an exact full SHA (40 hex,
-        case-normalised) on both sides; the ImageTag -> Commit SHA join matches
-        only non-config commits (app-role when roles are configured, every
-        commit when none are)."""
         if rule.edge_type == "SYNCED_FROM":
             repo_name = rule.from_paths[0] if label == rule.from_label else rule.to_paths[0]
             rev_name = rule.from_paths[-1] if label == rule.from_label else rule.to_paths[-1]
@@ -1759,10 +1589,6 @@ class Mapper:
         return True
 
     def join_can_match(self, rule: JoinRule) -> bool:
-        """Whether a role-gated join can match at all in this session. The
-        partial route's type distances use only joinable type pairs, so a join
-        that can never fire here (SYNCED_FROM without a configured config
-        repository) must not shape them."""
         if rule.edge_type == "SYNCED_FROM":
             return any(role == "config" for role in self.repositories.values())
         return True
