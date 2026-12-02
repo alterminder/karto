@@ -3051,6 +3051,11 @@
       updateStepControlsVisibility();
       goToFrame(0);
       reloadScenarioTabs();
+      // Opening a recorded run plays it, unless the visitor asked the
+      // system for reduced motion; Play stays one click away either way.
+      if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+        playReplay();
+      }
     }).catch(function () {
       if (token !== replayState.loadSeq) return;
       statusEl.textContent = "scenario " + scenarioId + " unavailable";
