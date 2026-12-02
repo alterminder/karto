@@ -302,7 +302,7 @@ def build_parser() -> argparse.ArgumentParser:
     scope_check.add_argument("--port", type=int, default=8080, help="bind port (default: 8080)")
     scope_check.add_argument(
         "--state-file", default=None,
-        help="append-only 0600 file of consumed write jtis, so a sidecar restart keeps single use (one instance assumed)",
+        help="append-only 0600 file of consumed write jtis, so single use holds across restarts and across sidecars that share the file",
     )
     scope_check.add_argument(
         "--github-state-file", default=None,

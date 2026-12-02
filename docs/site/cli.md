@@ -275,8 +275,8 @@ options:
   --host HOST           bind host (default: 127.0.0.1)
   --port PORT           bind port (default: 8080)
   --state-file STATE_FILE
-                        append-only 0600 file of consumed write jtis, so a sidecar
-                        restart keeps single use (one instance assumed)
+                        append-only 0600 file of consumed write jtis, so single use
+                        holds across restarts and across sidecars that share the file
   --github-state-file GITHUB_STATE_FILE
                         0600 JSON file (under a 0700 directory) of per-scope GitHub
                         write state: bound generation, cumulative pushed files, one-PR

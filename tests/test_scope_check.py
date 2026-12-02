@@ -549,6 +549,34 @@ def test_state_file_survives_a_sidecar_restart(keys, tmp_path):
     assert state.read_text().splitlines() == ["write-jti", "another-jti"]
 
 
+def test_two_sidecars_sharing_a_state_file_admit_a_token_once(keys, tmp_path):
+    """Two checkers started on one --state-file before either writes (two
+    sidecars) must still accept a write token only once, also when both
+    race on it."""
+    import threading
+
+    _, jwks_path = keys
+    state = tmp_path / "used-jtis"
+    first, second = (
+        ScopeChecker(jwks_path, ISS, AUD, load_rules(RULES_FILE), state_file=state)
+        for _ in range(2)
+    )
+    assert first.decide(_write_token(keys), _delete())[0]
+    allow, reason, _, _ = second.decide(_write_token(keys), _delete())
+    assert not allow and "already used" in reason
+
+    results = []
+    def race(checker):
+        results.append(checker.decide(_write_token(keys, jti="raced-jti"), _delete())[0])
+    threads = [threading.Thread(target=race, args=(c,)) for c in (first, second) * 4]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(results) == [False] * 7 + [True]
+    assert state.read_text().splitlines() == ["write-jti", "raced-jti"]
+
+
 def test_preexisting_permissive_state_file_refused(keys, tmp_path):
     _, jwks_path = keys
     state = tmp_path / "used-jtis"
