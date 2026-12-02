@@ -31,10 +31,6 @@ from .redact import redact_text, scrub_known
 from .store import NAME_RE
 
 MAX_DRAFT_BYTES = 64 * 1024
-# A mapping or draft file on disk carries a header in front of the 64 KiB
-# body: the base/draft SHA-256 header or the approval comment. One cap for
-# every on-disk read, so an approved file is always inspectable; a file above
-# it is refused loudly, never silently skipped.
 MAX_FILE_BYTES = MAX_DRAFT_BYTES + 200
 MAX_DRAFTS = 20
 MAX_BRIEF_SAMPLES = 5
@@ -125,10 +121,6 @@ class DraftMappings:
         raise MappingError("current mapping file is missing or too large")
 
     def _declared_elsewhere(self, server: str) -> dict[str, str]:
-        """Declared type names the other mapping files would carry after this
-        draft applies: the active mappings plus approved-but-unapplied
-        replacements currently on disk. A pending draft is not here; its own
-        approval re-checks against whatever is on disk by then."""
         names: dict[str, str] = {}
         for mapping in self.current().mapper.mappings.servers.values():
             if mapping.server != server:
@@ -148,7 +140,7 @@ class DraftMappings:
             try:
                 data = load_yaml(path.read_text(encoding="utf-8"))
             except (OSError, UnicodeDecodeError, yaml.YAMLError, *TOO_DEEP):
-                continue  # an unreadable file refuses its own load, not this draft
+                continue
             if not isinstance(data, dict) or data.get("server") == server:
                 continue
             types = data.get("types")

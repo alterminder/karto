@@ -1,20 +1,3 @@
-"""The local, read-only ``graph_query`` tool.
-
-One Cypher read statement over the session graph. Refused before planning:
-admin and metadata statements, multi-statement input, write clauses,
-``LOAD CSV``, and every CALL or function outside the small value-only
-allowlist below. The plan must read (the EXPLAIN guard, graph.py) and then the
-statement runs in a killable worker process against a snapshot export of the
-session graph (``graph_query_worker.py``), killed at the query timeout:
-relate materialises a result in one native call, so on the event loop an
-unbounded statement would freeze the proxy. The worker caps its rows before
-they leave the child. Rows are plain dicts — nodes keep labels and scrubbed
-properties, relationships their type, paths their nodes and relationships —
-and never carry argument-shaped properties: the ``ToolCall`` schema holds no
-arguments and must keep it so. No error ever echoes the statement. The answer
-says the rows are dated observations of this session, never current state.
-"""
-
 from __future__ import annotations
 
 import json
@@ -40,10 +23,6 @@ NOTE = (
     "rows are dated observations of this session graph, not current state"
 )
 
-# Value-only functions and read-only introspection procedures; everything
-# else (apoc.*, dbms.*, anything that could reach the network or the file
-# system, and generators such as range()) is refused before the plan is even
-# requested. Matching is case-insensitive, so the names are stored lowercase.
 ALLOWED_FUNCTIONS = frozenset(
     name.lower()
     for name in """
@@ -64,8 +43,6 @@ _HEADS = frozenset({"MATCH", "OPTIONAL", "WITH", "UNWIND", "RETURN", "CALL"})
 _HEAD_RE = re.compile(r"\s*([A-Za-z_]+)")
 _ADMIN = re.compile(r"\b(?:USE|SHOW|TERMINATE)\b", re.IGNORECASE)
 
-# Words that may be followed by a parenthesised expression without being a
-# function call (``MATCH (n)``, ``RETURN (a + b)``, ``CASE WHEN x THEN (y)``).
 _KEYWORDS = frozenset(
     """
     ALL AND ANY AS ASC ASCENDING BY CASE COMMIT CREATE DELETE DESC DESCENDING
@@ -112,9 +89,6 @@ class GraphQueryError(ValueError):
 
 
 def bare_cypher(query: str) -> str:
-    """The query's structure with string literals, backtick names and
-    comments blanked, so the refusal checks below see no content. Fails
-    closed on an unterminated literal or comment."""
     out = []
     i, n = 0, len(query)
     while i < n:
@@ -129,7 +103,7 @@ def bare_cypher(query: str) -> str:
                     continue
                 if query[i] == quote:
                     if ch != "`" and query[i + 1 : i + 2] == quote:
-                        i += 2  # a doubled quote is an escaped quote
+                        i += 2
                         continue
                     i += 1
                     closed = True
@@ -137,9 +111,6 @@ def bare_cypher(query: str) -> str:
                 i += 1
             if not closed:
                 raise GraphQueryError(REFUSE_STATEMENT)
-            # A backtick name becomes a placeholder identifier, not a space:
-            # `` `apoc.f`() `` must still meet the allowlist check and be
-            # refused. String literals and comments stay blanked.
             out.append(" _q_ " if quote == "`" else " ")
         elif query.startswith("//", i):
             end = query.find("\n", i)
@@ -156,20 +127,13 @@ def bare_cypher(query: str) -> str:
 
 
 def refuse_non_reads(bare: str) -> None:
-    """Refuse admin statements, multi-statement input, write clauses and
-    anything callable outside the allowlists, from the literal-blanked query
-    text. All keyword matching is case-insensitive."""
     for position, char in enumerate(bare):
-        # Trailing semicolons are fine; anything after a ';' is a second
-        # statement (comment and string content is already blanked out).
         if char == ";" and bare[position + 1 :].replace(";", "").strip():
             raise GraphQueryError(REFUSE_MULTI)
     if _ADMIN.search(bare):
         raise GraphQueryError(REFUSE_ADMIN)
     if _WRITE_CLAUSE.search(bare):
         raise GraphQueryError(REFUSE_WRITE)
-    # CALL appears only as an allowlisted read procedure: a subquery CALL or
-    # a stray CALL is refused wherever it stands.
     if _CALL.search(_ALLOWED_CALL.sub(" ", bare)):
         raise GraphQueryError(REFUSE_CALL)
     head = _HEAD_RE.match(bare)
@@ -187,31 +151,23 @@ def refuse_non_reads(bare: str) -> None:
             raise GraphQueryError(REFUSE_CALL)
 
 
-# -- rows as plain JSON values --------------------------------------------
-
 _ARG_KEYS = frozenset({"arguments", "args"})
 
 
 def plain(value: Any) -> Any:
-    """One row value as a plain JSON value. Relate hands back Node,
-    Relationship and Path objects that no JSON encoder accepts: a node keeps
-    its labels and scrubbed properties, a relationship its type and scrubbed
-    properties, a path its nodes and relationships. Argument-shaped property
-    keys are dropped anywhere: ``ToolCall`` carries no arguments and must keep
-    it so."""
     if isinstance(value, dict):
         return {k: plain(v) for k, v in value.items() if k not in _ARG_KEYS}
     if isinstance(value, (list, tuple)):
         return [plain(item) for item in value]
     properties = getattr(value, "properties", None)
     if isinstance(properties, dict):
-        if getattr(value, "labels", None) is not None:  # a relate Node
+        if getattr(value, "labels", None) is not None:
             return {"labels": list(value.labels), "properties": plain(properties)}
-        if getattr(value, "type", None) is not None:  # a relate Relationship
+        if getattr(value, "type", None) is not None:
             return {"type": value.type, "properties": plain(properties)}
     if getattr(value, "nodes", None) is not None and getattr(
         value, "relationships", None
-    ) is not None:  # a relate Path
+    ) is not None:
         return {
             "nodes": [plain(node) for node in value.nodes],
             "relationships": [plain(rel) for rel in value.relationships],
@@ -222,17 +178,10 @@ def plain(value: Any) -> Any:
 
 
 def scrub_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Rows to the agent as plain, scrubbed JSON values."""
     return [plain(row) for row in rows]
 
 
-# -- snapshot export ------------------------------------------------------
-
-
 def export_snapshot(db: relate.Connection, target: Path) -> None:
-    """A closed single-file copy of the session graph (nodes, edges with
-    their stored properties and call receipts) for the query worker. The
-    worker reads this dated copy, never the live session graph."""
     nodes = db.execute(
         "MATCH (n) RETURN labels(n)[0] AS label, properties(n) AS props"
     ).fetchall()
@@ -271,8 +220,6 @@ def export_snapshot(db: relate.Connection, target: Path) -> None:
 
 
 class GraphQueryTool:
-    """One read-only Cypher tool bound to a session graph."""
-
     def __init__(
         self,
         graph: Any,
@@ -316,8 +263,6 @@ class GraphQueryTool:
         self._check_deadline(deadline)
         planned = self._preflight(query, params)
         if planned != "r":
-            # The same guard as every other graph read (graph.py): a plan that
-            # is not a pure read never runs.
             raise GraphQueryError(f"statement planned as {planned!r}, expected 'r'")
         result = self._run_isolated(query, params, deadline)
         answer = {
@@ -344,18 +289,8 @@ class GraphQueryTool:
     def _run_isolated(
         self, query: str, params: Mapping[str, Any] | None, deadline: float
     ) -> dict[str, Any]:
-        """One killable worker per statement, over a snapshot export.
-
-        The worker is killed at the deadline: relate builds a result in one
-        native call, so only a killable process bounds a runaway statement.
-        The worker also sets Relate's statement timeout from the request, so
-        a statement cancelled inside the engine reports the same timeout.
-        The statement travels on stdin (never argv), stderr is dropped, and
-        the rows are capped again before they are returned. The worker
-        bounds its own CPU and deletes its snapshot dir as soon as its
-        read-only open has loaded it, so it cannot outlive a killed parent or
-        leave an evidence copy behind; cleanup here tolerates the missing
-        dir."""
+        """The worker is killed at the deadline: relate builds a result in one
+        native call, so only a killable process bounds a runaway statement."""
         with tempfile.TemporaryDirectory(
             prefix="karto-graph-query-", ignore_cleanup_errors=True
         ) as staging:
@@ -406,8 +341,6 @@ class GraphQueryTool:
         }
 
     def _check_deadline(self, deadline: float) -> None:
-        # Cooperative granularity as in graph_tools: the guard phases are our
-        # own bounded code; the statement itself is killed by the worker.
         if time.monotonic() > deadline:
             raise QueryTimeout(f"query timed out after {self.query_timeout:g}s")
 
@@ -417,10 +350,6 @@ def _scalar(value: Any) -> bool:
 
 
 def register_graph_query(proxy: Any, tool: GraphQueryTool) -> Any:
-    """Register ``graph_query`` as a local tool (no upstream prefix, so the
-    recorder treats it as local; the write policy exempts it only as this
-    function object)."""
-
     @proxy.tool(
         name="graph_query",
         description=(

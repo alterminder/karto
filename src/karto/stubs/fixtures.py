@@ -1,33 +1,3 @@
-"""Replay upstreams: stdio servers that return the fixtures under real tool names.
-
-The proxy cannot tell these from the real servers, so the mapper, graph and
-ledger run the same code as in the live demo. Answers are argument-sensitive
-(``pull_request_read`` with ``method=get, pullNumber=42`` returns PR #42's
-detail). GitHub selectors are restricted to the fixture repository demo/shop
-and its main branch, plus the config-lineage pair in alterminder/homelab (one
-commit and one pull request, when the fixture directory carries their files):
-any other repository or branch returns a not-found error, and ``get_commit``
-with ``detail=none`` omits stats and files. Answers carry
-the real envelopes:
-
-- github-mcp-server v2.1.0 returns the trimmed object as both text and
-  ``structuredContent`` for single-object tools, and a bare JSON array as text
-  plus an array ``structuredContent`` for the list tools in modern mode. The
-  array ``structuredContent`` is emitted with the ``ToolResult.model_construct``
-  probe pattern, because the ordinary FastMCP ``ToolResult`` guard only accepts
-  dict-or-None.
-- kubernetes-mcp-server v0.1.3 returns compact table rows as ``structuredContent``
-  alongside the full YAML text for lists (``list_output: yaml``), and the full
-  object for ``pods_get``.
-- mcp-grafana v2.3.0 returns JSON in a text block only. ``alerting_rules_read``
-  ``operation=list`` returns rule summaries without alert instances, so the
-  agent lists, then reads one rule with ``operation=get``.
-- contrib/oci-registry-mcp returns FastMCP JSON: a bare array as text plus a
-  ``{"result": [...]}`` wrapper for the tag list, and the record as both text
-  and ``structuredContent`` for ``get_image_info`` (shapes captured from a
-  throwaway Zot container, see ``fixtures/README.md``).
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -67,8 +37,6 @@ RESTART_LOG_ENV = "KARTO_STUB_RESTART_LOG"
 
 
 def _restart_entries() -> list[dict]:
-    """Read optional post-action stub restart entries written by
-    ``stubs.scoped_writer --restart-log`` (or tests). Empty when unset."""
     raw_path = RESTART_LOG_PATH or (
         Path(os.environ[RESTART_LOG_ENV]) if os.environ.get(RESTART_LOG_ENV) else None
     )
@@ -95,14 +63,6 @@ def _parse_stub_time(raw: Any) -> datetime | None:
 
 
 def _restart_field(namespace: str, key: str) -> Any:
-    """One scenario knob from the stub restart entries for this namespace.
-
-    Optional restart-log keys: ``events_text`` (the raw ``events_list`` body),
-    ``alert_state`` / ``alert_health`` / ``alert_last_evaluation`` (the rule
-    payload), ``sidecar`` (a native sidecar in the replacement Pod),
-    ``one_shot`` (a completed init container) and ``sibling_created_at`` (a
-    healthy Pod of the same Deployment created before the action).
-    """
     for entry in _restart_entries():
         if entry.get("namespace") == namespace and entry.get(key) is not None:
             return entry[key]
@@ -118,11 +78,6 @@ def _healthy_status(cs: dict, started: str) -> None:
 
 
 def _sibling_pod(base: dict, entry: dict, created: str) -> dict | None:
-    """A healthy Pod of the same Deployment that predates the restart.
-
-    Stands for a normal autoscaled or rollout Pod that already existed when
-    ``fix_scope`` froze the scope: it must never count as the replacement.
-    """
     deleted_dt = _parse_stub_time(entry.get("deleted_at")) or datetime.now(UTC)
     created_dt = _parse_stub_time(created)
     if created_dt is None or created_dt >= deleted_dt:
@@ -141,7 +96,6 @@ def _sibling_pod(base: dict, entry: dict, created: str) -> dict | None:
 
 
 def _replacement_pod(base: dict, idx: int, entry: dict) -> dict | None:
-    """Synthesize a replacement Pod of the same Deployment after a stub delete."""
     mode = entry.get("mode", "pass")
     if mode == "pending":
         return None
@@ -245,8 +199,6 @@ def _apply_pod_init_containers(pod: dict, entry: dict, started: str) -> None:
 
 
 def _filter_pod_labels(rows: list[dict], label_selector: str) -> list[dict]:
-    """Apply the upstream's equality ``labelSelector`` (comma-separated
-    ``key=value`` terms), as kubernetes-mcp-server does."""
     if not label_selector:
         return rows
     terms: list[tuple[str, str]] = []
@@ -348,8 +300,6 @@ def _apply_alert_restarts(envelope: dict) -> dict:
         ("health", "alert_health"),
         ("last_evaluation", "alert_last_evaluation"),
     ):
-        # A scripted rule payload (for example a normal state Grafana
-        # evaluated before the action, which is not post-action recovery).
         value = matched_entry.get(key)
         if isinstance(value, str):
             data[field] = value
@@ -357,9 +307,6 @@ def _apply_alert_restarts(envelope: dict) -> dict:
     out["content"][0]["text"] = json.dumps(data, indent=2)
     return out
 
-# The real servers mark their reads read-only (github-mcp-server v2.1.0,
-# kubernetes-mcp-server v0.1.3 and mcp-grafana v2.3.0 all do), and the proxy
-# refuses any tool that is not a read, so the stubs carry the same hints.
 READ_ONLY = ToolAnnotations(readOnlyHint=True)
 # Write stubs copy the real annotations: github writes say readOnlyHint false;
 # kubernetes writes set only destructiveHint; Grafana's run_panel_query says
@@ -367,12 +314,7 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True)
 GITHUB_WRITE = ToolAnnotations(readOnlyHint=False, idempotentHint=False)
 KUBERNETES_DESTRUCTIVE = ToolAnnotations(destructiveHint=True)
 GRAFANA_PANEL_QUERY = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
-# A write stub appends its tool name here when it runs, so a test can prove
-# that no write reached the upstream. Named in an upstream's ``env`` list,
-# because stdio upstreams only inherit the variables listed there.
 WRITE_LOG_ENV = "KARTO_STUB_WRITE_LOG"
-# Every read stub appends its tool name here when it runs, so a test can
-# prove exactly which reads reached the upstream (the counting stubs).
 CALL_LOG_ENV = "KARTO_STUB_CALL_LOG"
 
 
@@ -426,10 +368,6 @@ PARENT_SHA = "0ce29797320fa1bf76583a7ab5ad8f87b801c8b5"
 FIXTURE_OWNER = "demo"
 FIXTURE_REPO = "shop"
 FIXTURE_BRANCH = "main"
-# Config-change lineage: one commit and one pull request in the GitOps
-# repository the Argo CD Application fixture names (its sync revision and the
-# PR that changed checkout's memory limit). Served only when the fixture
-# directory carries their files; every other selector there is not found.
 CONFIG_OWNER = "alterminder"
 CONFIG_REPO = "homelab"
 CONFIG_SHA = "b291db73e00a2d3d87993faf0a899d1f254ae390"
@@ -464,7 +402,6 @@ PR_FILES = [
         ),
     },
 ]
-# pull_request_read (get_diff) returns the raw unified diff as plain text.
 PR_DIFF = """\
 diff --git a/src/checkout/tax.py b/src/checkout/tax.py
 --- a/src/checkout/tax.py
@@ -479,9 +416,6 @@ diff --git a/tests/test_tax.py b/tests/test_tax.py
 +def test_rounds_per_line():
 +    assert total(LINE) == 42
 """
-# get_file_contents: the two touched files before (first parent) and after
-# (merge commit / base branch) the merge. Blob SHAs stand in for the real
-# ones; the envelope follows v2.1.0 (message text plus a repo:// resource).
 FILE_CONTENTS = {
     ("src/checkout/tax.py", "new"): (
         "e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4",
@@ -573,8 +507,6 @@ def _commits() -> list[dict]:
 
 
 def _require_repo(owner: str, repo: str) -> None:
-    # GitHub v2.1.0 requires a non-empty owner and repo on every repo-scoped
-    # tool; an empty selector is rejected rather than served a default record.
     if not owner or not owner.strip():
         raise ValueError("owner is required and must be non-empty")
     if not repo or not repo.strip():
@@ -582,8 +514,6 @@ def _require_repo(owner: str, repo: str) -> None:
 
 
 def _fixture_repo_only(tool: str, owner: str, repo: str) -> CallToolResult | None:
-    # The fixtures hold one repository; any other selector gets the real
-    # server's not-found shape instead of unrelated demo/shop records.
     if (owner, repo) != (FIXTURE_OWNER, FIXTURE_REPO):
         return text_result(
             json.dumps({"error": f"{tool}: repository {owner}/{repo} not found"})
@@ -592,8 +522,6 @@ def _fixture_repo_only(tool: str, owner: str, repo: str) -> CallToolResult | Non
 
 
 def _optional_envelope(relative: str) -> dict | None:
-    """The fixture envelope when the fixture directory carries the file
-    (a custom capture dir serves only what it captured)."""
     try:
         return fixture_envelope(relative)
     except FileNotFoundError:
@@ -613,7 +541,6 @@ def _config_pull_request_read(method: str, pull_number: int) -> CallToolResult:
         if envelope is not None:
             return envelope_result(envelope)
     if pull_number == CONFIG_PR and method in {"get_files", "get_commits"}:
-        # Not captured; the commit's own files show what changed.
         return ToolResult.model_construct(
             content=[TextContent(type="text", text="[]")], structured_content=[]
         )
@@ -745,8 +672,6 @@ def register_github(mcp: FastMCP) -> None:
                 return _object_result(matches[0])
             return text_result(json.dumps({"error": f"commit {sha} not found or ambiguous"}))
         if sha in {CHECKOUT_SHA + "^1", PARENT_SHA}:
-            # First-parent revision syntax: the commits API resolves it to
-            # the first parent's full SHA (MinimalCommit has no parents).
             envelope = fixture_envelope("github/get_commit_parent.json")
         elif sha == "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c":
             envelope = fixture_envelope("github/get_commit_secret.json")
@@ -830,8 +755,6 @@ def register_github(mcp: FastMCP) -> None:
         return ToolResult.model_construct(content=[TextContent(type="text", text=json.dumps(rows))], structured_content=rows)
 
 
-# Stand-in for the apiserver the real server calls; the request paths below are
-# the real ones (the message mirrors the upstream's url.Error wrapping).
 APISERVER = "https://127.0.0.1:6443"
 
 
@@ -898,7 +821,6 @@ def register_kubernetes(mcp: FastMCP) -> None:
             rows = _filter_pod_labels(rows, labelSelector)
             structured = env.get("structuredContent")
             if labelSelector and isinstance(structured, dict):
-                # The compact table must agree with the filtered YAML rows.
                 names = {(p["metadata"]["namespace"], p["metadata"]["name"]) for p in rows}
                 structured = dict(structured)
                 structured["items"] = [
@@ -918,8 +840,6 @@ def register_kubernetes(mcp: FastMCP) -> None:
         _read_called("events_list")
         override = _restart_field(namespace, "events_text")
         if override is not None:
-            # A scripted upstream response body (empty, null or malformed),
-            # whatever selectors the caller sent.
             return text_result(str(override))
         if CUSTOM_FIXTURES:
             events = _apply_event_restarts([], namespace)
@@ -950,8 +870,6 @@ def register_kubernetes(mcp: FastMCP) -> None:
     @mcp.tool(annotations=READ_ONLY)
     def pods_get(name: str, namespace: str = "shop") -> CallToolResult:
         _read_called("pods_get")
-        # kubernetes-mcp-server v0.1.3 requires the pod name; only the
-        # fixture-supported pod is served, anything else is a not-found error.
         if not name or not name.strip():
             raise ValueError("name is required and must be non-empty")
         if CUSTOM_FIXTURES:
@@ -1085,9 +1003,6 @@ def register_kubernetes(mcp: FastMCP) -> None:
         namespace: str = "shop",
     ) -> CallToolResult:
         _read_called("resources_get")
-        # Secret refusal depends on the requested kind: v1/Secret is refused
-        # (any name, any namespace). Every other request gets the real
-        # not-found shape; no code path here serves the Secret fixture.
         if (apiVersion, kind) == ("v1", "Secret"):
             return _secret_refusal("get resource", _secret_path(namespace, name))
         if CUSTOM_FIXTURES:
@@ -1171,8 +1086,6 @@ def register_kubernetes(mcp: FastMCP) -> None:
             ("longhorn.io/v1beta2", "Volume", ("", "longhorn-system"), "kubernetes/resources_get_volume.json"),
         ):
             if (apiVersion, kind) == (version, resource) and namespace in namespace_ok:
-                # One-item list envelopes built from the get fixtures: the real
-                # list shape is YAML full objects in text plus structured items.
                 row = fixture_envelope(fixture)["structuredContent"]
                 return envelope_result({
                     "content": [{"type": "text", "text": yaml.safe_dump([row], sort_keys=False)}],
@@ -1195,9 +1108,6 @@ _MATCHER = re.compile(
 
 
 def _parse_matchers(text: str) -> list[tuple[str, str, str]]:
-    """The fixture subset of Prometheus selectors: ``{a="b", c=~"d"}`` or
-    ``a="b"``, with =, !=, =~ and !~; values quoted (commas allowed inside)
-    or bare (``{team=shop}``). Returns (name, op, value)."""
     body = text.strip()
     if body.startswith("{") and body.endswith("}"):
         body = body[1:-1]
@@ -1281,7 +1191,6 @@ def _list_rules(
             continue
         if rule_type and detail["type"] != rule_type:
             continue
-        # Instance matchers filter server-side on alert instance labels.
         if instance_matchers and not any(
             _matches(alert["labels"], instance_matchers) for alert in detail["alerts"]
         ):
@@ -1300,7 +1209,6 @@ LOKI_MAX_LIMIT = 100
 
 
 def _loki_rows() -> list[dict]:
-    # The Loki fixture is a raw QueryLokiLogsResult payload, not a wire envelope.
     return fixture_envelope("grafana/query_loki_logs_payments.json")["data"]
 
 
@@ -1342,7 +1250,6 @@ def register_loki(mcp: FastMCP) -> None:
         if format.lower() not in ("", "full"):
             raise ValueError("query_loki_logs: the replay fixtures cover the full format only")
         if "count_over_time" in logql:
-            # Metric query: a bounded instant sample, not log lines.
             selector = logql[logql.index("{"):logql.index("}") + 1]
             count = len(_loki_entries(selector)) if "payments" in logql else 0
             return text_result(json.dumps({"data": [{
@@ -1354,11 +1261,8 @@ def register_loki(mcp: FastMCP) -> None:
         if "payments" in logql or "checkout" in logql:
             entries = _loki_entries(logql)
         else:
-            # The fixtures hold only the payments and checkout streams;
-            # anything else is the real empty-result shape.
             entries: list[dict] = []
         effective = LOKI_DEFAULT_LIMIT if limit <= 0 else min(limit, LOKI_MAX_LIMIT)
-        # Backward (default) returns newest first, as the real server does.
         ordered = sorted(entries, key=lambda e: e["timestamp"], reverse=(direction != "forward"))
         truncated = len(ordered) > effective
         kept = ordered[:effective]
@@ -1464,10 +1368,6 @@ def register_grafana(mcp: FastMCP) -> None:
         rule_type: str = "",
         matchers: list[str] | None = None,
     ) -> CallToolResult:
-        # mcp-grafana v2.3.0 requires ``operation`` (list, get, versions);
-        # ``get`` additionally requires ``rule_uid``. Only the fixture rules
-        # are served; unknown UIDs, datasource-managed lists and ``versions``
-        # are rejected rather than returning a different record.
         _read_called("alerting_rules_read")
         if operation == "list":
             if datasource_uid:
@@ -1502,9 +1402,6 @@ REGISTRY_TAG = CHECKOUT_SHA
 
 
 def register_registry(mcp: FastMCP) -> None:
-    """The user-run read-only registry server, replayed from its captured
-    envelopes. One synthetic repository and tag; anything else is the
-    bounded 404 the real server raises for an unknown reference."""
 
     @mcp.tool(annotations=READ_ONLY)
     def list_image_tags(repository: str, limit: int = 100) -> CallToolResult:
@@ -1567,9 +1464,6 @@ class CapturedTool(Tool):
 
     async def run(self, arguments: dict) -> ToolResult:
         for call in self.calls:
-            # A captured call answers its exact arguments, or those plus
-            # optional selectors the captured schema supports (the real
-            # upstream filters by them; the capture recorded none).
             extra = {k: v for k, v in arguments.items() if k not in call["arguments"]}
             schema_props = (self.parameters or {}).get("properties", {})
             if {k: v for k, v in arguments.items() if k in call["arguments"]} != call["arguments"] or any(

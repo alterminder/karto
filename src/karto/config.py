@@ -82,7 +82,6 @@ _SINGLE_ENV_VAR_RE = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 
 # RFC 7230 token: the only characters legal in a header field name.
 HEADER_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
-# The configured repositories: "owner/name", both parts non-empty.
 _REPOSITORY_RE = re.compile(r"[^/\s]+/[^/\s]+")
 _REPOSITORY_ROLES = frozenset({"app", "config"})
 
@@ -101,10 +100,8 @@ def valid_header_value(value: str) -> bool:
     )
 
 
-# One rule for which headers carry credentials, wherever the value comes from.
 _CREDENTIAL_HEADERS = frozenset({"authorization", "proxy-authorization", "cookie"})
 _CREDENTIAL_WORDS = ("token", "key", "secret", "password", "auth", "credential")
-# A leading auth scheme ("Bearer ", "Basic ", "Token ") is not part of the secret.
 _SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*[ \t]+")
 
 
@@ -171,7 +168,7 @@ def credential_forms(value: str) -> list[str]:
     decoded ``user:password`` and the password alone. Forms shorter than
     the minimum are skipped by ``register_secret``."""
     forms = [value, credential_part(value)]
-    parts = basic_parts(value)  # already validated in _resolve_headers
+    parts = basic_parts(value)
     if parts is not None:
         forms += [f"{parts[0]}:{parts[1]}", parts[1]]
     return forms
@@ -202,13 +199,10 @@ class Upstream:
     url: str | None
     env: tuple[str, ...]
     headers: tuple[tuple[str, str], ...] = ()
-    # Literal header values set on the Connections page. Never substituted from
-    # the environment and never part of repr, so a logged Upstream leaks nothing.
     secret_headers: tuple[tuple[str, str], ...] = field(default=(), repr=False)
     kind: str = "direct"
     routes: tuple[GatewayRoute, ...] = ()
     registry: str | None = None
-    # Optional upstreams whose env header variables are unset/empty seed disabled.
     enabled: bool = True
 
 
@@ -222,8 +216,8 @@ class RepositoryEntry:
     apply to both.
     """
 
-    name: str  # "owner/name", lowercased
-    role: str  # "app" or "config"
+    name: str
+    role: str
 
 
 @dataclass(frozen=True)
@@ -247,18 +241,15 @@ class ProxySettings:
     query_timeout: float = DEFAULT_QUERY_TIMEOUT
 
     def repo_roles(self) -> dict[str, str]:
-        """Configured repository name to role, for the mapper and fix_scope."""
         return {entry.name: entry.role for entry in self.repositories}
 
     def app_repository(self) -> str | None:
-        """The one app repository (fix proposals), or None."""
         for entry in self.repositories:
             if entry.role == "app":
                 return entry.name
         return None
 
     def registry_hosts(self) -> dict[str, str]:
-        """Registry attribution comes from explicit upstream or route configuration."""
         hosts: dict[str, str] = {}
         for upstream in self.upstreams:
             if upstream.kind == "gateway":
@@ -269,14 +260,8 @@ class ProxySettings:
                 hosts[upstream.name] = upstream.registry
         return hosts
 
-    # Upstream write tools: "deny" (default, listed and refused) or "hide"
-    # (omitted from tools/list; calls still refused). See policy.py.
     writes: str = WRITES_DENY
-    # The repositories a session may investigate, with their roles (the
-    # ``repositories:`` setting; ``repository:`` is the alias for one app
-    # entry). Without them nothing is pinned and fix_scope freezes no scope.
     repositories: tuple[RepositoryEntry, ...] = ()
-    # Handoff bundle targets for the viewer's Hand off panel (handoff_bundle.py).
     handoff_targets: tuple[HandoffTarget, ...] = ()
     connection_mode: str = "direct"
 
@@ -448,8 +433,6 @@ def load_settings(path: str | Path) -> ProxySettings:
 
 
 def _parse_repositories(path: Path, data: Mapping[str, Any]) -> tuple[RepositoryEntry, ...]:
-    """``repositories:`` entries with roles; ``repository:`` is the
-    backward-compatible alias for one app repository (both is an error)."""
     legacy = data.get("repository")
     raw = data.get("repositories")
     if legacy is not None and raw is not None:
@@ -513,20 +496,9 @@ def _parse_repositories(path: Path, data: Mapping[str, Any]) -> tuple[Repository
 
 
 def _resolve_headers(upstream: Upstream) -> dict[str, str]:
-    """Substitute ``${ENV_VAR}`` from the process environment.
-
-    A missing variable is a clear startup error. Resolved values are handed to
-    the transport and never logged or stored; only the templates live in the
-    settings. Names and values are validated as HTTP header characters before
-    the transport is built, so an invalid value is rejected at startup with an
-    error that names only the upstream and header, never the value itself.
-    """
     resolved: dict[str, str] = {}
-    # (header, credential) pairs: every credential header (by name) and every
-    # page token or secret header, however its value was written.
     credentials: list[tuple[str, str]] = []
     for name, template in upstream.headers:
-        # Also covers store rows seeded before literal credentials were refused.
         check_header_template(upstream.name, name, template)
 
         def substitute(match: re.Match[str]) -> str:
@@ -557,17 +529,10 @@ def _resolve_headers(upstream: Upstream) -> dict[str, str]:
             raise ValueError(
                 f"upstream {upstream.name!r} header {name!r} is not valid"
             )
-        # Always a credential; the scheme is split off exactly as for yaml.
         credentials.append((name, credential_part(value)))
         resolved[name] = value
-    # One rule for every credential source (proxy.yaml env, the page, legacy
-    # store rows): too short to scrub exactly means refused before anything
-    # is forwarded. The message names the header, never the value. Other
-    # headers (Accept, User-Agent, ...) get no minimum and are not registered.
     for name, _ in credentials:
         check_credential(upstream.name, name, resolved[name])
-    # Registered before the transport exists, so the graph copy and every log
-    # record scrub them exactly, however ordinary they look.
     for name, _ in credentials:
         for form in credential_forms(resolved[name]):
             register_secret(form)
@@ -593,8 +558,6 @@ def mcp_config(settings: ProxySettings) -> dict[str, Any]:
             for name in upstream.env
             if name in os.environ
         }
-        # The same rule as a header credential: long enough to scrub, then
-        # registered so an upstream that echoes it never reaches the graph.
         for name, value in env.items():
             if is_credential_header(name):
                 check_credential(upstream.name, name, value)
@@ -610,8 +573,6 @@ def _called_at(record: ToolCallRecord) -> str:
 
 
 def _sample_args(arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """The call's scalar arguments, redacted, for the draft dry run's replay.
-    Never a list or mapping value (file bodies and the like stay out)."""
     return {
         name: value
         for name, value in redact(dict(arguments)).items()
@@ -619,9 +580,6 @@ def _sample_args(arguments: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-# The proxy's own tool names. The recorder skips them by name (an upstream
-# tool with one of these names is refused by the guard before it is called);
-# the write policy exempts only the proxy's own tool functions, by identity.
 class ProxyRuntime:
     """One graph, one mapper and one startup run id per proxy process."""
 
@@ -657,8 +615,6 @@ class ProxyRuntime:
             registries=settings.registry_hosts(),
         )
         self.ledger = EvidenceLedger(settings.evidence_root, self.run_id)
-        # Stage 2: the fix scope freezes from the ledger's last answer and
-        # restricts reads while it is live (fix_scope.py).
         self.fix_scope = FixScopeManager(
             mapper=self.mapper,
             ledger=self.ledger,
@@ -679,9 +635,6 @@ class ProxyRuntime:
             pod_log_servers=(pod_server,) if pod_server else ("kubernetes",),
             loki_log_servers=(loki_server,) if loki_server else ("grafana",),
         )
-        # Read-only by default: every upstream write is refused before it is
-        # forwarded (policy.py). Added before the recorder, so a refused call
-        # never reaches the recorder or the upstream.
         self.guard = WriteGuard(
             (upstream.prefix for upstream in settings.upstreams),
             self.mapper.mappings.servers,
@@ -698,8 +651,6 @@ class ProxyRuntime:
             namespaced=router.gateways,
         )
         self.guard.server = self.proxy
-        # Cut 9: route shapes of past runs (routes.py), loaded once per
-        # runtime at startup.
         self.routes = RoutesIndex.load(settings.evidence_root)
         self.graph_path = GraphPathTool(
             self.graph,
@@ -715,8 +666,6 @@ class ProxyRuntime:
         self.graph_query = GraphQueryTool(
             self.graph, self.mapper, query_timeout=settings.query_timeout
         )
-        # Cross-session evidence from past runs' verified path exports
-        # (evidence.py); the derived index is rebuilt under the data dir.
         self.evidence = EvidenceIndex.load(settings.evidence_root, self.data_dir)
         self.evidence_query = EvidenceQueryTool(self.evidence)
         self.past_routes = PastRoutesTool(self.routes)
@@ -728,7 +677,6 @@ class ProxyRuntime:
             mapper=self.mapper,
             router=router,
         )
-        # Exempt from the write policy as these function objects, never by name.
         self.guard.local_fns = [
             register_graph_path(self.proxy, self.graph_path),
             register_graph_neighbours(self.proxy, self.graph_neighbours),
@@ -764,9 +712,6 @@ class ProxyRuntime:
             if not value or not (is_credential_header(name) or name in self._secret_header_names[upstream]):
                 continue
             check_credential(upstream, name, value)
-            # Forwarded tokens rotate: all forms register as one unit into
-            # append-only buckets (never evicted, never a rebuild of the
-            # permanent pattern), and the in-flight call pins its own forms.
             forms = credential_forms(value)
             register_forwarded_secret(forms)
             pin_credential_forms(forms)
@@ -793,14 +738,8 @@ class ProxyRuntime:
 
     def _process(self, record: ToolCallRecord) -> None:
         self.ledger.count_tool_call(record.server, record.tool)
-        # A failed read is not evidence about the resource: count it above,
-        # but never map an ``isError`` result (or raised upstream error) into
-        # the graph or recent_results.
         if record.upstream_error:
             return
-        # Log reads keep no recent_results sample: raw arguments (the LogQL
-        # query text, pod selectors) must never reach the draft_mapping
-        # replay. Their metadata-only record still maps below.
         log_read = (
             (record.server in self.recorder.pod_log_servers and record.tool == "pods_log")
             or (
@@ -809,7 +748,6 @@ class ProxyRuntime:
             )
         )
         found = self.mapper.mappings.tool(record.server, record.tool)
-        # Variants of one tool share ``source`` (enforced at load).
         if found is not None and found[1][0].source == "text" and record.text is not None:
             payload = record.text
         else:
@@ -840,7 +778,6 @@ class ProxyRuntime:
             call_id=record.call_id,
             called_at=_called_at(record),
             gateway=record.gateway,
-            # Call arguments can reach repository-qualified keys and properties.
             args=redact(dict(record.arguments)),
         )
         if record.credentials is not None:
@@ -855,7 +792,6 @@ class ProxyRuntime:
             self.ledger.count_empty_result(record.server, record.tool)
 
     async def stop_upstreams(self) -> None:
-        """Stop the stdio upstream subprocesses this runtime started."""
         for transport in getattr(self.proxy, "stdio_transports", ()):
             try:
                 await transport.disconnect()
@@ -863,17 +799,12 @@ class ProxyRuntime:
                 pass
 
     def write_stats(self) -> None:
-        """Finalize join statistics and checked counts; failed writes can retry."""
         if not self._stats_written:
             self.ledger.write_join_stats(self.mapper)
             self.ledger.write_checked(self.graph)
             self._stats_written = True
 
     def close(self) -> None:
-        # Idempotent: the serve lifespan writes the stats before Uvicorn
-        # re-raises SIGTERM, and the outer fallback may call close again.
-        # Marked closed only once every step succeeded, so a failed write
-        # (e.g. an unwritable evidence volume) can be retried.
         if self._closed:
             return
         self.write_stats()

@@ -1,11 +1,3 @@
-"""Handoff of a path file to a fixing agent (spec: Handoff and scoped fixes, Step 1).
-
-The fixer opens ``path_NNNN.rl`` read-only through Relate's own MCP server
-(``relate serve --mcp stdio --read-only``, which lists only ``get_schema`` and
-``read_cypher``). The proxy adds no server: only the digest check below and
-the config snippet that runs that check before Relate starts.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -16,18 +8,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# ponytail: reuse the ledger's own digest code, so verification can never
-# hash differently from the writer.
 from .ledger import _sha256
 
 
 def _path_records(answers: Path) -> list[dict[str, Any]]:
-    """The complete ``answer_path`` records with a path file, in file order.
-
-    Append-safe: the ledger writes each record with its newline, so bytes
-    after the last newline are an append still in progress and are skipped
-    (split on bytes first, so a cut multi-byte character cannot fail either).
-    """
     records = []
     for raw in answers.read_bytes().split(b"\n")[:-1]:
         line = raw.decode("utf-8")
@@ -37,15 +21,12 @@ def _path_records(answers: Path) -> list[dict[str, Any]]:
         if not isinstance(record, dict) or record.get("record") != "answer_path":
             continue
         name = record.get("path_subgraph_file")
-        # The ledger writes a bare file name beside answers.jsonl; anything
-        # else (../x, /etc/hosts) is not a path file this run produced.
         if isinstance(name, str) and name not in ("", ".", "..") and Path(name).name == name:
             records.append(record)
     return records
 
 
 def verify_evidence(answers: str | Path, path_file: str | Path | None = None) -> int:
-    """Print OK / MISMATCH / MISSING per path file. Returns the exit code."""
     answers = Path(answers)
     if not answers.is_file():
         print(f"MISSING {answers}: answers file not found")
@@ -56,8 +37,6 @@ def verify_evidence(answers: str | Path, path_file: str | Path | None = None) ->
         checks = [(answers.parent / r["path_subgraph_file"], r) for r in records]
     else:
         path_file = Path(path_file)
-        # A file renamed after export (the committed sample) is matched to the
-        # only record that has a path file; otherwise match by file name.
         named = [r for r in records if r["path_subgraph_file"] == path_file.name]
         chosen = named or (records if len(records) == 1 else [])
         if not chosen:
@@ -87,16 +66,13 @@ def verify_evidence(answers: str | Path, path_file: str | Path | None = None) ->
 
 
 def evidence_state(target: Path, expected: str | None) -> tuple[str, str | None]:
-    """``("ok" | "mismatch" | "missing", actual sha256)`` for one path file."""
     if not target.is_file():
         return "missing", None
     actual = _sha256(target)
     return ("ok" if actual == expected else "mismatch"), actual
 
 
-# Copy first, then verify the copy, then serve that same copy: whoever can
-# replace the original after the check cannot change what relate opens. The
-# paths arrive as positional arguments ($1 answers, $2 path file), never as
+# The paths arrive as positional arguments ($1 answers, $2 path file), never as
 # shell text. No `exec`, so the EXIT trap removes the private copy once
 # relate exits (stdin closed); a killed shell leaves it for the OS tmp cleaner.
 GATE = (
@@ -111,15 +87,12 @@ def mcp_config(answers: str | Path, path_file: str | Path) -> dict[str, Any]:
     """The fixer's MCP config: copy, verify the copy, open the copy read-only.
 
     The check's output goes to stderr, because stdout is the JSON-RPC channel.
-    On a mismatch the shell exits before ``relate`` starts, so the fixer gets
-    no server at all.
     """
     args = ["-c", GATE, "sh", str(answers), str(path_file)]
     return {"mcpServers": {"incident-evidence": {"command": "sh", "args": args}}}
 
 
 def config_json(answers: Path, path_file: Path) -> str:
-    """The config text the panel, the demo and ``karto handoff-config`` show."""
     return json.dumps(mcp_config(answers, path_file), indent=2)
 
 
@@ -132,12 +105,6 @@ def _handoff_parts(answers: Path, record: dict[str, Any]) -> tuple[Path, Path, s
 
 
 def handoff_config(answers: str | Path, path_file: str | Path) -> int:
-    """Print the fixer's MCP config for these files, with absolute paths.
-
-    Run on the host after a Docker export, so the paths are host paths. It
-    refuses (non-zero, nothing on stdout) unless verify-evidence passes on
-    exactly these files; the check's report goes to stderr.
-    """
     with contextlib.redirect_stdout(sys.stderr):
         code = verify_evidence(answers, path_file)
     if code:
@@ -161,10 +128,6 @@ def handoff_block(answers: Path, record: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-# The README's Docker export helper (section "Hand off to a fixing agent"):
-# (1) copy the run out of the volume, (2) on the host, write the gated MCP
-# config with host paths. tests/test_handoff_panel.py checks the README
-# carries exactly this text.
 DOCKER_EXPORT = """\
 RUN=<run_uuid>   # the directory name from "Ledger directory:"
 FILE=<path_file>   # the path file name from "path file:"
@@ -176,28 +139,16 @@ karto handoff-config "$PWD/handoff/$RUN/answers.jsonl" "$PWD/handoff/$RUN/$FILE"
 
 
 def in_container() -> bool:
-    # ponytail: Docker only (the Dockerfile sets KARTO_IN_CONTAINER); add
-    # Podman's /run/.containerenv if anyone runs it there.
     return bool(os.environ.get("KARTO_IN_CONTAINER")) or Path("/.dockerenv").exists()
 
 
 def handoff_info(ledger: Any) -> dict[str, Any]:
-    """What the viewer's Hand off panel shows for the last found path, or {}.
-
-    A partial answer is not a found path (fix_scope refuses it for the same
-    reason), so it never becomes handoff data. Read-only: it hashes the path
-    file and reads ``answers.jsonl``, nothing more. ``verified`` is the
-    verify-evidence check of that file against its record in ``answers.jsonl``
-    on disk, as ``karto verify-evidence`` runs it.
-    """
     record = ledger.last_answer
     if not record or record.get("partial") or not record.get("path_subgraph_file"):
         return {}
     answers, path_file, verify, config = _handoff_parts(
         ledger.directory / "answers.jsonl", record
     )
-    # The last complete record for this file; a real read error (or a
-    # corrupt complete line) still raises, and the viewer answers 503.
     on_disk = next(
         (
             r

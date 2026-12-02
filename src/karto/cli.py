@@ -1,5 +1,3 @@
-"""``karto`` entry point."""
-
 from __future__ import annotations
 
 import argparse
@@ -437,8 +435,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    # Before any upstream is touched: every log record is scrubbed of known
-    # credentials and raw upstream parser diagnostics, from the first record.
     from .redact import install_log_scrubber
 
     install_log_scrubber()

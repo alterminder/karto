@@ -1,5 +1,3 @@
-"""Offline proof checker for the two-turn, proposal-only fixture acceptance run."""
-
 from __future__ import annotations
 
 import json

@@ -1,12 +1,3 @@
-"""Config-change lineage without a cluster: "what changed in config before the OOM?"
-
-A read-only scripted run against the bundled replay fixtures (no model, no
-API key). The Argo CD Application's sync revision is followed into the config
-repository (``Application -> Commit -> PullRequest``): the config change a
-person should look at first. The last graph_path call also shows that the old
-short commit key still resolves to its repository-qualified identity.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -58,7 +49,6 @@ async def run(args):
         )
         try:
             async with Client(runtime.proxy) as client:
-                # 1. The GitOps state: the Application and what it synced.
                 await client.call_tool(
                     "kubernetes_resources_get",
                     {
@@ -68,12 +58,10 @@ async def run(args):
                         "namespace": "argocd",
                     },
                 )
-                # 2. The config repository's commit at that sync revision.
                 await client.call_tool(
                     "github_get_commit",
                     {"owner": "alterminder", "repo": "homelab", "sha": CONFIG_SHA},
                 )
-                # 3. The pull request that carried the change.
                 await client.call_tool(
                     "github_pull_request_read",
                     {
@@ -107,7 +95,6 @@ async def run(args):
                     "A linked path, not a proven cause: the OOM needs its own "
                     "evidence (events, limits). Nothing was written."
                 )
-                # The old short key resolves to the qualified identity.
                 short = (
                     await client.call_tool(
                         "graph_path",

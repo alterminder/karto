@@ -45,11 +45,8 @@ DB_KEY_FILE_ENV = "KARTO_DB_KEY_FILE"
 ENC_PREFIX = "enc:v1:"
 _UNSET = object()
 _LOG = logging.getLogger(__name__)
-# "env": headers seeded from proxy.yaml, resolved from the environment. It is
-# never chosen on the page; any explicit choice replaces it for good.
 AUTH_TYPES = ("none", "bearer", "header", "env")
 MIN_TOKEN = MIN_CREDENTIAL
-# Page-created names become FastMCP tool prefixes (``{name}_{tool}``).
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 
 _SCHEMA = """
@@ -159,7 +156,6 @@ def load_db_key(env: Mapping[str, str] | None = None) -> bytes | None:
                 f"{DB_KEY_FILE_ENV} could not be read: {exc.strerror or type(exc).__name__}"
             ) from None
         if len(raw) == 32:
-            # Random bytes are almost never all printable; typed text is.
             if raw.isascii() and raw.decode("ascii").isprintable():
                 _LOG.warning(
                     "%s holds 32 printable characters, used as raw key bytes; "
@@ -291,8 +287,6 @@ class SettingsStore:
                 self.conn.execute("ALTER TABLE upstreams ADD COLUMN routes TEXT NOT NULL DEFAULT '[]'")
             if "registry" not in columns:
                 self.conn.execute("ALTER TABLE upstreams ADD COLUMN registry TEXT")
-            # Stores seeded before the "env" auth type kept yaml headers under
-            # "none"; make that inherited auth explicit (and visible on the tile).
             self.conn.execute(
                 "UPDATE upstreams SET auth_type='env'"
                 " WHERE auth_type='none' AND env_headers != '[]'"
@@ -381,8 +375,6 @@ class SettingsStore:
     def close(self) -> None:
         self.conn.close()
 
-    # -- seeding ---------------------------------------------------------
-
     def seed(self, upstreams: tuple[Upstream, ...], connection_mode: str | None = None) -> bool:
         """Seed once from proxy.yaml; returns True if this call seeded."""
         if self.conn.execute("SELECT 1 FROM meta WHERE key='seeded'").fetchone():
@@ -411,8 +403,6 @@ class SettingsStore:
             self.conn.execute("INSERT OR REPLACE INTO meta VALUES ('connection_mode', ?)", (mode,))
             self.conn.execute("INSERT INTO meta VALUES ('seeded', 'proxy.yaml')")
         return True
-
-    # -- reads -----------------------------------------------------------
 
     def rows(self) -> list[sqlite3.Row]:
         return self.conn.execute(
@@ -445,8 +435,6 @@ class SettingsStore:
         }
         return tuple(self.to_upstream(row) for row in rows
                      if row["kind"] == "gateway" or row["name"] not in routed)
-
-    # -- writes ----------------------------------------------------------
 
     def save(
         self, name: str, body: dict[str, Any], *, known: bool,
@@ -482,7 +470,6 @@ class SettingsStore:
             given = (given or "").strip() or None
             if given is not None:
                 check_url(given)
-            # A stdio command from proxy.yaml is read-only; a URL replaces it.
             if not is_command or given is not None:
                 url = given
                 is_command = False
@@ -514,9 +501,6 @@ class SettingsStore:
             raise SettingsError(
                 "the proxy.yaml headers were replaced; choose none, bearer or header"
             )
-        # Inherited proxy.yaml auth headers belong to the destination they were
-        # configured for: a new origin, an explicit auth choice or Remove drops
-        # them, so an old credential is never sent somewhere new.
         if auth_type == "env" and (
             body.get("remove_token") or _origin(url) != _origin(row["url"])
         ):
@@ -539,8 +523,6 @@ class SettingsStore:
         token = body.get("token") or ""
         if not isinstance(token, str):
             raise SettingsError("token must be a string")
-        # A saved token, like an inherited header above, is never sent to a
-        # new origin unless it is typed again with the new URL.
         if body.get("remove_token") or (
             not token and row is not None and _origin(url) != _origin(row["url"])
         ):
@@ -559,7 +541,7 @@ class SettingsStore:
                 raise SettingsError("token is not a valid HTTP header value")
             try:
                 check_credential(name, header_name or "Authorization", value)
-            except ValueError as exc:  # the message never holds the value
+            except ValueError as exc:
                 raise SettingsError(str(exc)) from None
             register_secret(secret)
         stored_secret = self._encrypt_secret(name, secret) if secret is not None else None
@@ -630,7 +612,6 @@ def to_upstream(row: sqlite3.Row, *, cipher: AESGCM | None = None) -> Upstream:
         command=tuple(command) if command else None,
         url=row["url"],
         env=tuple(json.loads(row["env"])),
-        # Seeded proxy.yaml headers apply only while the tile keeps "env" auth.
         headers=tuple(tuple(pair) for pair in json.loads(row["env_headers"]))
         if row["auth_type"] == "env"
         else (),

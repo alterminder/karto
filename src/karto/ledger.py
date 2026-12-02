@@ -1,17 +1,3 @@
-"""The per-session evidence ledger.
-
-The proxy is the only writer. Each ``graph_path`` answer appends one
-``answer_path`` record to ``answers.jsonl`` and, when a path was found or the
-answer is partial (``partial: true``: the reachable chain toward the target,
-with its first missing record named), exports just that path (its nodes and
-edges, their ``ToolCall`` nodes and ``OBSERVED`` edges, plus one ``LedgerMeta``
-node) to a numbered ``path_NNNN.rl`` store. The SHA-256 is computed after the
-file is closed. Only already-redacted graph properties and the redacted
-question are written; raw tool results and the recorder history never reach
-the ledger. Found and partial answers also append their route shape (shape
-only, never record data) to ``routes.jsonl`` (routes.py).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -31,15 +17,11 @@ from .mapper import Mapper
 from .redact import redact
 from .routes import route_shape
 
-# Bumped to 2 for repository-qualified Commit/PullRequest keys (config
-# lineage): the record layout is unchanged, only key strings differ. Readers
-# accept version 1 records (old short keys) as they were written.
 SCHEMA_VERSION = 2
 SUPPORTED_SCHEMA_VERSIONS = (1, SCHEMA_VERSION)
 
 
 class EvidenceLedger:
-    """One ledger directory per session: ``<root>/<run_uuid>/``."""
 
     def __init__(self, root: str | Path, session_id: str) -> None:
         self.session_id = session_id
@@ -51,12 +33,8 @@ class EvidenceLedger:
         self._tool_counts: dict[tuple[str, str], int] = {}
         self._call_writer: ThreadPoolExecutor | None = None
         self._empty_tool_counts: dict[tuple[str, str], int] = {}
-        # Only the most recent answer is kept in memory; answers.jsonl owns the
-        # complete history, so a long-running serve cannot grow with each query.
         self._last_answer: dict[str, Any] | None = None
         self._last_action_check: dict[str, Any] | None = None
-
-    # -- answer_path -----------------------------------------------------
 
     def record_answer(
         self,
@@ -70,8 +48,6 @@ class EvidenceLedger:
         filename = None
         digest = None
         partial = isinstance(answer.get("partial"), dict)
-        # A partial answer carries its chain under ``partial``; found answers
-        # carry theirs at the top level. Both export and record the chain.
         chain = answer["partial"] if partial else answer
         if answer.get("found") or partial:
             self._path_count += 1
@@ -145,8 +121,6 @@ class EvidenceLedger:
         self.directory.mkdir(parents=True, exist_ok=True)
         with (self.directory / "answers.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, sort_keys=True) + "\n")
-        # Cut 9: the route shape (never record data) for past_routes and the
-        # graph_path suggestion, appended at answer time (routes.py).
         shape = route_shape(record)
         if shape is not None:
             with (self.directory / "routes.jsonl").open("a", encoding="utf-8") as handle:
@@ -154,14 +128,10 @@ class EvidenceLedger:
         self._last_answer = record
         return record
 
-    # -- path_subgraph.rl ------------------------------------------------
-
     def _export_path(
         self, graph: SessionGraph, answer: dict[str, Any], target: Path
     ) -> None:
         db = graph.db
-        # Attached Events (joined to a Pod endpoint) freeze with the chain:
-        # their nodes and EVENT_ON edges export like any path node/edge.
         events = answer.get("events", [])
         path_nodes = list(answer["nodes"]) + [event["node"] for event in events]
         path_edges = list(answer["edges"]) + [event["edge"] for event in events]
@@ -172,10 +142,6 @@ class EvidenceLedger:
                 {"key": node["key"]},
             ).fetchall()
             props = dict(rows[0]["props"]) if rows else {}
-            # Freeze the source time the answer reports. For an ImageTag this is
-            # the time derived from its on-path ImageDigest, which is not a stored
-            # property; the digest, RESOLVES_TO edge and registry receipt export
-            # below as the evidence supporting it.
             if "time" in node:
                 props["time"] = node["time"]
             if "time_meaning" in node:
@@ -271,12 +237,9 @@ class EvidenceLedger:
         finally:
             writer.close()
 
-    # -- session.json ----------------------------------------------------
-
     def write_session(
         self, *, previous_run_id: str, reason: str | None, trigger: str
     ) -> dict[str, Any]:
-        """Link a reset session to the one it replaced (``reason`` is redacted)."""
         record = {
             "schema_version": SCHEMA_VERSION,
             "record": "session_reset",
@@ -291,8 +254,6 @@ class EvidenceLedger:
             json.dumps(record, sort_keys=True) + "\n", encoding="utf-8"
         )
         return record
-
-    # -- write refusals --------------------------------------------------
 
     def record_refusal(self, refusal: Any) -> dict[str, Any]:
         """One ``write_refused`` record per refused upstream call.
@@ -318,12 +279,7 @@ class EvidenceLedger:
             handle.write(json.dumps(record, sort_keys=True) + "\n")
         return record
 
-    # -- fix scope (stage 2) ----------------------------------------------
-
     def record_fix_scope(self, **fields: Any) -> dict[str, Any]:
-        """One ``fix_scope`` record: when a scope is frozen (scope ID,
-        generation, run ID, repository, path file and digest, nodes, allowed
-        reads, expiry) and when it ends (how it ended)."""
         record = {
             "schema_version": SCHEMA_VERSION,
             "record": "fix_scope",
@@ -338,9 +294,6 @@ class EvidenceLedger:
     def record_action_check(
         self, payload: dict[str, Any]
     ) -> tuple[dict[str, Any], bytes]:
-        """Write one digest-protected ``action_check_NNNN.json`` file and append
-        its summary record (including ``check_file`` and ``check_sha256``) to
-        ``policy.jsonl``."""
         self._check_count += 1
         filename = f"action_check_{self._check_count:04d}.json"
         canonical = (json.dumps(payload, sort_keys=True) + "\n").encode("utf-8")
@@ -404,7 +357,6 @@ class EvidenceLedger:
         with (self.directory / "calls.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, sort_keys=True) + "\n")
             handle.flush()
-            # Include the ledger write; only this final timing annotation is outside the measurement.
             duration_ms = (perf_counter() - started_clock) * 1000
             record.update(
                 record="tool_call",
@@ -455,8 +407,6 @@ class EvidenceLedger:
             json.dumps(record, sort_keys=True) + "\n", encoding="utf-8"
         )
         return record
-
-    # -- join_stats ------------------------------------------------------
 
     def write_join_stats(self, mapper: Mapper) -> list[dict[str, Any]]:
         revisions: dict[str, str] = {}

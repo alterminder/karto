@@ -1,56 +1,3 @@
-"""Post-action read-only health check (``action_check``) for a frozen fix scope.
-
-Callable after ``fix_scope`` freezes a scope that has a Deployment ``restart``
-action target. It runs strictly read-only reads through the proxy (enforced by
-``WriteGuard`` and ``FixScopeManager``), and every read is bound to the scope
-that froze: before each read the checker proves the scope is still active with
-the same scope ID and generation, and it holds ``FixScopeManager.checker_reads``
-around the call, so the discovery reads below cannot be made by any other
-caller and stop working the moment the scope ends.
-
-* ``pods_list_in_namespace(namespace=<ns>, labelSelector="pod-template-hash=<h>")``
-  — checker-only, narrowed upstream to the frozen path Pod's template hash.
-  The executable restart is a Pod delete: the ReplicaSet recreates the Pod
-  from the same template, so the hash does not roll and the frozen selector
-  names the replacement. Only rows whose ReplicaSet owner derives this exact
-  Deployment (the ``action_targets.py`` rule) are published to the session
-  graph, viewer samples and ``recent_results``; the recorder keeps the call
-  ID and timing, never the unrelated rows. Checks that a new Pod of the same
-  Deployment exists (a different name from the path Pod, created after
-  ``action_time``), that every application container and every restartable
-  init-container sidecar is Ready, and that each has ``restartCount == 0``.
-* ``events_list(namespace=<ns>, fieldSelector="involvedObject.name=<new pod>")``
-  — checker-only, bound to the replacement Pod just discovered. Checks that no
-  new ``OOMKilled`` / ``OOMKilling`` / ``BackOff`` / ``CrashLoopBackOff`` Event
-  occurred for that Pod since ``action_time``.
-* ``alerting_rules_read(operation="get", rule_uid=<uid>)`` — when an ``Alert``
-  node is on the frozen path, checks the alert's current state in Grafana and
-  requires an evaluation at or after ``action_time``: a pre-action ``normal``
-  state is not post-action recovery.
-
-``action_time`` names when the restart actually happened (an ISO-8601
-timestamp). The scope's freeze time is never used as a fallback: it predates
-the action, and a Pod created in that window would pass as the replacement.
-With no action time the check runs no reads and settles on ``"unknown"``.
-
-Missing or unavailable data is always ``"unknown"``, never ``"pass"``: an empty,
-null or malformed Event response is missing evidence, not a clean namespace.
-Overall result is ``"pass"`` only if every check passes, ``"fail"`` if any check
-fails, and ``"unknown"`` otherwise. A bounded settle wait
-(``DEFAULT_SETTLE_DELAYS = (3.0, 7.0, 15.0, 20.0)``, up to 45 s across at most
-5 read attempts; never unbounded) re-reads only when the result is still
-settling (``"unknown"`` because the replacement Pod has not appeared yet, its
-container statuses are still starting, an alert is ``pending`` / ``recovering``,
-or Grafana last evaluated before the action).
-
-It never retries the action and never writes upstream. The redacted result is
-written as a digest-protected ``action_check_NNNN.json`` file in the session
-ledger (with its SHA-256 recorded in ``policy.jsonl``) and mirrored into the
-scope's handoff folder (``handoff/<scope_id>/``) if that folder already exists,
-leaving ``manifest.json`` untouched so any issued token's ``bundle_digest``
-stays valid.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -67,8 +14,6 @@ from .ledger import SCHEMA_VERSION
 from .proxy import _extract_result, _extract_text, _PodListFilter
 from .redact import redact_text
 
-# Bounded settle delays in seconds (total 45 s across at most 5 attempts:
-# 1 initial read + up to 4 re-reads). Never unbounded.
 DEFAULT_SETTLE_DELAYS: tuple[float, ...] = (3.0, 7.0, 15.0, 20.0)
 
 NO_SCOPE = "no_scope"
@@ -104,7 +49,6 @@ ACTION_CHECK_NOTE = (
     "retried."
 )
 
-# Check names that stand for evidence the reads themselves cannot answer.
 ACTION_TIME_CHECK = "action_time"
 SCOPE_ACTIVE_CHECK = "scope_active"
 
@@ -160,7 +104,6 @@ ACTION_CHECK_DESCRIPTION = (
     "active scope)."
 )
 
-# Container waiting reasons that unambiguously indicate startup/runtime failure.
 CONTAINER_FAILURE_REASONS = frozenset(
     {
         "CrashLoopBackOff",
@@ -194,7 +137,6 @@ def _format_iso(dt: datetime) -> str:
 
 
 def _parse_time(value: Any) -> datetime | None:
-    """Parse an ISO-8601 or Go-formatted timestamp with timezone into UTC."""
     if not isinstance(value, str):
         return None
     text = value.strip()
@@ -220,8 +162,6 @@ def _parse_time(value: Any) -> datetime | None:
 
 
 def _pod_deployment(pod: dict[str, Any]) -> tuple[str, str] | None:
-    """Derive ``(namespace, deployment_name)`` using the same ReplicaSet +
-    ``pod-template-hash`` rule as ``action_targets.py``."""
     meta = pod.get("metadata")
     if not isinstance(meta, dict):
         return None
@@ -255,8 +195,6 @@ def _pod_deployment(pod: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def _select_restart_target(scope: Any) -> tuple[dict[str, Any], str, str, set[str]] | None:
-    """Return ``(target, namespace, deployment_name, path_pod_names)`` for the
-    first eligible Deployment restart target on the scope, or ``None``."""
     for target in getattr(scope, "action_targets", []) or []:
         if (
             target.get("kind") == "Deployment"
@@ -279,11 +217,6 @@ def _select_restart_target(scope: Any) -> tuple[dict[str, Any], str, str, set[st
 
 
 def _target_template_hash(scope: Any, target: dict[str, Any]) -> str | None:
-    """The frozen path Pod's ``pod-template-hash`` for this restart target.
-
-    A Pod-delete restart recreates the Pod from the same ReplicaSet template,
-    so this hash also labels the replacement. Without it on the frozen path
-    the checker cannot bind a selector and must not read."""
     keys = {str(key) for key in target.get("from") or []}
     for node in getattr(scope, "nodes", []) or []:
         if node.get("type") != "Pod" or str(node.get("key", "")) not in keys:
@@ -303,7 +236,6 @@ def _target_template_hash(scope: Any, target: dict[str, Any]) -> str | None:
 
 
 def _path_alerts(scope: Any) -> list[dict[str, Any]]:
-    """Alert nodes on the frozen path, deduplicated by rule_uid / key."""
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for node in getattr(scope, "nodes", []) or []:
@@ -360,13 +292,6 @@ def _parse_pods(result: Any) -> list[dict[str, Any]] | None:
 
 
 def _parse_events(result: Any) -> list[dict[str, Any]] | None:
-    """Decode an ``events_list`` response into a list of Event dicts.
-
-    ``None`` means the evidence is missing, null or malformed and can only be
-    ``unknown``. An empty list is a real, complete "no events" answer: it is
-    returned only for the upstream's explicit no-events text or a decoded empty
-    list, never for an empty or unparseable body.
-    """
     if result is None or getattr(result, "is_error", False):
         return None
     text = _extract_text(result)
@@ -441,8 +366,6 @@ def _pick_new_pod(
     path_pods: set[str],
     action_dt: datetime,
 ) -> tuple[dict[str, Any] | None, str | None]:
-    """Return ``(pod, creation_iso)`` for the newest replacement Pod of the
-    Deployment created after ``action_dt``, or ``(None, None)``."""
     candidates: list[tuple[bool, datetime, str, dict[str, Any], str]] = []
     for pod in pods:
         if _pod_deployment(pod) != (namespace, deployment_name):
@@ -511,8 +434,6 @@ def _spec_container_names(spec: dict[str, Any], key: str, *, restartable: bool |
 
 
 def _status_entries(raw: Any) -> tuple[dict[str, dict[str, Any]], bool]:
-    """Status dicts of one Pod status list keyed by container name, plus whether
-    any entry was unusable (not a dict, or unnamed)."""
     out: dict[str, dict[str, Any]] = {}
     unusable = False
     if not isinstance(raw, list):
@@ -531,15 +452,10 @@ def _eval_containers(
     call_id: str | None,
     pod_source_time: str | None,
 ) -> tuple[dict[str, Any], dict[str, Any], bool]:
-    """Evaluate ``containers_ready`` and ``restart_count`` on the new Pod.
-
-    Application containers and restartable init-container sidecars (native
+    """Application containers and restartable init-container sidecars (native
     sidecars, which keep running beside the app and gate Pod readiness) are all
     checked. A one-shot init container that already ran is not expected to stay
-    Ready. An expected container with no status yet is ``unknown``, not a pass.
-
-    Returns ``(ready_check, restart_check, settling)``.
-    """
+    Ready."""
     status = pod.get("status") if isinstance(pod.get("status"), dict) else {}
     spec = pod.get("spec") if isinstance(pod.get("spec"), dict) else {}
     phase = status.get("phase")
@@ -774,7 +690,6 @@ def _eval_events(
 
 
 def _alert_evaluation_time(payload: dict[str, Any]) -> datetime | None:
-    """When Grafana last evaluated the rule, from any spelling it uses."""
     for key in _ALERT_EVALUATION_KEYS:
         parsed = _parse_time(payload.get(key))
         if parsed is not None:
@@ -790,12 +705,9 @@ def _eval_alert(
     err: str | None,
     action_dt: datetime,
 ) -> tuple[dict[str, Any], bool]:
-    """Evaluate Grafana alert state. Returns ``(check_dict, settling)``.
-
-    A passing state only counts as recovery when Grafana evaluated the rule at
+    """A passing state only counts as recovery when Grafana evaluated the rule at
     or after the action: a fresh read of a rule that has not been evaluated
-    since the restart says nothing about the post-action window.
-    """
+    since the restart says nothing about the post-action window."""
     rule_uid = alert_node.get("rule_uid") or alert_node.get("key")
     name = f"alert_state:{rule_uid}"
     if payload is None:
@@ -947,8 +859,6 @@ def _overall(checks: list[dict[str, Any]]) -> str:
 
 
 class ActionCheckTool:
-    """Read-only post-action health check bound to one ``ProxyRuntime``."""
-
     def __init__(
         self,
         *,
@@ -974,7 +884,6 @@ class ActionCheckTool:
         for exposed, entry in self.router.tools.items():
             if entry.server == server and entry.tool == bare_tool:
                 return exposed
-        # Inventory may not have been listed yet in this runtime.
         try:
             await self.proxy.list_tools(run_middleware=False)
         except Exception:
@@ -992,19 +901,6 @@ class ActionCheckTool:
         args: dict[str, Any],
         row_filter: Any = None,
     ) -> tuple[Any, str | None, str | None]:
-        """Call one upstream read tool through ``self.proxy`` so ``WriteGuard``,
-        ``FixScopeManager``, and ``CallRecorder`` always enforce and record it.
-
-        The read carries this scope's checker admission and only runs while the
-        scope is still active with the same ID and generation, so a check whose
-        scope ended mid-loop is refused rather than falling back to unscoped
-        investigation reads.
-
-        ``row_filter`` (the Pod discovery read) narrows what the recorder
-        publishes: only workload-matched rows reach the graph, samples and
-        ``recent_results``, while the checker still sees the full response
-        and the receipts keep their call IDs.
-        """
         if not self.fix_scope.is_live(scope):
             return None, None, "the fix scope ended; the read was not made"
         exposed = await self._exposed_tool(server, bare_tool)
@@ -1040,8 +936,6 @@ class ActionCheckTool:
         alerts: list[dict[str, Any]],
         action_dt: datetime,
     ) -> tuple[list[dict[str, Any]], str | None, bool, bool]:
-        """One pass of the checks. Returns ``(checks, new pod, settling, lost)``;
-        ``lost`` means the frozen scope ended and the pass stopped reading."""
         checks: list[dict[str, Any]] = []
         settling = False
 
@@ -1168,7 +1062,6 @@ class ActionCheckTool:
                 checks.append(ready_check)
                 checks.append(restart_check)
 
-                # Events are read for this one Pod, not for the namespace.
                 self.fix_scope.bind_checker_events(scope, new_pod_name)
                 ev_res, ev_call_id, ev_err = await self._call_upstream(
                     scope,
@@ -1240,9 +1133,6 @@ class ActionCheckTool:
         if scope_id is not None and scope_id != scope.scope_id:
             raise ToolError(ACTION_CHECK_REFUSALS[STALE_SCOPE])
 
-        # The scope freeze time is never used as the action time: it predates
-        # the action, so a Pod that already existed when the scope froze would
-        # pass as the replacement. Without a real action time nothing is read.
         action_dt: datetime | None = None
         if action_time is not None:
             action_dt = _parse_time(action_time)
@@ -1269,8 +1159,6 @@ class ActionCheckTool:
                 }
             ]
         elif template_hash is None:
-            # Without the frozen hash there is no workload-bound selector, and
-            # an unbound namespace read must never run.
             checks = [
                 {
                     "name": "new_pod_exists",
@@ -1280,7 +1168,6 @@ class ActionCheckTool:
                 }
             ]
         else:
-            # Bounded settle loop: 1 initial pass + at most len(settle_delays) re-reads.
             for idx in range(len(self.settle_delays) + 1):
                 attempts = idx + 1
                 if not self.fix_scope.is_live(scope):
@@ -1361,13 +1248,6 @@ class ActionCheckTool:
 
 
 def register_action_check(proxy: Any, tool: ActionCheckTool) -> Any:
-    """Register ``action_check`` as a local tool on the runtime proxy.
-
-    Like ``fix_scope`` and ``handoff_bundle``, it is exempt from the write
-    policy only as this function object, and its arguments go through the
-    local-tool argument guard (a fixed message, never FastMCP's input echo).
-    """
-
     @proxy.tool(name="action_check", description=ACTION_CHECK_DESCRIPTION)
     async def action_check(
         scope_id: str | None = None,

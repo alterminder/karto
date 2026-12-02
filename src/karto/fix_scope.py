@@ -1,28 +1,3 @@
-"""Stage 2: the ``fix_scope`` local tool and the fix-phase read restriction.
-
-``fix_scope`` freezes a proposal scope from the ledger's in-memory last answer
-record, and only if that record found a path and no newer answer exists. It
-copies the record's path file into a private temporary directory, checks the
-copy's SHA-256 against the record and the file name against the session
-directory, and reads the copy's nodes back through ``relate.connect(path,
-read_only=True)``. The scope holds a scope ID, a generation, the run ID, the
-repository, the path's nodes with their roles, the reads allowed during the
-fix with exact targets, and an expiry 30 minutes out. A failed check freezes
-nothing and ``fix_scope`` says why, with one fixed refusal per reason.
-
-While a scope is active, the guard refuses every call that is not one of the
-allowed reads (reason ``outside_fix_scope``). The two workload-bound discovery
-reads a Deployment restart target needs belong to ``action_check`` alone,
-inside a scope-bound admission it holds itself (``checker_reads``); an agent
-can never list the namespace. A call to the configured repository's
-server must name that repository (``outside_repository``). The
-scope ends at ``new_session`` or Apply, at a new ``answer_path`` record, at
-its expiry, or with the process; reads are unrestricted again after that and
-writes stay denied. Refusals are recorded as in stage 1, with the new reason
-classes. Nothing here ever writes upstream: the fix is a proposal for a
-person.
-"""
-
 from __future__ import annotations
 
 import re
@@ -42,23 +17,16 @@ import relate
 from fastmcp.exceptions import ToolError
 
 from .action_targets import ACTION_TARGETS_NOTE, derive
-
-# ponytail: reuse the ledger's own digest code, so the freeze check can never
-# hash differently from the writer.
 from .ledger import _sha256
 from .policy import OUTSIDE_FIX_SCOPE, OUTSIDE_REPOSITORY
 from .proxy import _extract_result
 from .redact import register_minted_id
 
-# A repository-qualified node key (config-lineage design): the argument value
-# is the part after the separator ("owner/repo@sha" -> "sha").
 def _short_key(key: str) -> str:
     return key.rsplit("@", 1)[-1].rsplit("#", 1)[-1]
 
-FIX_SCOPE_TTL = 30 * 60.0  # the scope expires 30 minutes after it is frozen
+FIX_SCOPE_TTL = 30 * 60.0
 
-# Fixed refusals from ``fix_scope`` itself. One fixed message per reason;
-# they never echo the arguments.
 NO_ANSWER = "no_answer"
 PARTIAL_ANSWER = "partial_answer"
 NO_REPOSITORY = "no_repository"
@@ -147,8 +115,6 @@ ROLES = {
     "Policy": "context",
 }
 
-# The pull request's own reads. Only these methods: details, commits, files
-# and diff; comments, reviews and statuses are not part of the dependency set.
 PR_METHODS = {"get", "get_commits", "get_files", "get_diff"}
 
 # Unlike query-addressed searches, these v2.1.0 handlers use owner/repo as targets.
@@ -171,22 +137,11 @@ READ_ARGUMENTS = {
     "alerting_rules_read": frozenset({"operation", "rule_uid", "limit_alerts"}),
 }
 
-# Argument names the checker-private discovery reads may use. They are never
-# public scope reads (an agent must not be able to list unrelated workloads),
-# so these entries are matched only while ``action_check`` holds a live
-# admission, and only with bound selectors: Pod discovery carries
-# ``labelSelector`` for the frozen pod-template-hash (a Pod-delete restart
-# recreates the Pod from the same ReplicaSet template, so the hash does not
-# roll), and Events carry ``fieldSelector`` for the one replacement Pod the
-# checker discovered.
 CHECKER_ARGUMENTS = {
     "pods_list_in_namespace": frozenset({"namespace", "labelSelector"}),
     "events_list": frozenset({"namespace", "fieldSelector"}),
 }
 
-# Set by ``FixScopeManager.checker_reads`` around one upstream read: the
-# ``(scope_id, generation)`` the checker is bound to. A context variable, so it
-# is invisible to callers and cannot be claimed by a tool argument.
 _CHECKER_READS: ContextVar[tuple[str, int] | None] = ContextVar("karto_checker_reads", default=None)
 
 
@@ -199,8 +154,6 @@ _LOKI_MATCHER_RE = re.compile(r'\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"\\]*)"\s*
 
 
 def _loki_selector_labels(logql: Any) -> dict[str, str] | None:
-    """Exact equality labels of a simple ``{a="b", ...}`` stream selector, or
-    None when the query is anything the conservative matcher cannot prove."""
     if not isinstance(logql, str):
         return None
     match = _LOKI_SELECTOR_RE.match(logql.strip())
@@ -227,11 +180,11 @@ def _loki_selector_labels(logql: Any) -> dict[str, str] | None:
 # text is matched whole, so `{...} |= "rate("` is a safe line filter.
 _LOKI_QUOTED = r'(?:"(?:[^"\\]|\\.)*"|`[^`]*`)'
 _LOKI_SAFE_TAIL_RE = re.compile(
-    rf'(?:\|~|\|=|!=|!~)\s*{_LOKI_QUOTED}'          # line filter
-    rf'|\|\s*(?:json|logfmt|unpack)(?:\s+{_LOKI_QUOTED})?'  # parser stage
+    rf'(?:\|~|\|=|!=|!~)\s*{_LOKI_QUOTED}'
+    rf'|\|\s*(?:json|logfmt|unpack)(?:\s+{_LOKI_QUOTED})?'
     rf'|\|\s*(?:pattern|regexp)\s+{_LOKI_QUOTED}'
     rf'|(?:==|!=|>=|<=|=~|!~|>|<|=)\s*(?:{_LOKI_QUOTED}|\d+(?:\.\d+)?(?:ns|us|ms|s|m|h)?)'
-    rf'|\|'                                          # bare pipe (drop stage)
+    rf'|\|'
     rf'|[A-Za-z_][A-Za-z0-9_]*'
     rf'|\d+(?:\.\d+)?(?:ns|us|ms|s|m|h)?'
 )
@@ -244,8 +197,6 @@ _LOKI_UNSAFE_WORDS = frozenset({
 
 
 def _loki_tail_is_safe(logql: Any) -> bool:
-    """True when everything after the leading {...} selector is empty or
-    safe line-filter/parser/label-filter stages (fix_scope)."""
     if not isinstance(logql, str):
         return False
     text = logql.strip()
@@ -274,7 +225,6 @@ def _epoch_iso(epoch: float) -> str:
 
 
 def _norm(name: str, value: Any) -> str:
-    """Target comparison: owner and repo are case-insensitive, nothing else."""
     text = "" if value is None else str(value)
     return text.lower() if name in ("owner", "repo") else text
 
@@ -319,22 +269,6 @@ class _Refusal(Exception):
 
 @dataclass
 class FixScope:
-    """One frozen proposal scope. ``allowed`` entries are ``{server, tool,
-    args}`` where each arg maps to the set of accepted values (owner and repo
-    pre-lowercased). The learned sets are shared with the entries, so a target
-    learned from an allowed read (the PR's files, the commits it lists) is
-    matched exactly from then on.
-
-    ``checker_allowed`` entries are the same shape but are never part of the
-    scope's advertised reads: ``check_read`` matches them only while
-    ``action_check`` holds a live admission for this scope and generation.
-    ``checker_pod_selectors`` holds the frozen ``pod-template-hash``
-    ``labelSelector`` per restart target; ``checker_event_selectors`` is the
-    set the checker fills with the ``fieldSelector`` of the one replacement
-    Pod it discovered, so its Event read is bound to that Pod rather than to
-    the whole namespace.
-    """
-
     scope_id: str
     generation: int
     run_id: str
@@ -357,8 +291,6 @@ class FixScope:
 
 
 def _read_nodes(copy: Path) -> list[dict[str, Any]]:
-    """The path's domain nodes (no ToolCall, no LedgerMeta) with their stored
-    properties, read from the digest-checked copy opened read-only."""
     db = relate.connect(str(copy), read_only=True)
     try:
         rows = db.execute(
@@ -391,16 +323,6 @@ def _learn_commits(scope: FixScope, payload: Any) -> None:
 
 
 class FixScopeManager:
-    """Freezes and enforces the fix scope; one per proxy runtime.
-
-    ``repositories`` maps ``owner/name`` to its role ("app" or "config");
-    ``self.repository`` is the app repository a proposal targets. The
-    repository's server is the mapping's producer of ``PullRequest`` records.
-    Without an app repository ``fix_scope`` freezes nothing (spec: "Without
-    the setting, fix_scope returns no scope"). Config-repository nodes in a
-    path freeze as context-only: no read and no proposal targets them in v1.
-    """
-
     def __init__(
         self,
         *,
@@ -423,29 +345,11 @@ class FixScopeManager:
         self.repo_server = (
             mapper.mappings.producers.get("PullRequest") if self.repositories else None
         )
-        # The Loki datasources seen on successful query_loki_logs calls this
-        # session: the fix scope binds a Loki read to one of them, never to
-        # another cluster/env's same-named pods (multi-cluster boundary).
         self.loki_datasources: set[str] = set()
         self._scope: FixScope | None = None
         self._generation = 0
 
-    # -- the guard's hooks ------------------------------------------------
-
     def check_read(self, server: str | None, tool: str | None, args: dict) -> str | None:
-        """None to pass the call; otherwise the fixed reason class to refuse.
-
-        While a scope is live everything outside its exact dependency set is
-        refused as ``outside_fix_scope`` (reads and writes alike). With no
-        scope, the repository pin applies from startup: a call to the
-        repository's server must name a configured repository (app or config).
-        Resources and prompts (``tool is None``) are never in a scope's
-        dependency set.
-
-        A read carrying a checker admission never falls back to unrestricted
-        investigation reads: if its scope ended or expired mid-check, it is
-        refused, so the checker fails closed instead of reading unscoped.
-        """
         self._sweep()
         scope = self._scope
         if scope is not None:
@@ -469,7 +373,6 @@ class FixScopeManager:
     def _checker_matches(
         self, scope: FixScope, server: str | None, tool: str | None, args: dict
     ) -> bool:
-        """True only for this live scope's checker-private discovery reads."""
         bound = _CHECKER_READS.get()
         if bound is None or bound != (scope.scope_id, scope.generation) or scope.ended is not None:
             return False
@@ -482,12 +385,6 @@ class FixScopeManager:
 
     @contextmanager
     def checker_reads(self, scope: FixScope) -> Iterator[None]:
-        """Admission for the checker-private discovery reads of one scope.
-
-        Held by ``action_check`` around each of its own upstream reads. It is a
-        context variable, so an ordinary caller cannot claim it, and reads
-        outside the scope it names are refused even while a scope is live.
-        """
         token = _CHECKER_READS.set((scope.scope_id, scope.generation))
         try:
             yield
@@ -495,7 +392,6 @@ class FixScopeManager:
             _CHECKER_READS.reset(token)
 
     def is_live(self, scope: FixScope) -> bool:
-        """Whether this exact scope is still the active one (id and generation)."""
         current = self._sweep()
         return (
             current is not None
@@ -506,11 +402,6 @@ class FixScopeManager:
         )
 
     def bind_checker_events(self, scope: FixScope, pod_name: str) -> None:
-        """Bind the checker's Event read to one Pod it just discovered.
-
-        Ignored unless ``scope`` is the live scope, so a check whose scope ended
-        cannot widen its own selectors.
-        """
         if self.is_live(scope) and isinstance(pod_name, str) and pod_name:
             scope.checker_event_selectors.add(f"involvedObject.name={pod_name}")
 
@@ -519,7 +410,6 @@ class FixScopeManager:
         return (scope, scope.scope_id, scope.generation) if scope is not None else None
 
     def active(self) -> FixScope | None:
-        """The live scope after a sweep, or None (never frozen, ended or expired)."""
         return self._sweep()
 
     def observe(
@@ -527,8 +417,6 @@ class FixScopeManager:
         server: str | None, tool: str | None, args: dict, result: Any,
     ) -> None:
         scope = self._sweep()
-        # Learn the Loki datasource of every successful Loki read (scoped or
-        # not), so a later freeze can bind it; a failed read proves nothing.
         if (
             tool == "query_loki_logs"
             and server == self.mapper.mappings.producers.get("LokiLog")
@@ -560,18 +448,13 @@ class FixScopeManager:
                         revision = "sha" if "sha" in entry["args"] else "ref"
                         entry["args"][revision].add(parent)
 
-    # -- lifetime ---------------------------------------------------------
-
     def answer_recorded(self) -> None:
-        """A new ``answer_path`` record ends the scope instead of widening it."""
         self._end("new_answer")
 
     def end(self, reason: str) -> None:
-        """``new_session`` or Apply end the scope (the reset swaps runtimes)."""
         self._end(reason)
 
     def status(self) -> dict[str, Any] | None:
-        """What the viewer shows, or None. Read-only."""
         scope = self._sweep()
         if scope is None:
             return None
@@ -610,15 +493,7 @@ class FixScopeManager:
             ended_at=_now_iso(),
         )
 
-    # -- freezing ---------------------------------------------------------
-
     def freeze(self, scope_id: Any = None, generation: Any = None) -> dict[str, Any]:
-        """No arguments: freeze (or return) the scope of the last found answer.
-
-        With ``scope_id`` and ``generation``: re-check that exact scope. A
-        stale pair (ended, expired or superseded) is refused; it can never
-        resurrect an old scope.
-        """
         if (scope_id is None) != (generation is None):
             raise ToolError(FIX_SCOPE_ARGS_ERROR)
         if scope_id is not None:
@@ -632,7 +507,7 @@ class FixScopeManager:
             return self.describe(scope)
         scope = self._sweep()
         if scope is not None:
-            return self.describe(scope)  # idempotent while the scope is live
+            return self.describe(scope)
         try:
             scope = self._freeze_new()
         except _Refusal as refusal:
@@ -642,21 +517,17 @@ class FixScopeManager:
     def _freeze_new(self) -> FixScope:
         record = self.ledger.last_answer
         if not record or not record.get("found") or not record.get("path_subgraph_file"):
-            # A partial answer names a gap, not a proven route: never freeze it.
             raise _Refusal(
                 PARTIAL_ANSWER if record and record.get("partial") else NO_ANSWER
             )
         if self.repository is None:
             raise _Refusal(NO_REPOSITORY)
         filename = record["path_subgraph_file"]
-        # The file name must be inside the session directory.
         if not isinstance(filename, str) or not filename or Path(filename).name != filename:
             raise _Refusal(PATH_MISSING)
         source = Path(self.ledger.directory) / filename
         if not source.is_file():
             raise _Refusal(PATH_MISSING)
-        # Private copy first: the copy is what is checked and read, so
-        # tampering with the original after the freeze changes nothing.
         workdir = tempfile.mkdtemp(prefix="karto-fix-scope-")
         copy = Path(workdir) / filename
         shutil.copyfile(source, copy)
@@ -666,21 +537,18 @@ class FixScopeManager:
             raise _Refusal(DIGEST_MISMATCH)
         nodes = _read_nodes(copy)
 
-        # The app repository must be proven by the path's own records, and
-        # every repository named must be configured (app or config; config
-        # nodes freeze as context-only below).
         owner_repo = self.repository
         repos = set()
         for node in nodes:
             repo = node["props"].get("repo")
             if node["type"] == "PullRequest" and repo is None:
                 shutil.rmtree(workdir, ignore_errors=True)
-                raise _Refusal(MULTI_REPO)  # provenance ambiguous
+                raise _Refusal(MULTI_REPO)
             if repo is not None:
                 repos.add(str(repo).lower())
         if owner_repo not in repos or not repos <= set(self.repositories):
             shutil.rmtree(workdir, ignore_errors=True)
-            raise _Refusal(MULTI_REPO)  # foreign, config-only or unproven
+            raise _Refusal(MULTI_REPO)
 
         for node in nodes:
             node["role"] = self._role(node)
@@ -723,18 +591,6 @@ class FixScopeManager:
     def _allowed(
         self, scope: FixScope, nodes: list[dict[str, Any]], owner: str, repo: str
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """The fix-phase dependency set with exact targets (spec stage 2), plus
-        the checker-private discovery entries.
-
-        The path's own resources (the PR, its commits/files/diff, the commits,
-        the pods and the alerts) plus the documented dependencies: the merge
-        commit's first parent (``get_commit`` with ``sha: "<merge>^1"``) and
-        file contents at the merge commit, its first parent and the base
-        branch, for the files the PR touched. The ``path`` and learned-``sha``
-        sets are the scope's own sets, so targets learned from an allowed read
-        are matched exactly from then on. Config-repository nodes are
-        context-only: no read targets them (v1).
-        """
         base_refs: set[str] = set()
         shas: set[str] = set()
         pull_numbers: set[str] = set()
@@ -752,7 +608,6 @@ class FixScopeManager:
                     base_refs.add(base_ref)
         refs = set(shas) | base_refs
         allowed: list[dict[str, Any]] = [
-            # the path's pull requests: details, commits, files and diff
             {
                 "server": self.repo_server,
                 "tool": "pull_request_read",
@@ -763,7 +618,6 @@ class FixScopeManager:
                     "pullNumber": pull_numbers,
                 },
             },
-            # the path's commits and their first parents
             {
                 "server": self.repo_server,
                 "tool": "get_commit",
@@ -773,7 +627,6 @@ class FixScopeManager:
                     "sha": {_norm("sha", s) for s in shas},
                 },
             },
-            # the commits the pull request lists (learned from get_commits)
             {
                 "server": self.repo_server,
                 "tool": "get_commit",
@@ -783,8 +636,6 @@ class FixScopeManager:
                     "sha": scope.extra_commits,
                 },
             },
-            # file contents at the merge commit, its first parent and the base
-            # branch, for the files the PR touched (learned)
             {
                 "server": self.repo_server,
                 "tool": "get_file_contents",
@@ -854,17 +705,6 @@ class FixScopeManager:
                             "args": {"operation": {"get"}, "rule_uid": {rule_uid}},
                         }
                     )
-        # Workload-bound pod and event reads for a Deployment restart target so
-        # post-action health checks can find the replacement Pod (different name
-        # from the deleted path Pod) and check its events. They are checker-only
-        # entries, never public scope reads: `pods_get` on the deleted path Pod
-        # cannot discover the replacement's generated name. The executable
-        # restart is a Pod delete, which recreates the Pod from the same
-        # ReplicaSet template, so the frozen pod-template-hash labelSelector
-        # names the replacement; the checker additionally publishes only rows
-        # whose owner derives this exact Deployment. Cluster-wide pods_list,
-        # every other namespace, unbound selectors and extra arguments stay
-        # refused.
         pod_server = self.mapper.mappings.producers.get("Pod")
         checker_allowed: list[dict[str, Any]] = []
         for namespace in self._restart_namespaces(scope):
@@ -924,7 +764,6 @@ class FixScopeManager:
 
     @staticmethod
     def _restart_namespaces(scope: FixScope) -> list[str]:
-        """The namespaces of the scope's Deployment restart targets."""
         return sorted(
             {
                 target["namespace"]
@@ -936,11 +775,7 @@ class FixScopeManager:
             }
         )
 
-    # -- views ------------------------------------------------------------
-
     def _role(self, node: dict[str, Any]) -> str:
-        """Node role in the fix: config-repository nodes are context-only
-        whatever their type (v1); everything else follows the type table."""
         if self._is_config_node(node):
             return "context"
         return ROLES.get(node["type"], "context")
@@ -962,8 +797,6 @@ class FixScopeManager:
             args: dict[str, Any] = {}
             for name, values in entry["args"].items():
                 if name == "logql" and isinstance(values, dict):
-                    # The Loki entry stores required selector labels, not a
-                    # value set: show the selector the agent must bind.
                     args[name] = (
                         "stream selector must bind "
                         + ", ".join(f'{k}="{v}"' for k, v in sorted(
@@ -975,8 +808,6 @@ class FixScopeManager:
                     args[name] = sorted(values)
                 elif name == "path":
                     args[name] = "<filenames from this pull request's structured get_files records>"
-            # An entry with no target beyond the pinned owner/repo names
-            # nothing exact and is not shown.
             if not any(name not in ("owner", "repo") for name in args):
                 continue
             out.append({"server": entry["server"], "tool": entry["tool"], "args": args})
@@ -1017,13 +848,6 @@ def _node_views(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def register_fix_scope(proxy: Any, manager: FixScopeManager) -> Any:
-    """Register ``fix_scope`` as a local tool on the runtime proxy.
-
-    Like ``graph_path`` it is exempt from the write policy only as this
-    function object, and its arguments go through the local-tool argument
-    guard (a fixed message, never FastMCP's input echo).
-    """
-
     @proxy.tool(name="fix_scope", description=FIX_SCOPE_DESCRIPTION)
     async def fix_scope(
         scope_id: str | None = None, generation: int | None = None

@@ -31,7 +31,6 @@ ROUTES_FILE = "routes.jsonl"
 RUN_ID = re.compile(r"[0-9a-f]{32}")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
-# Read bounds: at most this many runs, records per run and fields per shape.
 MAX_RUNS = 200
 MAX_SCAN = 10000
 MAX_FILE_BYTES = 1024 * 1024
@@ -58,16 +57,11 @@ class PastRoutesError(ValueError):
     """The tool inputs were invalid. The values are never echoed."""
 
 
-# -- shape extraction ----------------------------------------------------
-
-
 def _shape_hint(entry: Any) -> dict[str, Any] | None:
-    """One hint as shape: the kind and the missing type, join rule and
-    producing server — never the hint text, keys or join values."""
     if not isinstance(entry, dict):
         return None
     if "past_route" in entry or "suggestion" in entry:
-        return None  # a suggestion from this module, not a hint met
+        return None
     if "candidates" in entry:
         out = {"kind": "missing_start"}
     elif "from" in entry:
@@ -101,8 +95,6 @@ def route_shape(record: Any) -> dict[str, Any] | None:
             return None
         types.append(node["type"])
     start: dict[str, Any] = {"type": types[0]}
-    # The alert or rule name is part of the shape (Decision 25); the rest of
-    # an Alert key (namespace, pod) is record data and is never kept.
     key = nodes[0].get("key")
     if types[0] == "Alert" and isinstance(key, str) and key:
         name = key.split("/", 1)[0]
@@ -142,11 +134,8 @@ def route_shape(record: Any) -> dict[str, Any] | None:
             value = missing.get(name)
             if isinstance(value, str):
                 entry[name] = value
-        # The named missing record is the most valuable hint: keep it first.
         if entry not in hints:
             hints.insert(0, entry)
-    # Ancillary hints beyond the retention cap are summarised away, never
-    # the route itself: a replica fleet must still teach its shape.
     hints = hints[:MAX_HINTS]
     candidate = {
         "schema_version": ROUTE_SCHEMA_VERSION,
@@ -161,9 +150,6 @@ def route_shape(record: Any) -> dict[str, Any] | None:
     if isinstance(answered_at, str):
         candidate["recorded_at"] = answered_at
     return parse_shape(candidate)
-
-
-# -- shape validation (lines on disk are untrusted) ----------------------
 
 
 def _text(value: Any) -> str | None:
@@ -190,7 +176,6 @@ def parse_shape(obj: Any) -> dict[str, Any] | None:
     if start_type is None or not _NAME.fullmatch(start_type):
         return None
     name = start_raw.get("name")
-    # A rule name is meaningful only for an Alert start (Decision 25).
     if name is not None and (_text(name) is None or start_type != "Alert"):
         return None
     types_raw = obj.get("types")
@@ -201,8 +186,6 @@ def parse_shape(obj: Any) -> dict[str, Any] | None:
     ):
         return None
     steps_raw = obj.get("steps")
-    # Internally consistent or corrupt: one step per hop of the type
-    # sequence, and the sequence starts at the declared start type.
     if not isinstance(steps_raw, list) or len(steps_raw) != len(types_raw) - 1:
         return None
     if types_raw[0] != start_type:
@@ -285,9 +268,6 @@ def group_key(shape: dict[str, Any]) -> str:
     )
 
 
-# -- per-run reader ------------------------------------------------------
-
-
 def _read(directory: Path, name: str, limit: int) -> bytes:
     directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
@@ -322,7 +302,6 @@ def read_run_routes(directory: Path) -> tuple[list[dict[str, Any]], list[str]]:
     chunks = data.splitlines()
     for chunk in chunks[:MAX_ROUTES]:
         try:
-            # Per line: one undecodable line costs one record, not the run.
             shape = parse_shape(json.loads(chunk))
         except (ValueError, RecursionError):
             shape = None
@@ -337,9 +316,6 @@ def read_run_routes(directory: Path) -> tuple[list[dict[str, Any]], list[str]]:
             f"{ROUTES_FILE}: {skipped} corrupt or unsupported record(s); skipped"
         )
     return shapes, notes
-
-
-# -- startup index -------------------------------------------------------
 
 
 def run_directories(
@@ -466,9 +442,6 @@ class RoutesIndex:
         """How many past runs hold exactly this route shape."""
         group = self.groups.get(group_key(shape))
         return group.count if group is not None else 0
-
-
-# -- the past_routes tool ------------------------------------------------
 
 
 class PastRoutesTool:

@@ -30,7 +30,6 @@ from contextvars import ContextVar, Token
 from typing import Any
 from urllib.parse import quote, quote_plus
 
-# "auth" only as a whole word part, so author and authored_at survive.
 SECRET_FIELD_RE = re.compile(
     r"key|token|passw|pwd|secret|credential|authorization|(?:^|[_-])auth(?:$|[_-])",
     re.IGNORECASE,
@@ -78,31 +77,18 @@ _PROMETHEUS_METRIC_SUFFIXES = (
     "_created",
 )
 _FILE_EXT_RE = re.compile(r"\.[a-z][a-z0-9]{0,9}(?![A-Za-z0-9+/=_-])")
-# The two container series the grafana mapping reviews
-# (mappings/grafana.yaml): their names survive redaction in the Prometheus
-# ``__name__`` label only, never as an ordinary value.
 REVIEWED_METRIC_NAMES = frozenset({
     "container_memory_working_set_bytes",
     "container_cpu_usage_seconds_total",
 })
 
-# The owner/branch path of a standard merge first line is public repo structure
-# the mapper needs to recognise the merge convention; the entropy heuristic
-# must not erase it. Explicit credential patterns still apply to the token.
 _MERGE_LINE_RE = re.compile(r"^(Merge pull request #\d+ from )([^/\s]+/\S+)$")
 
 REDACTED = "[REDACTED]"
 
-# Every credential (proxy.yaml ${VAR} values, page tokens, legacy store rows)
-# must be at least this long; a shorter one is refused before it is forwarded
-# (config._resolve_headers), because scrubbing a 1-7 character string exactly
-# would also erase ordinary text.
 MIN_CREDENTIAL = 8
 MIN_KNOWN_SECRET = MIN_CREDENTIAL
 _MAX_MINTED_IDS = 4096
-# Forwarded-call credentials rotate without bound. They are kept forever in
-# immutable chunked buckets: a bucket is compiled once when full and never
-# rebuilt, so registration cost stays flat while no seen value is ever lost.
 _FORWARDED_CHUNK = 64
 _known_lock = threading.Lock()
 _known: set[str] = set()
@@ -112,8 +98,6 @@ _forwarded_buckets: list[re.Pattern[str]] = []
 _forwarded_open: list[str] = []
 _forwarded_open_count = 0
 _forwarded_open_re: re.Pattern[str] | None = None
-# Patterns pinned by the in-flight call (CallRecorder.on_call_tool), so a
-# call's own credential is scrubbed until its processing finishes.
 _pinned_call_patterns: ContextVar[list[re.Pattern[str]] | None] = ContextVar(
     "redact_pinned_call_patterns", default=None
 )
@@ -122,11 +106,6 @@ _previous_factory: Any = None
 
 
 def _variants(value: str) -> set[str]:
-    """The literal value plus the reversible forms real transports emit:
-    JSON/repr escaping, URL encoding (percent and plus) and base64 (standard
-    and URL-safe, padded and unpadded). A credential split across fragments,
-    embedded inside a larger encoded blob or transformed otherwise is outside
-    exact matching."""
     raw = value.encode("utf-8")
     b64 = base64.b64encode(raw).decode("ascii")
     url64 = base64.urlsafe_b64encode(raw).decode("ascii")
@@ -242,8 +221,6 @@ def _scrub_longest_first(patterns: list[re.Pattern[str]], text: str) -> str:
         spans.extend(match.span() for match in pattern.finditer(text))
     if not spans:
         return text
-    # Leftmost-longest across every bucket: a registered superstring is
-    # redacted whole, never as a shorter prefix plus a leaked suffix.
     spans.sort(key=lambda span: (span[0], -span[1]))
     pieces = []
     pos = 0
@@ -278,8 +255,6 @@ def scrub_known(text: str) -> str:
 # pydantic validation errors echo the rejected input ("input_value=..."),
 # which for an upstream response is raw upstream data. It is never logged.
 _INPUT_VALUE_RE = re.compile(r"input_value=.*?, input_type=", re.DOTALL)
-# Loggers that parse upstream responses: their tracebacks are reduced to the
-# exception classes, never the upstream text they quote.
 _UPSTREAM_LOGGERS = ("mcp.", "httpx", "httpcore")
 
 
@@ -303,8 +278,6 @@ def _scrubbing_record_factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
         if clean != message:
             record.msg, record.args = clean, None
         if record.exc_info:
-            # Format the traceback now and drop the live exception, so no
-            # handler can re-render raw text later.
             if record.name.startswith(_UPSTREAM_LOGGERS):
                 record.exc_text = _exception_classes(record.exc_info[1])
             else:
@@ -319,7 +292,6 @@ def _scrubbing_record_factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
 
 
 def install_log_scrubber() -> None:
-    """Install the scrubbing log-record factory once; called at startup."""
     global _previous_factory
     with _known_lock:
         if _previous_factory is not None:
@@ -372,10 +344,6 @@ def _valid_name_segments(part: str) -> bool:
 
 
 def _is_k8s_object_name(value: str) -> bool:
-    """A DNS-1123 subdomain, optionally prefixed ``<namespace>/``, with the
-    separators and short segments real generated names have: at most 10
-    characters for a segment containing a digit (pod-template hashes, pod
-    suffixes, job timestamps), at most 20 for an all-letter segment."""
     if "/" in value:
         namespace, _, name = value.partition("/")
         if _K8S_LABEL_RE.fullmatch(namespace) is None:
@@ -393,7 +361,6 @@ def _is_k8s_object_name(value: str) -> bool:
 
 
 def _is_prometheus_metric_name(value: str) -> bool:
-    """Recognize reviewed metrics or bounded letter words with a metric suffix."""
     if value in REVIEWED_METRIC_NAMES:
         return True
     if (
@@ -415,9 +382,6 @@ def _is_prometheus_metric_name(value: str) -> bool:
 
 
 def _is_path_like(value: str, *, has_extension: bool = False) -> bool:
-    """A relative slash-separated path whose segments each pass the existing
-    name rules (DNS-1123 label/name bounds and segment-length limits), with an
-    optional single trailing slash for directory paths."""
     if "/" not in value or len(value) > 253:
         return False
     trailing = value.endswith("/")
@@ -442,11 +406,6 @@ def _is_path_like(value: str, *, has_extension: bool = False) -> bool:
 def _high_entropy(value: str) -> bool:
     if len(value) < 32 or not _TOKEN_CHARS_RE.fullmatch(value):
         return False
-    # Kubernetes object names and relative repo paths are public structure;
-    # exempt from the entropy heuristic only. Ceiling: a credential shaped
-    # exactly like a DNS name or path passes here (all-letter segments <= 20
-    # chars, segments containing a digit <= 10); only the explicit credential
-    # patterns and registered known secrets catch it.
     if _is_k8s_object_name(value) or _is_path_like(value):
         return False
     if not any(ch.isalpha() for ch in value):
@@ -465,8 +424,6 @@ def _looks_like_secret(value: str, *, allow_entropy: bool = False) -> bool:
     stripped = value.strip()
     if _is_join_key(stripped) or _is_minted_id(stripped):
         return False
-    # ``allow_entropy`` exempts the reviewed metric names (and only those)
-    # from the entropy heuristic; credential patterns above always win.
     return False if allow_entropy else _high_entropy(stripped)
 
 
@@ -515,10 +472,6 @@ def redact(value: Any) -> Any:
                 continue
             if isinstance(name, str):
                 name = scrub_known(name)
-            # Exact known-secret scrubbing runs first and wins over every
-            # exemption: the preserved metric name is scrubbed, and the
-            # redaction marker in it then blocks the metric at the mapper's
-            # key check, as it does for other key fields.
             cleaned[name] = scrub_known(item) if keep_metric else redact(item)
         return cleaned
     if isinstance(value, list):

@@ -34,8 +34,6 @@ async def run(args):
                 viewer.reader.attach_loop(asyncio.get_running_loop())
                 print("Session viewer: " + viewer_url(*viewer.address), flush=True)
             async with Client(runtime.proxy) as client:
-                # A single upstream's tools are exposed without the server
-                # prefix (the proxy attributes them to the sole server).
                 await client.call_tool("resources_get", {
                     "apiVersion": "longhorn.io/v1beta2", "kind": "Volume",
                     "namespace": "longhorn-system", "name": "pvc-6b1f2d8e",

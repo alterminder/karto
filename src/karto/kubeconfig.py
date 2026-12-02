@@ -122,7 +122,6 @@ def _check_auth_plugins(ctx_name: str, user: dict[str, Any]) -> None:
     if exec_cfg:
         cmd_label = "unknown"
         if isinstance(exec_cfg, dict) and exec_cfg.get("command"):
-            # Only the command basename, never args or env (may hold credentials).
             cmd_label = Path(str(exec_cfg["command"])).name
         raise KubeconfigError(
             f"context {ctx_name!r} uses an exec credential plugin ({cmd_label}); "
@@ -213,7 +212,6 @@ def prepare_kubeconfig_dict(
     if isinstance(user_name, str) and user_name:
         user = copy.deepcopy(_find_named(data.get("users"), user_name, "user"))
 
-    # Fail fast on unsupported auth plugins before reading any external files.
     _check_auth_plugins(selected_context, user)
 
     _inline_b64(
@@ -300,7 +298,6 @@ def prepare_kubeconfig_file(
     fd, tmp_name = tempfile.mkstemp(prefix=".kubeconfig-", dir=dst.parent)
     tmp_path = Path(tmp_name)
     try:
-        # Restrict permissions before writing any certificate or token material.
         os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             yaml.safe_dump(prepared, handle, sort_keys=False)

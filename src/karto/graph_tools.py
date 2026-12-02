@@ -1,14 +1,3 @@
-"""The local, read-only session-graph tools: ``graph_path`` and
-``graph_neighbours``.
-
-``graph_path`` answers a question as a shortest path over the session graph,
-in both directions and never through ``OBSERVED`` edges, reusing
-``graph.bounded_shortest_path``; every answer is written to the evidence ledger by the proxy.
-``graph_neighbours`` lists the links around one record. Both only read: each
-statement is planned and rejected unless Relate reports it as a read, and the
-proxy never fetches anything itself.
-"""
-
 from __future__ import annotations
 
 import re
@@ -39,12 +28,6 @@ HARD_MAX_DEPTH = 2
 DEFAULT_NEIGHBOUR_LIMIT = 25
 HARD_MAX_LIMIT = 100
 
-# The partial-chain rule, quoted in the tool description and the answers:
-# the longest chain from start toward the target (every step strictly closer
-# to the target type in the join rules, both directions, never through
-# OBSERVED, within max_hops); ties go to the chain whose last node is closest
-# to the target type, then to the lexicographically smallest chain (nodes by
-# type then key), then to the stable edge order (stored edge identities).
 SELECTION_RULE = (
     "the longest chain from start toward the target (every step strictly "
     "closer to the target type in the join rules); ties: the last node "
@@ -64,7 +47,6 @@ class GraphPathError(ValueError):
 
 
 def parse_node_ref(value: Any, field: str) -> tuple[str, str]:
-    """Accept ``{"type": ..., "key": ...}`` or the string ``"Type:key"``."""
     if isinstance(value, dict):
         label, key = value.get("type"), value.get("key")
         if isinstance(label, str) and label and isinstance(key, str) and key:
@@ -73,7 +55,6 @@ def parse_node_ref(value: Any, field: str) -> tuple[str, str]:
         label, key = value.split(":", 1)
         if label and key:
             return label, key
-    # Never echo the value: it is agent input and may hold a secret.
     raise GraphPathError(f"{field} must be {{'type','key'}} or 'Type:key'")
 
 
@@ -96,15 +77,10 @@ def _node_ref(label: str, key: str) -> dict[str, str]:
 
 
 def _abbrev(value: str) -> str:
-    """A short display name for a join value: long values (a commit SHA) are
-    cut to seven characters with an ellipsis, like the Mermaid labels."""
     return value if len(value) <= 24 else value[:7] + "\u2026"
 
 
 def type_distances(pairs: Iterable[tuple[str, str]], target: str) -> dict[str, int]:
-    """Each node type's distance to ``target`` in the join-rule type graph
-    (an undirected edge per join rule). Types outside the graph are absent
-    (infinite distance)."""
     adjacency: dict[str, set[str]] = {}
     for left, right in pairs:
         adjacency.setdefault(left, set()).add(right)
@@ -129,19 +105,6 @@ def select_partial(
     distances: Mapping[str, int],
     max_hops: int,
 ) -> tuple[list[tuple[str, str]], list[PathEdge]]:
-    """The partial chain: the reachable part of the route toward the target.
-
-    Candidates are the routes from ``start`` over ``adjacency`` (both
-    directions, never through OBSERVED, at most ``max_hops`` hops) in which
-    every step strictly decreases the node type's distance to ``end_label``
-    in the join rules (a chain toward the target; the start-only route always
-    qualifies). The winner is the longest route, then the one whose last node
-    is closest to the target type, then the lexicographically smallest route:
-    node sequences by ``(type, key)``, then the stored edge identities. The
-    search is a full route search over the eligible steps (a DAG: distances
-    only decrease), so converging routes are never lost to a single-parent
-    tree and the result never depends on fetch order.
-    """
     route_key: dict[
         tuple[tuple[str, str], int], tuple[list[tuple[str, str]], list[PathEdge]]
     ] = {}
@@ -184,22 +147,11 @@ _SHA = re.compile(r"[0-9a-f]{8,64}")
 # (quotes, brackets, pipes, #, <, >, &, newlines, non-ASCII) becomes a Mermaid
 # entity code ``#<codepoint>;``, so upstream keys cannot end the label or
 # inject markup.
-#
-# The encoding targets Mermaid's default flowchart mode (htmlLabels on), where
-# entity codes and the ``<br/>`` line break render as text. With
-# ``flowchart.htmlLabels: false``, Mermaid 10 shows the entities literally
-# (``caf&#233;``); Mermaid 11 renders them in both modes.
 _MERMAID_SAFE = re.compile(r"[A-Za-z0-9 _.:/@+=,-]")
-# Display labels are cut to this many characters (ellipsis included); the
-# full keys stay in the result's ``nodes``. With at most HARD_MAX_HOPS + 1
-# nodes and the worst-case entity expansion (9 characters per code point) a
-# diagram stays near 20 KB, well under Mermaid's default maxTextSize of 50,000.
 MAX_LABEL_CHARS = 80
 
 
 def mermaid_text(value: Any, limit: int = MAX_LABEL_CHARS) -> str:
-    """Encode text for use inside a double-quoted Mermaid label, cut to
-    ``limit`` characters with an ellipsis."""
     text = str(value)
     if len(text) > limit:
         text = text[: limit - 1] + "\u2026"
@@ -207,8 +159,6 @@ def mermaid_text(value: Any, limit: int = MAX_LABEL_CHARS) -> str:
 
 
 def path_mermaid(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> str:
-    """A left-to-right flowchart of a found path: generated ids, quoted labels,
-    edges in their stored direction, join edges dashed."""
     lines = ["flowchart LR"]
     ids: dict[tuple[str, str], str] = {}
     for index, node in enumerate(nodes):
@@ -216,7 +166,6 @@ def path_mermaid(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> st
         ids[(node["type"], node["key"])] = node_id
         key = node["key"]
         if node["type"] == "Commit" and "@" in key:
-            # Repository-qualified key: keep the repository, shorten the SHA.
             repo, _, sha = key.rpartition("@")
             key = f"{repo}@{sha[:7]}" if _SHA.fullmatch(sha) else key
         elif node["type"] == "ImageTag":
@@ -238,12 +187,6 @@ def path_mermaid(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> st
 
 
 class _GraphReads:
-    """Shared read-only enrichment for the session-graph tools.
-
-    Every lookup is planned read-only (graph.py) and checked against the
-    query deadline on the thread that owns the session graph.
-    """
-
     def __init__(
         self,
         graph: SessionGraph,
@@ -257,17 +200,11 @@ class _GraphReads:
 
     def _check_deadline(self, deadline: float) -> None:
         # Cooperative granularity: one native Relate lookup cannot be
-        # interrupted and may overshoot the deadline until it returns. The
-        # check after each bounded lookup turns a known-overdue answer into a
-        # timeout instead of presenting it as a success or an ordinary no-path.
+        # interrupted and may overshoot the deadline until it returns.
         if time.monotonic() > deadline:
             raise QueryTimeout(f"query timed out after {self.query_timeout:g}s")
 
     def _check_type(self, label: str, field: str) -> None:
-        # Reuse the graph's name validator: a label expression such as A`|`B
-        # must never reach Cypher. Only types the mapping files produce are
-        # queryable. Errors never echo the value: name syntax alone would let
-        # a credential-looking type (ghp_...) through to logs and the ledger.
         try:
             _checked_name(label, "label")
         except ValueError:
@@ -399,8 +336,6 @@ class _GraphReads:
 
 
 class GraphPathTool(_GraphReads):
-    """One read-only path tool bound to a session graph, mapper and ledger."""
-
     def __init__(
         self,
         graph: SessionGraph,
@@ -413,11 +348,7 @@ class GraphPathTool(_GraphReads):
     ) -> None:
         super().__init__(graph, mapper, query_timeout=query_timeout)
         self.ledger = ledger
-        # Stage 2: every new answer_path record ends the fix scope instead of
-        # widening it (fix_scope.py).
         self.scope_manager = scope_manager
-        # Cut 9: the startup routes index (routes.py); one past_route
-        # suggestion may be added to a missing-start or dangling hint.
         self.routes = routes
 
     def __call__(
@@ -437,8 +368,6 @@ class GraphPathTool(_GraphReads):
             if not isinstance(end_type, str) or not end_type:
                 raise GraphPathError("end_type must be a non-empty node type")
             end_label, end_key = end_type, None
-        # Both labels are interpolated into Cypher backticks by the traversal,
-        # so check them before any query runs.
         self._check_type(start_label, "start")
         self._check_type(end_label, "end")
         if not isinstance(max_hops, int) or max_hops < 1:
@@ -447,8 +376,6 @@ class GraphPathTool(_GraphReads):
         redacted_question = (
             redact_text(question) if isinstance(question, str) else None
         )
-        # Old short keys (a Commit "<sha>", a PullRequest "<n>") resolve as
-        # unique candidates of the repository-qualified keys.
         start_key = self._resolve_key(start_label, start_key)
         if end_key is not None:
             end_key = self._resolve_key(end_label, end_key)
@@ -470,11 +397,6 @@ class GraphPathTool(_GraphReads):
             }
 
         if self.ledger is not None:
-            # Identities that resolve against the mapped, already-redacted graph
-            # are trusted and kept verbatim, as are summaries composed only from
-            # those path records. Only an unresolved agent-supplied reference is
-            # redacted before it is persisted; the free-text question is always
-            # redacted. The in-memory answer keeps the real lookup values.
             ledger_answer = dict(answer)
             safe_start = self._ledger_key(start_label, start_key)
             safe_end = self._ledger_key(end_label, end_key) if end_key is not None else None
@@ -503,17 +425,12 @@ class GraphPathTool(_GraphReads):
         return answer
 
     def _ledger_key(self, label: str, key: str) -> str:
-        # A key that names a real node in the redacted graph is a trusted
-        # identity; an unresolved agent-supplied reference is redacted.
         if self._node_exists(label, key):
             return key
         return redact_text(key)
 
 
     def _resolve_key(self, label: str, key: str) -> str:
-        """Exact match first; an old short key resolves as a candidate of the
-        repository-qualified keys ("owner/repo@sha", "owner/repo#number") when
-        exactly one node's key ends with its separator plus the short key."""
         if self._node_exists(label, key):
             return key
         separator = _REPO_KEY_SEPARATORS.get(label)
@@ -526,7 +443,6 @@ class GraphPathTool(_GraphReads):
             {row["key"] for row in rows if row["key"].endswith(separator + key)}
         )
         return matches[0] if len(matches) == 1 else key
-    # -- query execution -------------------------------------------------
 
     def _execute(
         self,
@@ -536,10 +452,6 @@ class GraphPathTool(_GraphReads):
         end_key: str | None,
         max_hops: int,
     ) -> dict[str, Any]:
-        # The session graph stays in memory (thread-affine, per-connection), so
-        # the query runs on its owning thread as a bounded traversal with
-        # cooperative deadline checks, not one uninterruptible native call and
-        # not a durable file store.
         deadline = time.monotonic() + self.query_timeout
         return self._query(
             self.graph.db,
@@ -577,8 +489,6 @@ class GraphPathTool(_GraphReads):
             start_exists = self._node_exists(start_label, start_key)
             if start_exists:
                 hints = self._hints(db, start_label, start_key, deadline)
-                # Every dangling hint is matched on its own (REVIEW.md: an
-                # unrelated first hint must not suppress a useful later one).
                 for hint in list(hints):
                     if not isinstance(hint.get("type"), str):
                         continue
@@ -643,7 +553,6 @@ class GraphPathTool(_GraphReads):
             answer["events"] = events
         return answer
 
-    # -- bounded traversal -----------------------------------------------
 
     def _summary(self, nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> str:
         chain = " -> ".join(f"{node['type']} {node['key']}" for node in nodes)
@@ -655,13 +564,6 @@ class GraphPathTool(_GraphReads):
         nodes: list[dict[str, Any]],
         deadline: float,
     ) -> list[dict[str, Any]]:
-        """The Kubernetes Events joined to a Pod endpoint of the chain. The
-        Event that explains a restart sits beside the Pod, not on the shortest
-        route to the commit/PR, so a Pod-anchored path would otherwise drop it.
-        Attach each Event directly linked by a stored EVENT_ON edge to a Pod at
-        either end of the chain (never an Event already on the chain), with its
-        node and edge receipts. Only edges the mapper wrote are read: no link
-        is invented."""
         if not nodes:
             return []
         on_chain = {(node["type"], node["key"]) for node in nodes}
@@ -693,13 +595,6 @@ class GraphPathTool(_GraphReads):
     def _derive_image_tag_times(
         self, nodes: list[dict[str, Any]], edges: list[dict[str, Any]]
     ) -> None:
-        """An ImageTag carries no source time of its own; borrow the created
-        time of the ImageDigest it resolved to on THIS path (its adjacent
-        RESOLVES_TO neighbour). That digest, the resolution edge and the
-        registry receipt are part of the path, so the borrowed time keeps its
-        supporting evidence and freezes with it. A tag with no resolved digest
-        on the path, or with more than one, keeps no time (unknown) — never a
-        call time, and never an unrelated resolution's time."""
         by_ref = {(node["type"], node["key"]): node for node in nodes}
         resolved: dict[tuple[str, str], set[tuple[str, str]]] = {}
         for edge in edges:
@@ -722,7 +617,6 @@ class GraphPathTool(_GraphReads):
                 node["time"] = digest["time"]
                 node["time_meaning"] = digest.get("time_meaning") or "created_at"
 
-    # -- partial answer ----------------------------------------------------
 
     def _partial(
         self,
@@ -734,11 +628,6 @@ class GraphPathTool(_GraphReads):
         max_hops: int,
         deadline: float,
     ) -> dict[str, Any]:
-        """The reachable part of the route toward the target: the chain from
-        ``select_partial`` enriched like a found path (nodes, edges with their
-        call receipts, source-time order, a Mermaid diagram) and the first
-        missing record named at its end. The chain selection rule is
-        ``SELECTION_RULE``."""
         distances = type_distances(self._join_pairs(), end_label)
         chain, chain_edges = select_partial(
             adjacency, start, end_label, distances, max_hops
@@ -794,11 +683,6 @@ class GraphPathTool(_GraphReads):
         max_hops: int,
         deadline: float,
     ) -> dict[str, Any]:
-        """The first missing record at the chain's end: the nearest dangling
-        join toward the target type, else the asked-for record itself when it
-        is not in the fetched data, else the reach limit. Display names use
-        the resolved (already-redacted) identity or the join value; an
-        unresolved agent-supplied key is redacted before anything persists."""
         last_label, last_key = end_node
         from_ref = _node_ref(last_label, last_key)
         best: tuple[tuple[float, str, str], Any] | None = None
@@ -858,24 +742,16 @@ class GraphPathTool(_GraphReads):
             out["value"] = value
         return out
 
-    # -- hints -----------------------------------------------------------
 
     def _past_suggestion(
         self, start_label: str, start_key: str, target_type: str | None = None
     ) -> dict[str, Any] | None:
-        """One ``past_route`` suggestion (Cut 9), clearly labelled as a
-        suggestion: the next type past runs fetched and the tool that
-        produced it, from route shapes only. Added only when a matching
-        past route exists; a past link is never presented as a cause."""
         if self.routes is None:
             return None
         name = start_key.split("/", 1)[0] if start_label == "Alert" else None
         for group in self.routes.match(start_label, name):
             types, steps = list(group.types), list(group.steps)
             if target_type is not None:
-                # A dangling hint: the missing type itself, as past runs
-                # fetched it. A past route that never fetched it suggests
-                # nothing; any matching route counts, not only the top one.
                 if target_type not in types or types.index(target_type) == 0:
                     continue
                 index = types.index(target_type)
@@ -942,17 +818,11 @@ class GraphPathTool(_GraphReads):
     def _start_hints(
         self, db: relate.Connection, label: str, key: str
     ) -> list[dict[str, Any]]:
-        """The start record is not in the graph: name the keys that are, so
-        an agent that guessed a key (``Alert:CheckoutHigh5xx``) can retry
-        with the real one. The agent's key is never echoed (it may hold a
-        secret and hints reach the ledger); the candidates are graph keys,
-        already mapped and redacted."""
         rows = read_only_rows(
             db, f"MATCH (n:`{label}`) RETURN n.key AS key ORDER BY n.key"
         )
         keys = [row["key"] for row in rows]
         needle = key.lower()
-        # Keys that contain the guess first, capped; no fuzzy matching.
         keys = sorted(keys, key=lambda k: needle not in k.lower())[:MAX_START_CANDIDATES]
         produced_by = self.mapper.mappings.producers.get(label, "unknown")
         if not keys:
@@ -1011,12 +881,6 @@ GRAPH_PATH_ARGS_ERROR = (
 
 
 def register_graph_path(proxy: Any, tool: GraphPathTool) -> Any:
-    """Register ``graph_path`` as a local tool.
-
-    It carries no upstream prefix, so ``CallRecorder`` treats it as local and
-    never records it as an upstream call.
-    """
-
     @proxy.tool(
         name="graph_path",
         description=(
@@ -1065,13 +929,6 @@ def register_graph_path(proxy: Any, tool: GraphPathTool) -> Any:
 
 
 class GraphNeighboursTool(_GraphReads):
-    """One read-only neighbours tool: the links around one record.
-
-    Bounded breadth-first expansion over the same neighbour reads as
-    ``graph_path``, never through ``OBSERVED``, with cooperative deadline
-    checks on the owning thread.
-    """
-
     def __call__(
         self,
         record: Any,
@@ -1082,8 +939,6 @@ class GraphNeighboursTool(_GraphReads):
     ) -> dict[str, Any]:
         label, key = parse_node_ref(record, "record")
         self._check_type(label, "record")
-        # Out-of-range values are refused, never silently clamped (a bool is
-        # an int in Python and must not pass as 1).
         if (
             isinstance(depth, bool)
             or not isinstance(depth, int)
@@ -1116,8 +971,6 @@ class GraphNeighboursTool(_GraphReads):
             )
         types = set()
         for name in edge_types:
-            # The names reach Cypher backticks through _neighbors filtering,
-            # so apply the same name validator as node types.
             try:
                 _checked_name(name, "relationship type")
             except ValueError:
@@ -1169,14 +1022,11 @@ class GraphNeighboursTool(_GraphReads):
                     key=_link_rank,
                 )
                 if len(links) >= HARD_MAX_LIMIT:
-                    # The read itself hit its LIMIT: more links may exist, so
-                    # a missing link is never proof of no link.
                     read_capped = True
                 self._check_deadline(deadline)
                 for neighbour, edge in links:
                     if neighbour == record:
                         continue
-                    # A node reached in one hop is never re-listed at depth 2.
                     if level > 1 and neighbour in first_level_seen:
                         continue
                     if not self._keep_edge(edge, node, types, direction):
@@ -1259,9 +1109,6 @@ class GraphNeighboursTool(_GraphReads):
     ) -> dict[str, Any]:
         view = self._edge(self.graph.db, edge, deadline)
         out = (edge.from_label, edge.from_key) == source
-        # Direction relative to the node the step was taken from: the record
-        # at depth 1, the intermediate at depth 2. The edge keeps its stored
-        # from/to, which is the authoritative direction.
         view["direction"] = "out" if out else "in"
         return view
 
@@ -1304,13 +1151,6 @@ def _link_rank(
 
 
 def register_graph_neighbours(proxy: Any, tool: GraphNeighboursTool) -> Any:
-    """Register ``graph_neighbours`` as a local tool.
-
-    It carries no upstream prefix, so ``CallRecorder`` treats it as local and
-    never records it as an upstream call; the write policy exempts
-    it only as this function object.
-    """
-
     @proxy.tool(
         name="graph_neighbours",
         description=(

@@ -67,8 +67,6 @@ class HomelabDemo(Demo):
 
     async def scenario(self):
         capture = self.capture
-        # Repository-qualified keys (config-lineage design): the capture's
-        # GitHub calls name this repository in their owner/repo arguments.
         repo = capture["repository"].lower()
         pod_key = "mcgp-demo/" + capture["checkout_pod"]
         freight_key = "mcgp/" + capture["freight"]

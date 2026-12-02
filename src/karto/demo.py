@@ -1,13 +1,3 @@
-"""``karto demo``: three questions, one graph, no model and no API key.
-
-A scripted client drives the real runtime (proxy + mapper + graph + ledger)
-against the replay stub upstreams. It asks the release question and the incident
-question from the README, prints the node/edge/join counts after every call, and
-writes the evidence ledger. It exits non-zero if any expected step fails.
-
-Everything is deterministic except the session UUID and call timestamps.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -27,7 +17,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-# Quiet the FastMCP banners in this process and in the stub subprocesses.
 os.environ.setdefault("FASTMCP_LOG_LEVEL", "CRITICAL")
 os.environ.setdefault("FASTMCP_SHOW_SERVER_BANNER", "false")
 os.environ.setdefault("FASTMCP_ENABLE_RICH_LOGGING", "false")
@@ -111,7 +100,6 @@ class Demo:
         )
 
     async def pause(self) -> None:
-        # With the viewer on, give the page time to show each step landing.
         if self.step_delay > 0:
             await asyncio.sleep(self.step_delay)
 
@@ -307,8 +295,6 @@ class Demo:
         if stats.exists():
             print(f"  join_stats.jsonl: {len(stats.read_text().splitlines())} rules")
         else:
-            # Written at close; answers.jsonl and the path files are already
-            # closed and final (each is closed before its digest is taken).
             print("  join_stats.jsonl: written when you quit")
         last_path = next(
             (r for r in reversed(records) if r["path_subgraph_file"]),
@@ -324,8 +310,6 @@ class Demo:
         async def scenario_with_viewer() -> None:
             nonlocal scenario_done
             if viewer is not None:
-                # The graph belongs to this loop's thread; viewer reads are
-                # scheduled onto it, never run on the HTTP handler threads.
                 viewer.reader.attach_loop(asyncio.get_running_loop())
             await self.scenario()
             if self.fixer:
@@ -335,7 +319,6 @@ class Demo:
                 await run_fixer_phase(self, self.fixer_binary)
             scenario_done = True
             if viewer is not None and not exit_after:
-                # The ledger and the handoff before the wait, not after Ctrl+C.
                 self.ledger_report()
                 print(
                     "\nDemo complete. The viewer keeps serving; press Ctrl+C to quit.",
@@ -395,8 +378,6 @@ def run_demo(
     exit_after: bool = True,
     fixer: bool = False,
 ) -> int:
-    """Run the replay. Programmatic defaults run headless (no viewer, no
-    pacing, exit at the end); the CLI passes the interactive defaults: viewer on, 1.5 s between steps, serve until Ctrl+C."""
     from .redact import install_log_scrubber
 
     install_log_scrubber()
@@ -437,7 +418,6 @@ def run_demo(
         from .connections import ConnectionsAPI
         from .viewer import start_viewer, viewer_url
 
-        # The fixture tiles are shown read-only: no store, no writes.
         viewer = start_viewer(
             demo.runtime,
             host=viewer_host,
@@ -480,12 +460,8 @@ _URL_QUERY = re.compile(r"(?:https?://|/)[^\s\"'`<>]*\?[^\s\"'`<>]+", re.IGNOREC
 
 
 def assert_export_safe(value: Any) -> None:
-    """Run the fixture privacy scan over an exported JSON object or text file."""
     if isinstance(value, dict):
         if str(value.get("kind", "")).lower() == "secret":
-            # A scalar resource reference such as refused-request arguments
-            # {"kind","name","namespace"} names a Secret without carrying its
-            # contents; real Secret objects always have metadata/data keys.
             assert set(value) <= {"kind", "name", "namespace"} and all(
                 isinstance(v, str) for v in value.values()
             ), "secret payload"
@@ -522,7 +498,6 @@ def assert_export_safe(value: Any) -> None:
             candidate = match.group()
             if re.fullmatch(
                 r"kubernetes_pods_list_in_namespace|pods_get_(?:checkout|grafana-mcp|kubernetes-mcp)-[0-9a-f]+-[a-z0-9]+"
-                # Fixed GitHub heading anchors used by the try-it path picker.
                 r"|graph-scoped-gateway-access-issue-token-and-scope-check"
                 r"|agentgateway-configuration-v170-sidecar",
                 candidate,
@@ -593,7 +568,6 @@ def _static_handoff(run_id: str, record: dict[str, Any] | None) -> dict[str, Any
 
 
 def _shape_scenario_connections(scenario_id: str, proj: dict[str, Any]) -> dict[str, Any]:
-    """Static Connections payload for one scenario (tiles cleaned of host paths)."""
     tiles = []
     for tile in proj.get("tiles", []):
         cleaned = dict(tile)
@@ -649,8 +623,6 @@ def export_static(
     config_path, _ = resolve_replay_config(config)
     out = Path(out_dir)
 
-    # Export and verify recorded scenarios first so digest drift or a missing
-    # --scenarios-dir fails fast before running the scripted demo.
     from .relate_static import export_relate_assets
 
     try:
@@ -676,9 +648,6 @@ def export_static(
         for scen_dir in discover_scenarios(resolved_scenarios):
             payload = export_scenario_frames(scen_dir, config=config_path)
             sid = payload["id"]
-            # Per-scenario Connections / Incidents tabs, built from the replayed
-            # ledger (seeded past runs included); the scripted demo keeps the
-            # root files.
             tabs = payload.pop("static_tabs", None)
             if isinstance(tabs, dict):
                 scenario_tab_outputs[f"scenarios/{sid}/connections.json"] = (
@@ -741,8 +710,6 @@ def export_static(
         else:
             raise ValueError("unknown demo scenario")
 
-        # Pin the exported run identity and call provenance so repeated exports
-        # of the same scenario produce byte-identical output files.
         runtime = demo.runtime
         runtime.run_id = det_run_id
         runtime.ledger.session_id = det_run_id
@@ -799,19 +766,14 @@ def export_static(
             "static": True,
             "scenario": scenario,
         }
-        # Named views over the scripted demo's final graph, computed before
-        # runtime.close() so the static page can highlight them without a server.
         scripted_views = demo.views
 
-    # Static exports keep byte counts, but omit machine-dependent measured durations.
     for incident in [incident_detail, *incidents_list["incidents"]]:
         for timing in [incident.get("timing"), (incident.get("checked") or {}).get("timing")]:
             if timing is not None:
                 for field in ("wall_ms", "upstream_ms", "proxy_ms", "agent_ms", "overlap_ms"):
                     timing[field] = None
 
-    # Normalize timestamps and compute deterministic SHA-256 digests over the
-    # canonical path subgraph JSONs so every cross-reference is reproducible.
     digests_by_file: dict[str, str] = {}
     answered_times: dict[str, str] = {}
     path_files: dict[str, dict[str, Any]] = {}
@@ -866,8 +828,6 @@ def export_static(
     if isinstance(incident_detail.get("checked"), dict):
         incident_detail["checked"]["started_at"] = started_iso
         incident_detail["checked"]["ended_at"] = ended_iso
-    # Route shapes carry recorded_at from the wall-clock answer time; map each
-    # onto its deterministic answer timestamp so the export is byte-identical.
     for route in incident_detail.get("routes", []):
         route["recorded_at"] = answered_times.get(
             route.get("recorded_at"), started_iso
@@ -1004,7 +964,6 @@ def export_static(
 
     page_text = PAGE_PATH.read_text(encoding="utf-8")
     if "relate-viewer/LICENSE" not in relate_assets:
-        # Without the relate-viz extra there is no viewer and no GPL notice to link.
         page_text = re.sub(r'\s*<p id="relate-license"[^>]*>.*?</p>', "", page_text, count=1, flags=re.S)
     assert_export_safe(page_text)
     (out / "replay.html").write_text(page_text, encoding="utf-8")

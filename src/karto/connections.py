@@ -66,8 +66,6 @@ NEW_SESSION_DESCRIPTION = (
     "it discards the current graph (its answer evidence is kept in the ledger). "
     "Upstream servers stay the same. Optional `reason`, e.g. the alert name."
 )
-# Sent to every MCP client at initialize: a two-line question should work with
-# no prompt engineering. Keep it short (about 200 words at most).
 AGENT_INSTRUCTIONS = """\
 Upstream calls build a session graph linking records across servers \
 (alerts, pods, images, commits, PRs).
@@ -92,8 +90,6 @@ re-read current state.
 observations.
 9. evidence_query names past runs linking a record; text searches similar \
 past incidents' summaries and fix briefs (dated, not current state)."""
-# The "fix it" flow (spec: Handoff and scoped fixes, stage 2), as its own
-# short block. It never mentions a write the proxy would make.
 FIX_IT_INSTRUCTIONS = """\
 "fix it": 1. Call fix_scope (no arguments) to freeze the last answer's path \
 as the fix scope. 2. Re-check live state with only its allowed exact reads. \
@@ -107,8 +103,6 @@ At setup, use draft_mapping; a person approves on Connections and Apply activate
 After the proposal, call handoff_bundle to write the fix brief bundle (local evidence only).
 After a fix, call action_check(action_time=<when it ran>); report its result \
 plainly, on fail propose next steps, do not retry."""
-# The investigation steps above, the "fix it" paragraph, then the read-only
-# policy (policy.py), last.
 FRONT_INSTRUCTIONS = (
     AGENT_INSTRUCTIONS + "\n" + FIX_IT_INSTRUCTIONS + "\n" + INSTRUCTIONS
 )
@@ -119,8 +113,6 @@ DEMO_NOTE = (
 
 
 class _CallGate(Middleware):
-    """Holds new tool calls during a reset and can cancel in-flight ones."""
-
     def __init__(self) -> None:
         self.held = False
         self._released: asyncio.Event | None = None
@@ -128,12 +120,7 @@ class _CallGate(Middleware):
 
     async def on_call_tool(self, context: Any, call_next: Any) -> Any:
         if context.message.name == "new_session":
-            # A reset itself: never held behind, drained or cancelled by a
-            # reset. Its own lock serializes it with Apply.
             return await call_next(context)
-        # Re-read the event on every turn: a waiter always ends up on the
-        # event of the reset that is currently holding (resets are serialized
-        # by LiveSession's lock, so there is at most one).
         while self.held and self._released is not None:
             await self._released.wait()
         with anyio.CancelScope() as scope:
@@ -190,18 +177,13 @@ class LiveSession:
             **({"lifespan": lifespan} if lifespan else {}),
         )
         self.front.add_middleware(self.gate)
-        # Invalid arguments get a fixed message, never FastMCP's input echo.
         self.front.add_middleware(LocalToolArgs({"new_session": REASON_ERROR}))
         self.runtime = ProxyRuntime(settings, data_dir=self.data_dir)
-        # Called with the new runtime right after each swap (the viewer's
-        # SnapshotReader), so every reader moves with the runtime.
         self.on_swap: list[Callable[[ProxyRuntime], None]] = []
         self._lock = asyncio.Lock()
         self._provider = FastMCPProvider(self.runtime.proxy)
         self.front.add_provider(self._provider)
 
-        # On the fixed front server, not the swappable runtime proxy, so the
-        # tool outlives the runtime it replaces and the recorder never sees it.
         @self.front.tool(name="new_session", description=NEW_SESSION_DESCRIPTION)
         async def new_session(reason: str | None = None) -> dict:
             try:
@@ -209,10 +191,6 @@ class LiveSession:
             except SettingsError as exc:
                 raise ToolError(str(exc)) from None
 
-        # The write policy on the front too: unknown names, resources, prompts
-        # and request types are checked here with the current runtime's guard,
-        # before FastMCP resolves (and would echo) them. new_session is exempt
-        # as the front's own registration, never by name.
         self.front.add_middleware(FrontGuard(self.front, lambda: self.runtime.guard))
 
     def _mount(self, runtime: ProxyRuntime) -> None:
@@ -222,7 +200,6 @@ class LiveSession:
         self.runtime = runtime
 
     async def new_session(self, reason: Any = None) -> dict[str, Any]:
-        """A fresh graph with the current upstream settings."""
         if reason is not None and not isinstance(reason, str):
             raise SettingsError(REASON_ERROR)
         return await self.reset(None, reason=reason)
@@ -248,7 +225,6 @@ class LiveSession:
         """
         action = "apply" if load_upstreams is not None else "new_session"
         failed = f"{action} failed, session unchanged"
-        # Redacted before it is stored or returned; never logged.
         reason = redact_text(reason)[:MAX_REASON] if reason else None
         async with self._lock:
             if load_upstreams is not None:
@@ -259,7 +235,7 @@ class LiveSession:
             else:
                 settings = self.runtime.settings
             try:
-                mcp_config(settings)  # e.g. a missing ${VAR}; messages hold no values
+                mcp_config(settings)
             except ValueError as exc:
                 raise SettingsError(f"{failed}: {exc}") from None
             try:
@@ -274,12 +250,6 @@ class LiveSession:
             try:
                 await self.gate.drain(drain_timeout)
                 old = self.runtime
-                # The old session's required ledger data is written before the
-                # swap is published, then the new session's reset record. If
-                # either fails, the old session stays live and nothing changed
-                # (its stats are rewritten at its real end). No await between
-                # the writes and the swap, so no call can map into the old
-                # graph after its stats.
                 try:
                     old.write_stats()
                     try:
@@ -294,15 +264,13 @@ class LiveSession:
                     raise SettingsError(
                         f"{failed}: the session's evidence could not be written"
                     ) from None
-                # A reset ends the fix scope of the session it replaces.
                 old.fix_scope.end(action)
                 self._mount(candidate)
                 for hook in self.on_swap:
                     hook(candidate)
                 try:
-                    old.close()  # stats are written; this closes the graph
+                    old.close()
                 except Exception:
-                    # The swap is done; a later close (shutdown) retries.
                     logging.getLogger(__name__).warning(
                         "the previous session graph could not be closed"
                     )
@@ -337,8 +305,6 @@ def _chain(exc: BaseException) -> list[BaseException]:
 
 
 def _classify(exc: BaseException, statuses: list[int]) -> str:
-    # Only a fixed class name leaves this function: upstream exception text can
-    # echo request headers, so it is never returned, logged or stored.
     if any(status in (401, 403) for status in statuses):
         return "unauthorized"
     chain = _chain(exc)
@@ -364,8 +330,6 @@ async def probe(
         settings = ProxySettings(mappings_dir=Path("."), node_cap=1, upstreams=(upstream,))
         entry = mcp_config(settings)["mcpServers"][upstream.prefix]
     except ValueError:
-        # A missing ${VAR} or an invalid header: the credentials cannot be
-        # sent, which the agent-facing contract reports as "unauthorized".
         return {"ok": False, "error": "unauthorized"}
     statuses: list[int] = []
 
@@ -464,7 +428,7 @@ class ConnectionsAPI:
         self.tests: dict[str, dict[str, Any]] = {}
         self._tested_sources: dict[str, tuple] = {}
         self._reviewed_pending: dict[str, int] = {}
-        self.reader: Any = None  # the viewer's SnapshotReader, set by ViewerServer
+        self.reader: Any = None
         self.drafts = None
         if live is not None:
             live.on_swap.append(self._swap_reader)
@@ -482,8 +446,6 @@ class ConnectionsAPI:
 
     def current(self) -> ProxyRuntime:
         return self.live.runtime if self.live is not None else self._runtime
-
-    # -- projection (owner loop) ----------------------------------------------
 
     def _sources(self) -> list[dict[str, Any]]:
         if self.store is None:
@@ -593,8 +555,6 @@ class ConnectionsAPI:
             "mapped_servers": sorted(mappings.servers),
             "tiles": tiles,
         }
-
-    # -- writes (owner loop) ----------------------------------------------------
 
     def _save(self, body: dict[str, Any]) -> dict[str, Any]:
         if "connection_mode" in body:

@@ -1,22 +1,3 @@
-"""Local scoped fixer loop for ``karto demo --fixer`` (stub writer — no cluster is touched).
-
-Runs after the investigation scenario completes:
-1. Selects the incident answer path proving the app repository and Deployment,
-   calls ``fix_scope`` and ``handoff_bundle`` through the read-only proxy.
-2. Generates a throwaway ES256 keypair in a temp dir and issues a manual-mode
-   scope token via ``scope_issuer.issue`` with ``--approve-action`` for exactly
-   one restart of the Deployment on the path.
-3. Starts on loopback only: ``scope-check``, the shared stub writer MCP server
-   (``karto.stubs.scoped_writer``), and agentgateway v1.7.0
-   with the POST-only metadata + plain non-POST route split.
-4. Drives ONE MCP session through agentgateway executing the 4 steps:
-   (a) allowed restart of the path pod,
-   (b) out-of-scope pod delete -> JSON-RPC -32001 refusal (session stays open),
-   (c) replay of the same delete -> JSON-RPC -32001 "token already used",
-   (d) post-refusal read that still succeeds.
-5. Stops all child processes and cleans up the temp dir on exit or Ctrl+C.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -92,7 +73,6 @@ def _loopback_fixer_stack(
     work: Path,
     restart_log: Path | None = None,
 ):
-    """Start scope-check, stub writer and agentgateway v1.7.0 on 127.0.0.1 only."""
     state_file = work / "used-jtis"
     checker = ScopeChecker(
         jwks_path,
@@ -188,7 +168,6 @@ def _loopback_fixer_stack(
 
 
 def _select_restart_target(action_targets: list[dict[str, Any]]) -> tuple[dict[str, Any], str, str]:
-    """Return (deployment_target, namespace, pod_name) for the Deployment on the path."""
     for target in action_targets:
         if (
             target.get("kind") == "Deployment"
@@ -235,11 +214,6 @@ def _record_step(
 
 
 async def run_fixer_phase(demo: Any, binary: str) -> None:
-    """Execute the full local scoped fixer loop on ``demo.runtime``.
-
-    Updates ``demo.runtime.fixer_demo`` step by step for the viewer and records
-    checks through ``demo.check``. Never stores or prints the signed JWT.
-    """
     runtime = demo.runtime
     state: dict[str, Any] = {
         "label": STUB_NOTE,
@@ -257,8 +231,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
 
     print(f"\nFixer loop ({STUB_NOTE}):")
     try:
-        # 1. Select the incident path with repo provenance + Deployment, freeze
-        #    fix_scope and write the digest-verified handoff bundle.
         async with Client(runtime.proxy) as client:
             path_args = demo.fixer_path_args()
             answer = await demo.path(client, **path_args)
@@ -306,7 +278,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
         )
         await demo.pause()
 
-        # 2. Issue manual-mode token with throwaway keypair in a temp dir.
         rules_path = resolve_scope_rules()
         with tempfile.TemporaryDirectory(prefix="karto-fixer-demo-") as tmp:
             work = Path(tmp)
@@ -355,9 +326,8 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                 return
             await demo.pause()
 
-            # 3. Start scope-check, stub writer, and agentgateway v1.7.0 on loopback only.
-            #    Silence INFO/WARNING noise from scope-check and the MCP SDK's
-            #    DELETE-202 warning so terminal output stays crisp.
+            # Silence INFO/WARNING noise from scope-check and the MCP SDK's
+            # DELETE-202 warning so terminal output stays crisp.
             scope_logger = logging.getLogger("karto.scope-check")
             mcp_http_logger = logging.getLogger("mcp.client.streamable_http")
             prev_level = scope_logger.level
@@ -380,10 +350,7 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                     )
                     headers = {"Authorization": f"Bearer {token}"}
                     transport = StreamableHttpTransport(gateway_url, headers=headers)
-                    # ONE MCP session (legacy streamable HTTP: POST metadata route +
-                    # GET SSE / DELETE non-POST route over the shared scoped-mcp backend).
                     async with Client(transport, mode="legacy") as fixer:
-                        # (a) Allowed restart of the path pod.
                         action_time = datetime.now(UTC).isoformat().replace("+00:00", "Z")
                         res_a = await fixer.call_tool(
                             "kubernetes_pods_delete",
@@ -408,7 +375,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                         )
                         await demo.pause()
 
-                        # (b) Out-of-scope pod delete -> JSON-RPC -32001, session stays open.
                         code_b: int | None = None
                         msg_b = "unexpectedly allowed"
                         try:
@@ -444,7 +410,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                         )
                         await demo.pause()
 
-                        # (c) Replay of the same delete -> JSON-RPC -32001 "token already used".
                         code_c: int | None = None
                         msg_c = "unexpectedly allowed"
                         try:
@@ -479,7 +444,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                         )
                         await demo.pause()
 
-                        # (d) Read in the same MCP session still succeeds.
                         res_d = await fixer.call_tool(
                             "kubernetes_pods_get",
                             {"namespace": namespace, "name": pod_name},
@@ -502,7 +466,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                             detail=f"HTTP 200 · Pod {namespace}/{pod_name} read succeeded in the same MCP session ({STUB_NOTE})",
                         )
 
-                    # Confirm stub writer received ONLY the single approved delete.
                     writes = (
                         stack["write_log"].read_text(encoding="utf-8").splitlines()
                         if stack["write_log"].is_file()
@@ -514,7 +477,6 @@ async def run_fixer_phase(demo: Any, binary: str) -> None:
                         f"writes={writes} ({STUB_NOTE})",
                     )
 
-                # (e) Read-only post-action health check through the proxy (report, never retry).
                 async with Client(runtime.proxy) as client:
                     check_res = await client.call_tool(
                         "action_check",

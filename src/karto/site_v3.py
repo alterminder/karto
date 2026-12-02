@@ -5,7 +5,6 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-# Rounded square with cut-out K graph mark (vector redraw of docs/karto.png).
 _LOGO_OPTION_3_INNER = (
     '<mask id="karto-logo-m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">'
     '<rect width="32" height="32" fill="#fff"/>'

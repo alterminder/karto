@@ -1,28 +1,3 @@
-"""The local, read-only ``evidence_query`` tool: past runs' verified paths.
-
-A derived index, rebuilt when the evidence changes and cached across
-runtimes, kept under the data dir: for every run directory under the evidence
-root (a validated 32-hex run id), one entry per saved answer whose closed
-``path_NNNN.rl`` export verifies against the SHA-256 recorded in the run's
-``answers.jsonl``. The bytes are read once through a single fd (no symlink is
-followed) and the digest is checked over exactly those bytes; the store is
-then opened from a private temporary copy of them, never by re-opening the
-original path, so a swapped or tampered file can never be read back. Nothing
-from a missing, oversized or digest-mismatched file is indexed (never from
-unverified files), and a record whose node identities are not all inside the
-verified export is dropped as tampered. Lines on disk are untrusted: the
-reader re-validates every field and rebuilds each entry from a whitelist.
-Queries return which past runs linked a record and the paths (type sequences
-and keys) with their dates, labelled a dated observation, never current
-state. A free-text query (``text``) ranks the same verified runs by BM25
-score through Relate's built-in full-text index (no embedding model) over
-the text saved per verified run: node keys from the digest-verified path
-export, ``answers.jsonl`` summaries and hints (ledger prose outside the
-``.rl`` digest, re-redacted on read), and manifest-verified handoff
-``brief.md`` proposals whose path copy matches an accepted run export —
-never raw tool results.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -86,16 +61,12 @@ class EvidenceError(ValueError):
 
 @dataclass(frozen=True)
 class EvidencePath:
-    """One verified saved path: where it came from and what it linked."""
 
     run_id: str
     linked_at: str | None
     outcome: str
     types: tuple[str, ...]
     keys: tuple[str, ...]
-    # The saved prose (summary and hints) from answers.jsonl for this
-    # verified path: ledger prose is not covered by the .rl SHA-256, so it is
-    # re-redacted on read and never written back to the schema-versioned line.
     text: str = ""
 
     def matches(self, label: str, value: str, exact: bool) -> bool:
@@ -122,7 +93,6 @@ class EvidencePath:
         }
 
     def as_record(self) -> dict[str, Any]:
-        """The derived-index line (schema-versioned, rebuildable)."""
         return {
             "schema_version": SCHEMA_VERSION,
             "record": "evidence_path",
@@ -217,17 +187,11 @@ def read_run_timing(directory: Path, notes: list[str] | None = None) -> dict[str
     }
 
 
-# -- answer validation (lines on disk are untrusted) ----------------------
-
-
 def parse_answer(obj: Any) -> dict[str, Any] | None:
-    """Validate one saved ``answer_path`` line that claims a path export and
-    rebuild it from a whitelist. ``None`` when it is corrupt or unsupported."""
     if not isinstance(obj, dict):
         return None
     if (
         obj.get("record") != "answer_path"
-        # Version 1 records (short node keys) stay readable as written.
         or obj.get("schema_version") not in SUPPORTED_SCHEMA_VERSIONS
     ):
         return None
@@ -265,8 +229,6 @@ def parse_answer(obj: Any) -> dict[str, Any] | None:
         for hint in hints:
             if isinstance(hint, dict) and isinstance(hint.get("hint"), str):
                 parts.append(hint["hint"])
-    # The path SHA-256 covers the .rl export, not answers.jsonl prose; scrub
-    # untrusted on-disk summary/hint strings before they enter the index.
     return {
         "file": name,
         "sha256": digest,
@@ -278,13 +240,7 @@ def parse_answer(obj: Any) -> dict[str, Any] | None:
     }
 
 
-# -- digest verification ---------------------------------------------------
-
-
 def read_regular(path: Path, limit: int) -> bytes | None:
-    """The file's bytes, read once through a single fd opened without
-    following a symlink. ``None`` when it is missing, not a regular file or
-    over ``limit`` (never trusted)."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
@@ -311,10 +267,6 @@ def read_regular(path: Path, limit: int) -> bytes | None:
 
 
 def export_nodes(data: bytes) -> set[tuple[str, str]] | None:
-    """The record identities inside the verified bytes. The bytes are copied
-    to a private temporary file and that copy is opened read-only: the digest
-    was checked over exactly these bytes, so the original path is never
-    re-opened and a swapped file can never be read back."""
     try:
         with tempfile.TemporaryDirectory(prefix="karto-evidence-") as staging:
             target = Path(staging) / "path.rl"
@@ -332,16 +284,9 @@ def export_nodes(data: bytes) -> set[tuple[str, str]] | None:
         return None
 
 
-# -- per-run reader -------------------------------------------------------
-
-
 def read_run_evidence(
     directory: Path, run_id: str
 ) -> tuple[list[EvidencePath], list[str]]:
-    """The verified answer paths of one run directory. A line that claims a
-    path export but fails validation, digest verification or the identity
-    cross-check is skipped with a note; a not-found answer teaches no path
-    and is not evidence."""
     try:
         data = _read(directory, ANSWERS_FILE, MAX_FILE_BYTES)
     except FileNotFoundError:
@@ -351,7 +296,6 @@ def read_run_evidence(
     entries: list[EvidencePath] = []
     skipped = 0
     chunks = data.splitlines()
-    # The newest answers: a long run's latest paths are the ones to recall.
     for chunk in chunks[-MAX_ANSWERS:]:
         try:
             obj = json.loads(chunk)
@@ -400,8 +344,6 @@ def read_run_evidence(
 def _bundle_signature_entries(
     handoff_fd: int, bundle_name: str
 ) -> list[tuple[str, int, int, int, int]]:
-    """No-follow stats for one bundle directory, its ``manifest.json`` and
-    every file listed in that manifest."""
     from .handoff_bundle import MAX_MANIFEST, _open_dir_at, _read_at
 
     if not _HEX32.fullmatch(bundle_name):
@@ -471,11 +413,6 @@ def _bundle_signature_entries(
 
 
 def _run_signature(directory: Path) -> tuple[tuple[str, int, int, int, int], ...]:
-    """Change marker for one run: the no-follow stat of ``answers.jsonl``,
-    every path file, and every handoff bundle's ``manifest.json`` and
-    manifest-listed files, so a swapped or edited export or bundle file is
-    re-verified instead of trusted from the cache. A symlink is its own entry
-    (the reader follows none)."""
     from .handoff_bundle import _open_dir_at
 
     entries: list[tuple[str, int, int, int, int]] = []
@@ -522,9 +459,6 @@ def _run_signature(directory: Path) -> tuple[tuple[str, int, int, int, int], ...
 
 
 def _verified_exports(directory: Path) -> set[tuple[str, str]]:
-    """The ``(path_file, sha256)`` pairs of exports accepted for this run:
-    each record must pass schema validation, the no-follow file digest check
-    and the node-identity cross-check inside the verified ``.rl`` bytes."""
     try:
         data = _read(directory, ANSWERS_FILE, MAX_FILE_BYTES)
     except (OSError, ValueError):
@@ -553,12 +487,6 @@ def _verified_exports(directory: Path) -> set[tuple[str, str]]:
 
 
 def read_run_briefs(directory: Path, run_id: str) -> list[tuple[str, str | None, str]]:
-    """(scope id, created_at, brief text) for every handoff bundle whose
-    manifest verifies and whose path copy matches the filename and SHA-256 of
-    one of the run's accepted exports. ``_verify_bundle`` walks anchored
-    ``O_NOFOLLOW`` directory fds (no ``resolve()``, so symlink components are
-    refused), requires a manifest entry for ``brief.md``, and returns the
-    exact ``brief.md`` and path bytes whose digests were verified."""
     from .handoff_bundle import _open_dir_at, _open_run_tree, _verify_bundle
 
     if ".." in directory.parts:
@@ -610,20 +538,7 @@ def read_run_briefs(directory: Path, run_id: str) -> list[tuple[str, str | None,
     return briefs
 
 
-# -- derived index --------------------------------------------------------
-
-
 class EvidenceIndex:
-    """Every past run's verified answer paths, derived from the per-run
-    records and cached across runtimes. The copy under the data dir is
-    derived only: delete it and the next build rewrites it.
-
-    The cache key is the evidence root and the build signature the set of
-    run directories with the stat of their ``answers.jsonl`` and every path
-    file: the index is rebuilt only when the evidence changes (a new run, new
-    answers in a run, or a swapped export that must be re-verified), never on
-    every session swap.
-    """
 
     _cache: dict[Path, tuple[tuple, "EvidenceIndex"]] = {}
 
@@ -677,9 +592,6 @@ class EvidenceIndex:
         return index
 
     def _build_search(self) -> None:
-        # Built once per evidence change, lazily in process: the corpus is
-        # small (bounded runs x answers) and fully derived, so a persisted
-        # copy would add a second cache to invalidate for no measurable gain.
         try:
             self._search = FullTextSearch(self.paths, self.briefs)
         except Exception:
@@ -697,12 +609,7 @@ class EvidenceIndex:
             self.notes.append(f"{INDEX_FILE}: not written; the in-memory index is used")
 
 
-# -- full-text search (Relate's built-in BM25 index) -----------------------
-
-
 def _snippet(text: str, terms: set[str]) -> str:
-    """One bounded window of the indexed (redacted) text around the
-    first query-term hit; the whole text when nothing hits or it is short."""
     if len(text) <= MAX_SNIPPET:
         return text
     lowered = text.lower()
@@ -712,10 +619,6 @@ def _snippet(text: str, terms: set[str]) -> str:
 
 
 class FullTextSearch:
-    """BM25 over the verified runs' saved text, in an in-memory Relate store
-    rebuilt whenever the evidence index rebuilds, queried through Relate's
-    full-text index (``CALL db.index.fulltext.queryNodes``; ``MATCH (n:Doc)
-    SEARCH n IN (FULLTEXT INDEX …)`` uses the same BM25 index)."""
 
     def __init__(
         self,
@@ -737,9 +640,6 @@ class FullTextSearch:
                 }
             )
         for run_id, scope_id, created_at, brief in briefs:
-            # The proposal is the incident-specific part; the boilerplate
-            # header and linked-path list repeat in every brief and would
-            # score every query the same.
             _, _, proposal = brief.partition(BRIEF_PROPOSAL_HEADING)
             raw = proposal.strip() or brief
             text = redact_text(raw, allowed_ids=(run_id, scope_id))[:MAX_DOC_CHARS]
@@ -768,8 +668,6 @@ class FullTextSearch:
             raise
 
     def query(self, text: str) -> list[tuple[dict[str, Any], float]]:
-        # Plain words OR-ed: a description shares some words with a past
-        # incident, not all of them; Lucene operators in the input stay data.
         terms = re.findall(r"[A-Za-z0-9_]+", text.lower())[:32]
         if not terms:
             return []
@@ -781,7 +679,7 @@ class FullTextSearch:
                 {"query": query, "limit": MAX_RESULT_PATHS * 4},
             ).fetchall()
         except Exception:
-            return []  # a query the index cannot parse teaches no match
+            return []
         lowered = set(terms)
         results = []
         for row in rows:
@@ -791,12 +689,7 @@ class FullTextSearch:
         return results
 
 
-# -- the evidence_query tool ----------------------------------------------
-
-
 class EvidenceQueryTool:
-    """The local, read-only ``evidence_query`` tool: which past runs linked a
-    record, from digest-verified path exports only."""
 
     def __init__(self, index: EvidenceIndex) -> None:
         self.index = index
@@ -846,7 +739,6 @@ class EvidenceQueryTool:
         return result
 
     def _resolve_record(self, label: str, value: str) -> tuple[str | None, list[str]]:
-        """Resolve exact keys before unique repository-qualified candidates."""
         separator = _REPO_KEY_SEPARATORS.get(label)
         keys = {
             key
@@ -938,9 +830,6 @@ class EvidenceQueryTool:
 
 
 def register_evidence_query(proxy: Any, tool: EvidenceQueryTool) -> Any:
-    """Register ``evidence_query`` as a local tool (no upstream prefix, so the
-    recorder treats it as local; the write policy exempts it only as this
-    function object)."""
 
     @proxy.tool(
         name="evidence_query",

@@ -1,13 +1,5 @@
 """Read-only MCP server for an OCI image registry (Zot, or any OCI Distribution API).
 
-Two read tools return records the mapper can key: `list_image_tags` gives
-{repository, tag} per tag, and `get_image_info` resolves one repository:tag to
-its manifest digest, manifest media type, creation time and the two OCI
-provenance labels (`org.opencontainers.image.revision` and `.source`) from the
-image config. Only those two labels leave the server; the rest of the config
-(env, commands, layer digests) is never returned. Stdio by default, or
-Streamable HTTP at /mcp behind an optional bearer token.
-
 Configuration (environment):
   OCI_REGISTRY_URL     registry base URL, e.g. https://registry.example.com
   OCI_USERNAME         optional basic-auth user for the registry
@@ -34,7 +26,6 @@ from datetime import UTC, datetime
 from fastmcp import FastMCP
 from fastmcp.server.auth import AccessToken, TokenVerifier
 
-# The only image-config labels that leave this server.
 PROVENANCE_LABELS = ("org.opencontainers.image.revision", "org.opencontainers.image.source")
 MANIFEST_ACCEPT = "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
 MAX_OUTPUT = 8 * 1024 * 1024
@@ -42,8 +33,7 @@ MAX_TAGS = 1000
 # OCI Distribution reference grammar: lowercase repository name components
 # separated by `.`, `_`, `__` or runs of `-`, joined by `/`; tags are the
 # documented tag charset. They become URL path segments, so anything else is
-# refused before the request is built. The registry host is in OCI_REGISTRY_URL,
-# never here.
+# refused before the request is built.
 _COMPONENT = r"[a-z0-9]+(?:(?:__|[._]|-+)[a-z0-9]+)*"
 REPOSITORY = re.compile(rf"{_COMPONENT}(?:/{_COMPONENT})*")
 TAG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,127}")
@@ -69,10 +59,6 @@ def _origin(url: str) -> tuple[str, str, int]:
 
 
 class _RegistryRedirects(urllib.request.HTTPRedirectHandler):
-    """Credentials stay on the origin they were made for: a cross-origin
-    redirect is followed without them, and an https -> http downgrade is
-    refused."""
-
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if _origin(newurl) != _origin(req.full_url):
             if _origin(req.full_url)[0] == "https" and _origin(newurl)[0] != "https":
@@ -112,7 +98,6 @@ def _fetch(path: str, accept: str = "") -> tuple[dict, bytes]:
 
 
 def _instant(value: object) -> str | None:
-    """Second-precision UTC, or None when the config has no usable timestamp."""
     if not isinstance(value, str) or not value:
         return None
     try:

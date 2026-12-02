@@ -1,11 +1,3 @@
-"""Export the current session graph as JSON.
-
-The session viewer serves this on ``GET /api/graph``. It returns every node and edge
-with its provenance, plus the most recent ``graph_path`` answer, so a viewer can
-show the graph and the last answer side by side. It reads only already-redacted
-graph properties; raw tool results never appear here.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -46,7 +38,6 @@ def session_snapshot(runtime: ProxyRuntime) -> dict[str, Any]:
         "edge_count": len(edges),
         "truncated": runtime.mapper.truncated,
         "join_stats": runtime.mapper.join_stats(),
-        # Mapping-declared node types and their display labels (Cut 4c).
         "type_labels": {
             name: declared.label
             for mapping in runtime.mapper.mappings.servers.values()
@@ -54,9 +45,7 @@ def session_snapshot(runtime: ProxyRuntime) -> dict[str, Any]:
             if declared.label
         },
         "last_answer": runtime.ledger.last_answer,
-        # Cut 9: how many past runs hold this answer's route shape (routes.py).
         "seen_before": _seen_before(runtime),
-        # Stage 2: the live fix scope (or null). Read-only.
         "fix_scope": runtime.fix_scope.status(),
         **(
             {"fixer_demo": runtime.fixer_demo}
