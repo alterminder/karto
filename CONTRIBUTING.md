@@ -13,10 +13,10 @@ uv sync
 ## Run the tests
 
 ```sh
-uv run pytest -q
+uv run pytest -q -n auto --dist loadfile
 ```
 
-The full suite takes about 15 minutes. Browser tests need Google Chrome. Tests that need Chrome, Node.js or the optional `relate-viz` extra skip themselves when it's missing.
+The full suite takes about 6 minutes on 4 cores (about 14 without `-n`). Browser tests need Google Chrome. Tests that need Chrome, Node.js or the optional `relate-viz` extra skip themselves when it's missing.
 
 To run one file while you work:
 
