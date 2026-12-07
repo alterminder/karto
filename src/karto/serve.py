@@ -31,11 +31,13 @@ os.environ.setdefault("FASTMCP_LOG_LEVEL", "INFO")
 from .config import load_settings  # noqa: E402
 from .connections import ConnectionsAPI, LiveSession  # noqa: E402
 from .resources import (  # noqa: E402
+    config_identity,
     resolve_replay_config,
+    store_data_dir,
     user_data_dir,
     user_evidence_root,
 )
-from .store import open_store  # noqa: E402
+from .store import DB_NAME, open_store  # noqa: E402
 
 
 def _close_on_exit_signal(runtime, before_close=None) -> None:
@@ -77,58 +79,97 @@ def run_serve(
 
     install_log_scrubber()
     config_path, bundled = resolve_replay_config(config)
+    config_id = config_identity(config_path, bundled=bundled)
     settings = load_settings(config_path)
     if bundled:
         settings = replace(settings, evidence_root=user_evidence_root())
-    store = open_store(data_dir if data_dir is not None else user_data_dir())
-    seeded = store.seed(settings.upstreams, settings.connection_mode)
-    settings = replace(settings, upstreams=store.enabled_upstreams(), connection_mode=store.connection_mode)
-    print(
-        f"Upstreams: {'seeded from ' + str(config_path) + ' into' if seeded else 'from'} "
-        f"{store.path} (the Connections store wins over proxy.yaml after the "
-        "first start)",
-        file=sys.stderr,
-        flush=True,
+    resolved_dir, is_per_config = store_data_dir(
+        config_path, bundled=bundled, explicit_data_dir=data_dir
     )
+    legacy_db = user_data_dir() / DB_NAME
+    legacy_exists = is_per_config and not bundled and legacy_db.is_file()
+    store = open_store(resolved_dir)
     live = None
     viewer = None
-
-    @asynccontextmanager
-    async def session_lifespan(server):
-        nonlocal viewer
-        if not no_viewer:
-            from .viewer import start_viewer, viewer_url
-
-            viewer = start_viewer(
-                live.runtime,
-                host=viewer_host,
-                port=viewer_port,
-                connections=connections,
-                owner_loop=asyncio.get_running_loop(),
-            )
-            if viewer is not None:
-                vhost, vport = viewer.address
-                # stderr, never stdout: under --stdio, stdout is the MCP channel.
-                print(f"Session viewer: {viewer_url(vhost, vport)}", file=sys.stderr, flush=True)
-                if viewer.admin_token is not None:
-                    print(
-                        f"Connections admin token: {viewer.admin_token}",
-                        file=sys.stderr,
-                        flush=True,
-                    )
-        try:
-            yield {}
-        finally:
-            if viewer is not None:
-                viewer.stop()
-                viewer.reader.detach_loop()
-            if live is not None:
-                live.close()
-
-    live = LiveSession(settings, lifespan=session_lifespan, data_dir=store.path.parent)
-    connections = ConnectionsAPI(live=live, store=store)
-
     try:
+        seeded = store.seed(
+            settings.upstreams, settings.connection_mode, config_id=config_id
+        )
+        notices: list[str] = []
+        if not seeded:
+            drift = store.check_seed_match(
+                settings.upstreams,
+                settings.connection_mode,
+                config_id=config_id,
+                config_label="bundled demo config" if bundled else str(config_path),
+            )
+            if drift:
+                notices.append(drift)
+        elif legacy_exists:
+            notices.append(
+                f"A previous shared Connections store exists at {legacy_db} and was left untouched. "
+                f"This config now uses {store.path}. To keep using the previous store, start with "
+                f"--data-dir {legacy_db.parent} (or move {legacy_db} to {store.path})."
+            )
+        settings = replace(
+            settings,
+            upstreams=store.enabled_upstreams(),
+            connection_mode=store.connection_mode,
+        )
+        print(
+            f"Upstreams: {'seeded from ' + str(config_path) + ' into' if seeded else 'from'} "
+            f"{store.path} (the Connections store wins over proxy.yaml after the "
+            "first start)",
+            file=sys.stderr,
+            flush=True,
+        )
+        for msg in notices:
+            print(f"Warning: {msg}", file=sys.stderr, flush=True)
+
+        @asynccontextmanager
+        async def session_lifespan(server):
+            nonlocal viewer
+            if not no_viewer:
+                from .viewer import start_viewer, viewer_url
+
+                viewer = start_viewer(
+                    live.runtime,
+                    host=viewer_host,
+                    port=viewer_port,
+                    connections=connections,
+                    owner_loop=asyncio.get_running_loop(),
+                )
+                if viewer is not None:
+                    vhost, vport = viewer.address
+                    # stderr, never stdout: under --stdio, stdout is the MCP channel.
+                    print(f"Session viewer: {viewer_url(vhost, vport)}", file=sys.stderr, flush=True)
+                    if viewer.admin_token is not None:
+                        print(
+                            f"Connections admin token: {viewer.admin_token}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+            try:
+                yield {}
+            finally:
+                if viewer is not None:
+                    viewer.stop()
+                    viewer.reader.detach_loop()
+                if live is not None:
+                    live.close()
+
+        live = LiveSession(
+            settings,
+            lifespan=session_lifespan,
+            data_dir=store.path.parent,
+            startup_notices=tuple(notices),
+        )
+        connections = ConnectionsAPI(
+            live=live,
+            store=store,
+            notice=" ".join(notices) or None,
+        )
+
         if transport == "stdio":
             live.front.run(transport="stdio", show_banner=False)
         else:
@@ -145,6 +186,7 @@ def run_serve(
     finally:
         if viewer is not None:
             viewer.stop()
-        live.close()
+        if live is not None:
+            live.close()
         store.close()
     return 0

@@ -209,7 +209,7 @@ def test_serve_help_states_one_session(capsys):
     assert "--stdio" in out and "--http" in out
 
 
-def test_serve_stdio_exposes_graph_path_and_prefixed_upstreams():
+def test_serve_stdio_exposes_graph_path_and_prefixed_upstreams(tmp_path):
     import json
     import os
 
@@ -228,6 +228,8 @@ def test_serve_stdio_exposes_graph_path_and_prefixed_upstreams():
             "--config",
             str(ROOT / "proxy.yaml"),
             "--stdio",
+            "--data-dir",
+            str(tmp_path / "data"),
             # Never the default 8765: a user's own demo may hold it.
             "--viewer-port",
             str(_free_port()),

@@ -351,12 +351,20 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     enc.add_argument(
+        "--config",
+        default=None,
+        help=(
+            "proxy config file whose per-config store to encrypt (lookup matches "
+            "serve; ignored when --data-dir or KARTO_DATA_DIR is set)"
+        ),
+    )
+    enc.add_argument(
         "--data-dir",
         default=None,
         help=(
             "Connections store directory holding karto.db (default: "
-            "$KARTO_DATA_DIR, else $XDG_DATA_HOME/karto/data, else "
-            "~/.local/share/karto/data)"
+            "$KARTO_DATA_DIR, else a per-config directory under "
+            "$XDG_DATA_HOME/karto/data/stores/ or ~/.local/share/karto/data/stores/)"
         ),
     )
 
@@ -423,8 +431,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "Connections store directory holding karto.db (default: "
-            "$KARTO_DATA_DIR, else $XDG_DATA_HOME/karto/data, else "
-            "~/.local/share/karto/data; directory 0700, file 0600)"
+            "$KARTO_DATA_DIR, else a per-config directory under "
+            "$XDG_DATA_HOME/karto/data/stores/ or "
+            "~/.local/share/karto/data/stores/; directory 0700, file 0600)"
         ),
     )
 
@@ -567,13 +576,29 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "config":
         if args.config_command == "encrypt-secrets":
-            from .resources import user_data_dir
+            from .resources import resolve_replay_config, store_data_dir, user_data_dir
             from .store import DB_NAME, StoreKeyError, load_db_key, open_store
 
-            data_dir = Path(args.data_dir) if args.data_dir is not None else user_data_dir()
+            if args.data_dir is not None:
+                data_dir = Path(args.data_dir)
+            elif os.environ.get("KARTO_DATA_DIR"):
+                data_dir = user_data_dir()
+            else:
+                config_path, bundled = resolve_replay_config(args.config)
+                data_dir, _ = store_data_dir(config_path, bundled=bundled)
             db_path = data_dir / DB_NAME
             if not db_path.is_file():
-                print(f"config encrypt-secrets: no {DB_NAME} found in {data_dir}", file=sys.stderr)
+                hint = ""
+                legacy_db = user_data_dir() / DB_NAME
+                if legacy_db != db_path and legacy_db.is_file():
+                    hint = (
+                        f" (a previous shared store exists at {legacy_db}; "
+                        f"pass --data-dir {legacy_db.parent} to encrypt it)"
+                    )
+                print(
+                    f"config encrypt-secrets: no {DB_NAME} found in {data_dir}{hint}",
+                    file=sys.stderr,
+                )
                 return 2
             try:
                 key = load_db_key()
@@ -602,7 +627,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "serve":
         from .serve import run_serve
-        from .store import StoreKeyError
+        from .store import StoreConfigError, StoreKeyError
 
         transport = "http" if args.http else "stdio"
         try:
@@ -616,7 +641,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 no_viewer=args.no_viewer,
                 data_dir=args.data_dir,
             )
-        except StoreKeyError as error:
+        except (StoreKeyError, StoreConfigError) as error:
             print(f"serve refused to start: {error}", file=sys.stderr)
             return 2
 

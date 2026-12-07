@@ -4,18 +4,22 @@
 
 ## Where settings come from
 
-On the first start, `karto serve` copies the upstreams from `proxy.yaml` into `karto.db`. After that, `karto.db` takes precedence for upstreams, gateway routes and the connection mode. Every other setting is still read from `proxy.yaml`.
+On the first start, `karto serve` copies the upstreams from `proxy.yaml` into `karto.db` and records which config seeded it. After that, `karto.db` takes precedence for upstreams, gateway routes and the connection mode. Every other setting is still read from `proxy.yaml`.
 
-To start again from `proxy.yaml`, delete `karto.db`.
+- Each config file gets its own store, so the bundled demo and different `proxy.yaml` files do not share servers or tokens.
+- If two different config files are pointed at the same `--data-dir`, `karto serve` refuses to start.
+- If the same config file's upstreams change in YAML after seeding, `karto serve` still uses the store and prints a warning to `stderr`, in the agent's MCP startup instructions, and on the Connections page.
 
-Karto keeps `karto.db` in the first of these directories that is set:
+To start again from `proxy.yaml`, delete that config's `karto.db`.
 
-1. `--data-dir`
-2. `$KARTO_DATA_DIR`
-3. `$XDG_DATA_HOME/karto/data`
-4. `~/.local/share/karto/data`
+Karto keeps `karto.db` in the first of these locations that is set:
 
-The Docker image uses `/app/data`. The directory gets mode `0700` and the file gets mode `0600`.
+1. `--data-dir` (`<dir>/karto.db`)
+2. `$KARTO_DATA_DIR` (`<dir>/karto.db`)
+3. `$XDG_DATA_HOME/karto/data/stores/<hash>/karto.db` (or `.../stores/bundled/karto.db` for the bundled demo)
+4. `~/.local/share/karto/data/stores/<hash>/karto.db` (or `.../stores/bundled/karto.db` for the bundled demo)
+
+The Docker image uses `/app/data`. Every store directory gets mode `0700` and every `karto.db` gets mode `0600`.
 
 ## Change a connection
 
@@ -76,6 +80,8 @@ Tokens that you enter on the Connections page are stored in `karto.db`. To encry
 To encrypt tokens that were stored before you set the key:
 
 ```sh
+karto config encrypt-secrets --config /path/to/proxy.yaml
+# or target a flat store directory directly:
 karto config encrypt-secrets --data-dir /path/to/data
 ```
 

@@ -162,18 +162,23 @@ class LiveSession:
         *,
         lifespan: Any = None,
         data_dir: Any = None,
+        startup_notices: tuple[str, ...] = (),
     ) -> None:
         self.base = settings
         self.data_dir = data_dir
         self.gate = _CallGate()
-        self.front = FastMCP(
-            "karto",
-            instructions=FRONT_INSTRUCTIONS + (
+        instructions = FRONT_INSTRUCTIONS
+        if settings.repositories:
+            instructions += (
                 "\nGitHub reads are limited to "
                 + ", ".join(sorted(settings.repo_roles()))
                 + "."
-                if settings.repositories else ""
-            ),
+            )
+        if startup_notices:
+            instructions += "\nStartup notice (tell the user): " + " ".join(startup_notices)
+        self.front = FastMCP(
+            "karto",
+            instructions=instructions,
             **({"lifespan": lifespan} if lifespan else {}),
         )
         self.front.add_middleware(self.gate)
@@ -418,6 +423,7 @@ class ConnectionsAPI:
         store: SettingsStore | None = None,
         runtime: ProxyRuntime | None = None,
         test_timeout: float = TEST_TIMEOUT,
+        notice: str | None = None,
     ) -> None:
         if (live is None) != (store is None) or (live is None) == (runtime is None):
             raise ValueError("pass live and store (serve), or runtime (demo)")
@@ -425,6 +431,7 @@ class ConnectionsAPI:
         self.store = store
         self._runtime = runtime
         self.test_timeout = test_timeout
+        self.notice = notice
         self.tests: dict[str, dict[str, Any]] = {}
         self._tested_sources: dict[str, tuple] = {}
         self._reviewed_pending: dict[str, int] = {}
@@ -548,7 +555,7 @@ class ConnectionsAPI:
             "connection_mode": connection_mode,
             "active_connection_mode": runtime.settings.connection_mode,
             "editable": self.editable,
-            "note": None if self.editable else DEMO_NOTE,
+            "note": self.notice if self.editable else DEMO_NOTE,
             "session_id": runtime.run_id,
             "pending": pending,
             "policy": "read-only",

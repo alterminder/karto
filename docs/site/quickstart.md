@@ -20,40 +20,41 @@ The demo keeps running so that you can look at the result. Press Ctrl+C when you
 
 Open the viewer at <http://127.0.0.1:8765>.
 
-The viewer shows the latest answer path:
+The demo runs three scripted questions and ends on the third answer path:
 
 ```text
-Alert -> Pod -> ImageTag -> Commit -> PullRequest
+Event -> Pod -> ImageTag
 ```
 
-Each record shows the time from its source system. Hover over a link to see the tool call that produced it. Turn off **Answer only** to see every record that the three questions read.
+Each record shows the time from its source system. Hover over a link to see the tool call that produced it. Switch to **Full graph** (or open **Incidents** to select question 2) to inspect the `Alert -> Pod -> ImageTag -> Commit -> PullRequest` chain and every record that the three questions read.
 
 The demo also saved each answer path in `./evidence/<run_id>/`. Every path file there has a SHA-256 digest in `answers.jsonl`.
 
 ## 3. Connect Karto to Claude Code
 
-Add Karto as an MCP server. Claude Code then starts Karto over stdio with the same demo fixtures:
+Start Karto on the demo fixtures over Streamable HTTP so you can open the live viewer before your agent starts querying:
 
 ```sh
-claude mcp add karto -- uvx --from git+https://github.com/alterminder/karto karto serve --stdio
+uvx --from git+https://github.com/alterminder/karto karto serve --http
 ```
 
-From a local checkout, use this command instead:
+Open <http://127.0.0.1:8765> in your browser, then register Karto in Claude Code:
 
 ```sh
-claude mcp add karto -- uv run --directory /path/to/karto karto serve --stdio
-```
-
-To run Karto as a long-lived HTTP server, start it first and then register its URL:
-
-```sh
-uv run karto serve --http --port 8000
 claude mcp add --transport http karto http://127.0.0.1:8000/mcp
 ```
 
-Start Claude Code and ask: "Which change is behind the CheckoutHigh5xx alert?"
+Start Claude Code and ask: *"Which change is behind the CheckoutHigh5xx alert?"*
 
-Claude reads from the fixture servers through Karto, calls `graph_path`, and answers with a Mermaid diagram of the path. Karto sends short instructions to the agent when it connects, so you don't need a special prompt.
+Claude reads from the fixture servers through Karto, calls `graph_path`, and returns a portable Mermaid block for tickets or docs while the live browser viewer at <http://127.0.0.1:8765> renders the graph and tool-call provenance as each call runs. Karto sends short instructions to the agent when it connects, so you don't need a special prompt.
+
+If you prefer Claude Code to manage Karto as a `stdio` subprocess instead (or from a local checkout), use one of these commands:
+
+```sh
+claude mcp add karto -- uvx --from git+https://github.com/alterminder/karto karto serve --stdio
+# or from a local checkout:
+claude mcp add karto -- uv run --directory /path/to/karto karto serve --stdio
+```
 
 ## Next steps
 

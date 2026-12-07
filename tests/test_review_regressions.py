@@ -100,6 +100,8 @@ def _serve_http(config: Path, port: int) -> subprocess.Popen:
             "--http",
             "--port",
             str(port),
+            "--data-dir",
+            str(config.parent / "data"),
             # Never the default 8765: a user's own demo may hold it.
             "--viewer-port",
             str(_free_port()),

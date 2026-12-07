@@ -13,3 +13,6 @@ dist/
 
 # Local design canvas (extract-taste); not shipped
 taste/
+
+# Local hackathon submission draft; not shipped
+DEVPOST_SUBMISSION.md

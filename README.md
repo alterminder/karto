@@ -19,7 +19,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-[Website](https://karto.im) · [Watch a replay](https://karto.im/replay.html?scenario=01-bad-deploy-5xx) · [Quick start](#quick-start) · [Documentation](#documentation)
+[Website](https://karto.im) · [Watch a replay](https://karto.im/replay.html?scenario=01-bad-deploy-5xx) · [Ways to try](#ways-to-try-karto) · [Documentation](#documentation)
 
 </div>
 
@@ -49,21 +49,37 @@ Here is what the agent gets back when it asks *"which change is behind this aler
 
 The path shows that these records are linked and in what order. It does not claim that one caused another.
 
-## Quick start
+## Ways to try Karto
 
-Run the demo. It needs no cluster and no API key. It replays bundled GitHub, Kubernetes and Grafana fixtures through the real proxy.
+Each option works on its own. Start with the first one that fits.
 
-```sh
-uvx --from git+https://github.com/alterminder/karto karto demo
-```
+**1. Watch a recorded replay** (browser only)
+1. Open the [replay gallery](https://karto.im/scenarios.html).
+2. Pick any of the 10 recorded incidents.
 
-Open <http://127.0.0.1:8765> to watch the graph build. Then add Karto to your agent:
+**2. Run the scripted demo** (needs [uv](https://docs.astral.sh/uv/); no cluster, no API key)
+1. `uvx --from git+https://github.com/alterminder/karto karto demo`
+2. Open <http://127.0.0.1:8765> to watch three scripted questions build the graph (ending on `Event → Pod → ImageTag`; switch to **Full graph** or **Incidents** to see the `Alert → Pod → ImageTag → Commit → PullRequest` chain).
+3. Optional: add `--scenario homelab` to replay redacted captures from a real cluster, or `--fixer` to run the full investigate-to-fix loop.
 
-```sh
-claude mcp add karto -- uvx --from git+https://github.com/alterminder/karto karto serve --stdio
-```
+**3. Ask your own agent on demo data** (needs uv and Claude Code or any MCP client)
+1. Start Karto on the demo fixtures:
+   `uvx --from git+https://github.com/alterminder/karto karto serve --http`
+2. Open <http://127.0.0.1:8765> in your browser so you can watch the graph build live.
+3. Connect your agent to `http://127.0.0.1:8000/mcp` (for Claude Code: `claude mcp add --transport http karto http://127.0.0.1:8000/mcp`), start it, and ask: *"Which change is behind the CheckoutHigh5xx alert?"*
+4. Watch the path appear live at <http://127.0.0.1:8765>, where each link cites the tool call it came from (the agent also returns a portable Mermaid block for tickets or docs). Prefer stdio? Use `claude mcp add karto -- uvx --from git+https://github.com/alterminder/karto karto serve --stdio`.
 
-Docker, your own cluster, other MCP clients: see the [Quickstart guide](docs/site/quickstart.md), or use the [path picker](https://karto.im/try.html) to get the exact commands for your setup.
+**4. Investigate your own cluster** (needs Docker Desktop and kind, k3d or Docker Desktop Kubernetes)
+1. Optional, to add GitHub: `export GITHUB_PERSONAL_ACCESS_TOKEN=...` and `export KARTO_REPOSITORY=owner/name`
+2. From a checkout: `docker compose --profile k8s up`
+3. Connect your agent to `http://127.0.0.1:8000/mcp` and open <http://127.0.0.1:8765>.
+
+For minikube (needs a kubeconfig flatten step), EKS, GKE, AKS or native Linux, see [Run Karto against your cluster](docs/site/run-on-your-cluster.md).
+
+**5. Check saved evidence** (needs a checkout)
+1. `uv run karto verify-evidence samples/answers.jsonl samples/incident_path.rl`
+
+Other MCP clients and Docker: see the [Quickstart guide](docs/site/quickstart.md), [Connect your agent](docs/site/connect-your-agent.md), or the [path picker](https://karto.im/try.html).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/replay-hero-01-1440-dark.png">

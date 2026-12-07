@@ -314,7 +314,7 @@ options:
 ### karto config encrypt-secrets
 
 ```text
-usage: karto config encrypt-secrets [-h] [--data-dir DATA_DIR]
+usage: karto config encrypt-secrets [-h] [--config CONFIG] [--data-dir DATA_DIR]
 
 One-shot migration: decrypt every stored secret in karto.db (legacy plaintext rows and
 already-encrypted rows), encrypt them with AES-256-GCM using KARTO_DB_KEY or
@@ -325,9 +325,13 @@ when the key is missing or wrong.
 
 options:
   -h, --help           show this help message and exit
+  --config CONFIG      proxy config file whose per-config store to encrypt (lookup
+                       matches serve; ignored when --data-dir or KARTO_DATA_DIR is
+                       set)
   --data-dir DATA_DIR  Connections store directory holding karto.db (default:
-                       $KARTO_DATA_DIR, else $XDG_DATA_HOME/karto/data, else
-                       ~/.local/share/karto/data)
+                       $KARTO_DATA_DIR, else a per-config directory under
+                       $XDG_DATA_HOME/karto/data/stores/ or
+                       ~/.local/share/karto/data/stores/)
 ```
 
 ## karto serve
@@ -370,6 +374,7 @@ options:
                         busy port runs without the viewer)
   --no-viewer           do not serve the session viewer
   --data-dir DATA_DIR   Connections store directory holding karto.db (default:
-                        $KARTO_DATA_DIR, else $XDG_DATA_HOME/karto/data, else
-                        ~/.local/share/karto/data; directory 0700, file 0600)
+                        $KARTO_DATA_DIR, else a per-config directory under
+                        $XDG_DATA_HOME/karto/data/stores/ or
+                        ~/.local/share/karto/data/stores/; directory 0700, file 0600)
 ```
