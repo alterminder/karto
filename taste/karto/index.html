@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Karto</title>
+<style>
+  /* Karto's own font files, loaded from the repo. */
+  @font-face{font-family:"Instrument Sans";src:url("../../src/karto/site_assets/fonts/instrument-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+  @font-face{font-family:"Geist Mono";src:url("../../src/karto/site_assets/fonts/geist-mono-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Momo Trust Display";src:url("../../src/karto/site_assets/fonts/momo-trust-display-karto.woff2") format("woff2");font-weight:400;font-display:swap}
+  /* The canvas around the pieces, never the pieces themselves. */
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  /* The taste's values, named by role (light theme of src/karto/viewer_page.html). */
+  :root {
+    --taste-ground: #f7f7f5;
+    --taste-panel: #ffffff;
+    --taste-ink: #1a1a18;
+    --taste-ink-soft: #5c5c58;
+    --taste-line: color-mix(in srgb, var(--taste-ink) 18%, transparent);
+    --taste-chip: color-mix(in srgb, var(--taste-ink) 6%, transparent);
+    --taste-wire: #e2500e;
+    --taste-accent: color-mix(in srgb, #3b6fd6, black 10%);
+    --taste-path: color-mix(in srgb, #2e8b57, black 17%);
+    --taste-danger: #b00020;
+    --taste-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --taste-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · KARTO
+Source:   src/karto/viewer_page.html (CSS read from code) + docs/assets/replay-hero-01-1440-light.png · captured 2026-12-07
+Feels:    a quiet lab notebook: warm off-white paper, hairline ink, and one orange wire that marks the answer
+Rules:    - Ink #1a1a18 / #5c5c58 on #f7f7f5, panels #fff; lines are ink at 18% (30% strong), never a fixed grey
+          - UI labels Instrument Sans 12–12.5px, 550 at rest and 650 when selected; titles 700 18/22.5 at -0.015em
+          - Tool names and paths in mono 11–12px; kickers 10–11px 650 uppercase at +0.06em, muted
+          - Colour only carries meaning: #e2500e answer path, green found, gold dashed join, red error, blue focus
+          - Radius 6 controls, 7 tabs and segments, 8 graph cards, 10 panels, 999 pills; shadows only on floating layers
+          - Colour changes 150ms; drawer 240ms cubic-bezier(.2,.8,.2,1); a new record fades in from 25% over 180ms
+Swaps:    none: fonts are Karto's own files from src/karto/site_assets/fonts (Momo is subset to the wordmark)
+Avoid:    filled colour buttons other than the one primary, shadows on cards, colour as decoration, pure white ground
+Note:     source.png is the reference: not committed, remove it before sharing
+-->
+
+<template id="source" data-name="Source · replay screen, 1440 × 1624, light" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px; }
+  </style>
+  <img src="source.png" alt="Karto replay screen: session graph with an orange answer path, tool-call rail on the right">
+  <p>docs/assets/replay-hero-01-1440-light.png · 1440 × 1624 at 1× · scenario 01, light theme</p>
+</template>
+
+<template id="palette" data-name="Palette · paper, ink, one orange wire" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-panel); color: var(--taste-ink); font: 12px/17px var(--taste-sans); }
+    .wrap { padding: 24px; }
+    h3 { margin: 0 0 8px; font: 650 11px/1 var(--taste-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    .strip { display: flex; height: 84px; border-radius: 10px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .strip.d { height: 56px; margin-top: 4px; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 14px; margin: 16px 0 22px; }
+    .keys i { display: block; width: 100%; height: 22px; border-radius: 6px; margin-bottom: 6px; outline: 1px solid var(--taste-line); }
+    .keys b { font: 500 11.5px/1 var(--taste-mono); }
+    .role { color: var(--taste-ink-soft); }
+    .types { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
+    .types div { border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 11%, #fff); border-radius: 8px; padding: 8px 8px 7px; font-weight: 650; }
+    .types span { display: block; font: 400 10.5px/1.3 var(--taste-mono); color: var(--taste-ink-soft); margin-top: 3px; }
+  </style>
+  <div class="wrap">
+    <h3>Light · share of a session screen</h3>
+    <div class="strip">
+      <div style="flex:38;background:#f7f7f5"></div><div style="flex:30;background:#fff"></div><div style="flex:14;background:#fafafa"></div><div style="flex:6;background:#1a1a18"></div><div style="flex:5;background:#5c5c58"></div><div style="flex:3;background:#d6d6d4"></div><div style="flex:1.6;background:#e2500e"></div><div style="flex:1.2;background:#3564c1"></div><div style="flex:.8;background:#267348"></div><div style="flex:.6;background:#b00020"></div><div style="flex:.6;background:#846008"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#f7f7f5"></i><b>#f7f7f5</b><div class="role">ground · page, insets</div></div>
+      <div><i style="background:#fff"></i><b>#ffffff</b><div class="role">panel · cards, drawer</div></div>
+      <div><i style="background:#fafafa;background-image:radial-gradient(rgba(26,26,24,.11) 1px,transparent 1px);background-size:8px 8px"></i><b>#fafafa</b><div class="role">graph canvas · dots ink 11%</div></div>
+      <div><i style="background:#1a1a18"></i><b>#1a1a18</b><div class="role">ink · text, transport</div></div>
+      <div><i style="background:#5c5c58"></i><b>#5c5c58</b><div class="role">muted · labels, meta</div></div>
+      <div><i style="background:color-mix(in srgb,#1a1a18 18%,#fff)"></i><b>ink 18%</b><div class="role">line · every hairline</div></div>
+      <div><i style="background:#e2500e"></i><b>#e2500e</b><div class="role">wire · answer path only</div></div>
+      <div><i style="background:#3564c1"></i><b>#3564c1</b><div class="role">accent · focus, current, on</div></div>
+      <div><i style="background:#267348"></i><b>#267348</b><div class="role">path · found, before</div></div>
+      <div><i style="background:#846008"></i><b>#846008</b><div class="role">join · dashed rules, trunc</div></div>
+      <div><i style="background:#b00020"></i><b>#b00020</b><div class="role">danger · errors, missing</div></div>
+      <div><i style="background:color-mix(in srgb,#1a1a18 6%,#fff)"></i><b>ink 6%</b><div class="role">chip · pills, selected</div></div>
+    </div>
+    <h3>Dark</h3>
+    <div class="strip d">
+      <div style="flex:40;background:#050505"></div><div style="flex:28;background:#0e1415"></div><div style="flex:14;background:#0b0b0c"></div><div style="flex:6;background:#18181b"></div><div style="flex:6;background:#e8e8e6"></div><div style="flex:4;background:#9a9a98"></div><div style="flex:1.4;background:#ff6a2b"></div><div style="flex:1;background:#5c87dd"></div>
+    </div>
+    <div class="keys" style="margin-bottom:22px">
+      <div><b>#050505 / #0e1415</b><div class="role">ground / panel</div></div>
+      <div><b>#0b0b0c / #18181b</b><div class="role">graph / node</div></div>
+      <div><b>#e8e8e6 / #9a9a98</b><div class="role">ink / muted</div></div>
+      <div><b>#ff6a2b</b><div class="role">wire, lifted for dark</div></div>
+    </div>
+    <h3>Record types · stroke 1.5, fill at 11%</h3>
+    <div class="types">
+      <div style="--c:#b00020">Alert<span>#b00020</span></div>
+      <div style="--c:#3b6fd6">Pod<span>#3b6fd6</span></div>
+      <div style="--c:#0e8f8f">ImageTag<span>#0e8f8f</span></div>
+      <div style="--c:#8a4fbf">Commit<span>#8a4fbf</span></div>
+      <div style="--c:#2e8b57">PR<span>#2e8b57</span></div>
+      <div style="--c:#b8860b">Event<span>#b8860b</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Instrument Sans, Geist Mono, Momo wordmark" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-panel); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .fam { display: grid; grid-template-columns: 132px 1fr; gap: 4px 24px; align-items: end; padding: 24px 24px 18px; border-bottom: 1px solid var(--taste-line); }
+    .aa { font-size: 96px; line-height: .8; letter-spacing: -0.02em; font-weight: 600; }
+    .set { font-size: 14px; line-height: 21px; color: var(--taste-ink-soft); word-break: break-all; }
+    .w { grid-column: 1 / -1; margin-top: 14px; }
+    .w div { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--taste-line); font-size: 18px; }
+    .w span { font: 400 11.5px/1 var(--taste-mono); color: var(--taste-ink-soft); }
+    .name { grid-column: 1 / -1; margin-top: 10px; font-size: 12px; color: var(--taste-ink-soft); }
+    .mono .aa, .mono .set, .mono .w div { font-family: var(--taste-mono); }
+    .mono .aa { font-weight: 500; letter-spacing: -0.04em; }
+    .mono .w div { font-size: 15px; }
+    .momo { display: flex; align-items: center; gap: 28px; padding: 22px 24px 24px; }
+    .momo .k { font: 400 72px/1 "Momo Trust Display", var(--taste-sans); letter-spacing: -.01em; }
+    .momo p { margin: 0; font-size: 12px; line-height: 18px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="fam">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w">
+      <div style="font-weight:700">Rollback the worker <span>700 · scenario title</span></div>
+      <div style="font-weight:650">Rollback the worker <span>650 · selected tab, card type</span></div>
+      <div style="font-weight:600">Rollback the worker <span>600 · node key, primary button</span></div>
+      <div style="font-weight:550">Rollback the worker <span>550 · tabs and controls at rest</span></div>
+      <div style="font-weight:400">Rollback the worker <span>400 · body, meta</span></div>
+    </div>
+    <div class="name">Instrument Sans, variable 400–700 · the whole interface</div>
+  </div>
+  <div class="fam mono">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w">
+      <div style="font-weight:600">PROMPT <span>600 · 10px chip label</span></div>
+      <div style="font-weight:400">Alert:QueueLagHigh → Commit <span>400 · paths, footer</span></div>
+    </div>
+    <div class="name">Geist Mono · outcome paths and chips; tool-call rows use the system ui-monospace</div>
+  </div>
+  <div class="momo">
+    <div class="k">Karto</div>
+    <p>Momo Trust Display 400 at 21px, −0.01em<br>wordmark only, subset to its five letters</p>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · wordmark to kicker" data-w="700">
+  <style>
+    :host { display: block; background: var(--taste-panel); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 230px; align-items: baseline; gap: 20px; padding: 11px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font: 400 11px/15px var(--taste-mono); color: var(--taste-ink-soft); }
+  </style>
+  <div class="row"><span style="font:400 21px/1 'Momo Trust Display',var(--taste-sans);letter-spacing:-.01em">Karto</span><span class="label">wordmark · Momo 400 · 21/21 · −0.01em</span></div>
+  <div class="row"><span style="font:700 18px/22.5px var(--taste-sans);letter-spacing:-.015em">Queue lag after a worker image bump</span><span class="label">scenario title · 700 · 18/22.5 · −0.015em</span></div>
+  <div class="row"><span style="font:700 16px/23px var(--taste-sans)">Session graph</span><span class="label">section · 700 · 16/23 · 0</span></div>
+  <div class="row"><span style="font:400 14px/20.3px var(--taste-sans)">The lag starts two minutes after the new image went live.</span><span class="label">body · 400 · 14/20.3 · 0</span></div>
+  <div class="row"><span style="font:550 12.5px/18px var(--taste-sans);color:var(--taste-ink-soft)">Connections</span><span class="label">control, tab · 550 · 12.5/18</span></div>
+  <div class="row"><span style="font:600 12px/17px var(--taste-sans)">billing/worker-5c2e</span><span class="label">node key · 600 · 12/17</span></div>
+  <div class="row"><span style="font:400 12px/17px var(--taste-sans);color:var(--taste-ink-soft)">nodes 18 · edges 21 · joins 3 matched</span><span class="label">meta · 400 · 12/17 · muted</span></div>
+  <div class="row"><span style="font:400 12px/15px ui-monospace,SFMono-Regular,Menlo,monospace">kubernetes_pods_log</span><span class="label">tool call · ui-mono 400 · 12/15</span></div>
+  <div class="row"><span style="font:400 11.5px/15.5px var(--taste-mono)">Alert:QueueLagHigh/billing → ImageTag</span><span class="label">path · Geist Mono 400 · 11.5/15.5</span></div>
+  <div class="row"><span style="font:650 11px/1 var(--taste-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--taste-ink-soft)">Recorded outcome</span><span class="label">kicker · 650 · 11 · +0.06em caps</span></div>
+</template>
+
+<template id="signature" data-name="Signature · the answer path through the session graph" data-w="960">
+  <style>
+    :host { display: block; background: var(--taste-panel); color: var(--taste-ink); font: 14px/1.45 var(--taste-sans); }
+    .head { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-bottom: 1px solid var(--taste-line); }
+    .head h2 { margin: 0; font-size: 16px; }
+    .head p { margin: 0; font-size: 12px; color: var(--taste-ink-soft); }
+    .counters { margin-left: auto; display: flex; gap: 10px; font-size: 12.5px; color: var(--taste-ink-soft); }
+    .counters b { color: var(--taste-ink); font-variant-numeric: tabular-nums; }
+    .canvas { background-color: #fafafa; background-image: radial-gradient(rgba(26,26,24,.11) 1px, transparent 1px); background-size: 20px 20px; background-position: 10px 10px; overflow: hidden; }
+    svg { display: block; font-family: var(--taste-sans); }
+    .colhead { fill: var(--taste-ink-soft); font-size: 13px; font-weight: 650; }
+    .colcount { fill: var(--taste-ink-soft); font-size: 12px; }
+    .body { fill: color-mix(in srgb, var(--c) 11%, #fff); stroke: var(--c); stroke-width: 1.5; }
+    .on .body { stroke-width: 2.1; }
+    .off { opacity: .38; }
+    .type { fill: var(--taste-ink); font-size: 12px; font-weight: 650; }
+    .key { fill: var(--taste-ink); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--taste-ink-soft); font-size: 12px; }
+    .ic { fill: none; stroke: var(--taste-ink-soft); stroke-width: 1.5; }
+    .repo-bg { fill: var(--taste-chip); }
+    .wire { fill: none; stroke: color-mix(in srgb, #1a1a18 48%, #fff); stroke-width: 1.2; }
+    .wire.offw { opacity: .28; }
+    .wire.path { stroke: var(--taste-wire); stroke-width: 1.8; }
+    .wire.join { stroke-dasharray: 4 3; }
+    .lbg { fill: #c8450b; }
+    .ltx { fill: #fff; font-size: 12px; font-weight: 500; }
+    .legend { display: flex; gap: 20px; padding: 10px 14px; border-top: 1px solid var(--taste-line); font-size: 12px; color: var(--taste-ink-soft); }
+    .legend span::before { content: ''; display: inline-block; width: 26px; border-top: 1.8px solid var(--taste-wire); margin: 0 8px 3px 0; }
+    .legend .j::before { border-top-style: dashed; border-top-width: 1.5px; }
+  </style>
+  <div class="head">
+    <h2>Session graph</h2><p>All fetched records · by type</p>
+    <div class="counters"><span>nodes <b>18</b></span><span>edges <b>21</b></span><span>joins <b>3</b> matched / <b>12</b> not fetched</span></div>
+  </div>
+  <div class="canvas">
+    <svg viewBox="0 0 960 506" width="960" height="506" role="img" aria-label="Session graph: an orange path runs from a QueueLagHigh alert to the billing worker pod, its image tag, and the commit that built it; other records are faded.">
+      <defs>
+        <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#e2500e"/></marker>
+      </defs>
+      <!-- column heads -->
+      <g text-anchor="middle">
+        <text class="colhead" x="104" y="38">Alert</text><text class="colcount" x="104" y="54">1 node</text>
+        <text class="colhead" x="356" y="38">Pod</text><text class="colcount" x="356" y="54">3 nodes</text>
+        <text class="colhead" x="608" y="38">ImageTag</text><text class="colcount" x="608" y="54">3 nodes</text>
+        <text class="colhead" x="860" y="38">Commit</text><text class="colcount" x="860" y="54">1 node</text>
+      </g>
+      <!-- off-path wires -->
+      <path class="wire offw" d="M448 134 L516 134"/>
+      <path class="wire offw" d="M448 276 L516 276"/>
+      <!-- answer path -->
+      <path class="wire path join" d="M196 134 C232 134 228 418 262 418" marker-end="url(#ah)"/>
+      <path class="wire path" d="M448 418 L514 418" marker-end="url(#ah)"/>
+      <path class="wire path join" d="M700 418 C736 418 732 134 766 134" marker-end="url(#ah)"/>
+      <!-- off-path cards -->
+      <g class="off" style="--c:#3b6fd6">
+        <rect class="body" x="264" y="76" width="184" height="116" rx="8"/><text class="type" x="276" y="97">Pod</text><circle class="ic" cx="432" cy="92" r="6"/>
+        <text class="key" x="276" y="127">billing/api-77fd</text><text class="sub" x="276" y="174">started 13:40</text>
+      </g>
+      <g class="off" style="--c:#3b6fd6">
+        <rect class="body" x="264" y="218" width="184" height="116" rx="8"/><text class="type" x="276" y="239">Pod</text><circle class="ic" cx="432" cy="234" r="6"/>
+        <text class="key" x="276" y="269">billing/ledger-3b1a</text><text class="sub" x="276" y="316">started 13:41</text>
+      </g>
+      <g class="off" style="--c:#0e8f8f">
+        <rect class="body" x="516" y="76" width="184" height="116" rx="8"/><text class="type" x="528" y="97">ImageTag</text><circle class="ic" cx="684" cy="92" r="6"/>
+        <text class="key" x="528" y="127">ghcr.io/acme/</text><text class="key" x="528" y="144">billing-api:51c0e2f</text><text class="sub" x="528" y="174">time unknown</text>
+      </g>
+      <g class="off" style="--c:#0e8f8f">
+        <rect class="body" x="516" y="218" width="184" height="116" rx="8"/><text class="type" x="528" y="239">ImageTag</text><circle class="ic" cx="684" cy="234" r="6"/>
+        <text class="key" x="528" y="269">ghcr.io/acme/</text><text class="key" x="528" y="286">ledger:7a2d914</text><text class="sub" x="528" y="316">time unknown</text>
+      </g>
+      <!-- on-path cards -->
+      <g class="on" style="--c:#b00020">
+        <rect class="body" x="12" y="76" width="184" height="116" rx="8"/><text class="type" x="24" y="97">Alert</text><circle class="ic" cx="180" cy="92" r="6"/><circle cx="180" cy="92" r="2" fill="#5c5c58"/>
+        <text class="key" x="24" y="127">QueueLagHigh/</text><text class="key" x="24" y="144">billing/worker-5c2e</text><text class="sub" x="24" y="174">active since 14:22</text>
+      </g>
+      <g class="on" style="--c:#3b6fd6">
+        <rect class="body" x="264" y="360" width="184" height="116" rx="8"/><text class="type" x="276" y="381">Pod</text><circle class="ic" cx="432" cy="376" r="6"/>
+        <text class="key" x="276" y="411">billing/worker-5c2e</text><text class="sub" x="276" y="458">started 14:18</text>
+      </g>
+      <g class="on" style="--c:#0e8f8f">
+        <rect class="body" x="516" y="360" width="184" height="116" rx="8"/><text class="type" x="528" y="381">ImageTag</text><circle class="ic" cx="684" cy="376" r="6"/>
+        <text class="key" x="528" y="411">ghcr.io/acme/billing-</text><text class="key" x="528" y="428">worker:9e4d07a</text><text class="sub" x="528" y="458">time unknown</text>
+      </g>
+      <g class="on" style="--c:#8a4fbf">
+        <rect class="body" x="768" y="76" width="184" height="116" rx="8"/><text class="type" x="780" y="97">Commit</text>
+        <text class="key" x="780" y="127">9e4d07a</text><rect class="repo-bg" x="858" y="114" width="86" height="20" rx="6"/><text class="sub" x="938" y="128" text-anchor="end">acme/billing</text>
+        <text class="sub" x="780" y="174">committed 13:58</text>
+      </g>
+      <!-- edge labels on the path -->
+      <rect class="lbg" x="197" y="152" width="66" height="20" rx="4"/><text class="ltx" x="230" y="166" text-anchor="middle">FIRED_ON</text>
+      <rect class="lbg" x="440" y="384" width="84" height="20" rx="4"/><text class="ltx" x="482" y="398" text-anchor="middle">RUNS_IMAGE</text>
+      <rect class="lbg" x="693" y="152" width="82" height="20" rx="4"/><text class="ltx" x="734" y="166" text-anchor="middle">BUILT_FROM</text>
+    </svg>
+  </div>
+  <div class="legend"><span>Direct edge · one result</span><span class="j">Join · reviewed rule</span></div>
+</template>
+
+<template id="buttons" data-name="Button · default, pressed, primary, transport" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-panel); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .grid { display: grid; grid-template-columns: 76px repeat(4, auto); justify-content: start; gap: 14px 16px; padding: 24px; align-items: center; }
+    .label { font: 400 11px/1 var(--taste-mono); color: var(--taste-ink-soft); }
+    button { font: 400 12.5px/1.45 var(--taste-sans); color: var(--taste-ink); background: var(--taste-chip); border: 1px solid var(--taste-line); border-radius: 6px; padding: 4px 10px; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+    button:hover, button.is-hover { background: color-mix(in srgb, var(--taste-ink) 10%, transparent); }
+    button[aria-pressed="true"] { border-color: var(--taste-accent); color: var(--taste-accent); }
+    button.primary { background: var(--taste-accent); border-color: var(--taste-accent); color: var(--taste-panel); font-weight: 600; }
+    button.primary:hover, button.primary.is-hover { background: color-mix(in srgb, var(--taste-accent), black 12%); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button:focus-visible, button.is-focus { outline: 3px solid var(--taste-accent); outline-offset: 3px; }
+    .t { padding: 4px 8px; font-size: 12px; font-weight: 550; background: var(--taste-panel); border-color: var(--taste-ink); }
+    .t:hover, .t.is-hover { background: var(--taste-chip); }
+    .t:disabled { opacity: 1; color: color-mix(in srgb, var(--taste-ink) 38%, transparent); }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span></span><span class="label">rest</span><span class="label">hover</span><span class="label">focus</span><span class="label">other</span>
+    <span class="label">default</span><button type="button">Copy</button><button type="button" class="is-hover">Copy</button><button type="button" class="is-focus">Copy</button><button type="button" aria-pressed="true">Pinned</button>
+    <span class="label">primary</span><button type="button" class="primary">Test</button><button type="button" class="primary is-hover">Test</button><button type="button" class="primary is-focus">Test</button><button type="button" class="primary" disabled>Test</button>
+    <span class="label">transport</span><button type="button" class="t">Play</button><button type="button" class="t is-hover">◀ Back</button><button type="button" class="t is-focus">Reset</button><button type="button" class="t" disabled>Forward ▶</button>
+  </div>
+</template>
+
+<template id="view-controls" data-name="Controls · view select, segmented, ToolCalls switch" data-w="620">
+  <style>
+    :host { display: block; background: var(--taste-panel); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .wrap { display: grid; gap: 18px; padding: 24px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lab { font-size: 12px; color: var(--taste-ink-soft); }
+    select { font: inherit; font-size: 12.5px; color: var(--taste-ink); background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: 6px; height: 32px; padding: 0 8px; width: 170px; }
+    select:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 2px; }
+    .seg { display: inline-flex; gap: 2px; height: 32px; padding: 2px; border-radius: 7px; background: var(--taste-ground); border: 1px solid var(--taste-line); }
+    .seg button { font: 500 12px/1.2 var(--taste-sans); color: var(--taste-ink-soft); background: transparent; border: 0; padding: 0 9px; border-radius: 5px; cursor: pointer; transition: background .15s, color .15s; }
+    .seg button[aria-checked="true"] { background: var(--taste-chip); color: var(--taste-ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--taste-line); }
+    .seg button:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 2px; }
+    .tg { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--taste-ground); border: 1px solid var(--taste-line); color: var(--taste-ink); font: 550 12px/1.2 var(--taste-sans); cursor: pointer; }
+    .tg .tr { position: relative; width: 24px; height: 14px; border-radius: 999px; background: color-mix(in srgb, var(--taste-ink) 30%, transparent); transition: background .15s; }
+    .tg .tr::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--taste-panel); transition: transform .15s; }
+    .tg[aria-pressed="true"] { border-color: var(--taste-accent); }
+    .tg[aria-pressed="true"] .tr { background: var(--taste-accent); }
+    .tg[aria-pressed="true"] .tr::after { transform: translateX(10px); }
+    .tg:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 2px; }
+    .icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 6px; background: var(--taste-chip); border: 1px solid var(--taste-line); color: var(--taste-ink); cursor: pointer; }
+    .icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .icon:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { .seg button, .tg .tr, .tg .tr::after { transition: none; } }
+  </style>
+  <div class="wrap">
+    <div class="row">
+      <span class="lab">View</span>
+      <select aria-label="View"><option>All</option><option>Answer path</option><option>Deploy lineage</option></select>
+      <div class="seg" role="radiogroup" aria-label="Graph scope"><button type="button" role="radio" aria-checked="true">Answer only</button><button type="button" role="radio" aria-checked="false">Full graph</button></div>
+    </div>
+    <div class="row">
+      <button type="button" class="tg" aria-pressed="false"><span class="tr"></span>ToolCalls</button>
+      <button type="button" class="tg" aria-pressed="true"><span class="tr"></span>ToolCalls</button>
+      <button type="button" class="icon" aria-label="Copy as Cypher"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2M12 12.5v3"/></svg></button>
+      <button type="button" class="icon" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('view-controls', (root) => {
+    const seg = root.querySelectorAll('.seg button')
+    seg.forEach((b) => b.addEventListener('click', () => seg.forEach((o) => o.setAttribute('aria-checked', String(o === b)))))
+    root.querySelectorAll('.tg').forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))))
+  })
+</script>
+
+<template id="tabs" data-name="Tabs · product tabs and inspector tabs" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .bar { display: flex; align-items: center; gap: 4px; padding: 8px 16px; background: var(--taste-panel); border-bottom: 1px solid var(--taste-line); }
+    .bar a { padding: 6px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 550; color: var(--taste-ink-soft); text-decoration: none; transition: background .15s, color .15s; }
+    .bar a:hover { color: var(--taste-ink); background: var(--taste-chip); }
+    @media (prefers-reduced-motion: reduce) { .bar a { transition: none; } }
+    .bar a[aria-current="page"] { background: var(--taste-chip); color: var(--taste-ink); font-weight: 650; }
+    .bar a:focus-visible, .it button:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 2px; }
+    .live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--taste-path); box-shadow: 0 0 0 2px color-mix(in srgb, var(--taste-path) 22%, transparent); }
+    .panel { margin: 18px 16px 22px; background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 10px; }
+    .it { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--taste-line); background: var(--taste-ground); border-radius: 10px 10px 0 0; }
+    .it button { display: inline-flex; align-items: center; gap: 6px; font: 550 12.5px/1.45 var(--taste-sans); color: var(--taste-ink-soft); background: transparent; border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; margin-bottom: -1px; padding: 7px 12px; cursor: pointer; }
+    .it button:hover { color: var(--taste-ink); }
+    .it button[aria-selected="true"] { color: var(--taste-ink); background: var(--taste-panel); border-color: var(--taste-line); border-bottom: 1px solid var(--taste-panel); font-weight: 650; }
+    .n { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--taste-chip); border: 1px solid var(--taste-line); color: var(--taste-ink-soft); font-weight: 400; }
+    .body { padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+  </style>
+  <nav class="bar" aria-label="Product">
+    <a href="#" aria-current="page">Session</a><a href="#">Connections</a><a href="#">Incidents</a>
+    <span class="live"><i></i>Demo replay</span>
+  </nav>
+  <div class="panel">
+    <div class="it" role="tablist"><button type="button" role="tab" aria-selected="true">Agent answer</button><button type="button" role="tab" aria-selected="false">Join rules <span class="n">3 / 14</span></button></div>
+    <div class="body">The lag follows the worker image built from 9e4d07a.</div>
+  </div>
+</template>
+<script>
+  taste.setup('tabs', (root) => {
+    const tabs = root.querySelectorAll('[role=tab]')
+    tabs.forEach((t) => t.addEventListener('click', () => tabs.forEach((o) => o.setAttribute('aria-selected', String(o === t)))))
+    root.querySelectorAll('.bar a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); root.querySelectorAll('.bar a').forEach((o) => o.toggleAttribute('aria-current', o === a)); a.setAttribute('aria-current', 'page') }))
+  })
+</script>
+
+<template id="badges" data-name="Badges · outcome, status pills, prompt chip" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-panel); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .wrap { display: grid; gap: 18px; padding: 24px; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+    .badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--taste-chip); border: 1px solid var(--taste-line); color: var(--taste-ink-soft); }
+    .found { color: var(--taste-path); border-color: var(--taste-path); }
+    .missing { color: var(--taste-danger); border-color: var(--taste-danger); }
+    .trunc { --j: color-mix(in srgb, #b8860b, black 28%); color: var(--j); border-color: var(--j); }
+    .fix { color: var(--taste-accent); border-color: var(--taste-accent); }
+    .q { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-radius: 7px; background: var(--taste-ground); border: 1px solid var(--taste-line); font-size: 13px; line-height: 1.45; width: fit-content; }
+    .q::before { content: "PROMPT"; font: 600 10px/1 var(--taste-mono); letter-spacing: .06em; color: var(--taste-ink-soft); background: var(--taste-chip); padding: 3px 5px; border-radius: 4px; }
+    .outs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .out { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 2px 12px; border-left: 2px solid var(--o); }
+    .k { font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--taste-ink-soft); }
+    .tag { display: inline-flex; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; background: color-mix(in srgb, var(--o) 14%, transparent); color: var(--o); }
+    .hops { font-size: 11.5px; font-weight: 600; color: var(--taste-ink-soft); margin-left: 6px; }
+    .p { font: 11.5px/1.35 var(--taste-mono); }
+  </style>
+  <div class="wrap">
+    <div class="q">"QueueLagHigh is firing for billing. Which change caused it?"</div>
+    <div class="row"><span class="badge found">path found</span><span class="badge fix">Fix scope: active · expires 15:04Z</span><span class="badge trunc">truncated</span><span class="badge missing">not fetched</span><span class="badge">3 / 14</span></div>
+    <div class="outs">
+      <div class="out" style="--o:var(--taste-path)"><span class="k">Recorded outcome</span><div><span class="tag">Path found</span><span class="hops">3 hops</span></div><span class="p">Alert:QueueLagHigh/billing → Commit</span></div>
+      <div class="out" style="--o:var(--taste-danger)"><span class="k">Recorded outcome</span><div><span class="tag">Missing</span><span class="hops">0 hops</span></div><span class="p">ImageTag ↛ Commit: no rule</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="rail" data-name="Motion · replay steps through the tool-call rail, dark" data-w="400" data-h="390">
+  <style>
+    :host { --taste-ground: #050505; --taste-panel: #0e1415; --taste-ink: #e8e8e6; --taste-ink-soft: #9a9a98; --taste-accent: color-mix(in srgb, #3b6fd6, white 17%); --taste-danger: color-mix(in srgb, #b00020, white 41%);
+            --ls: color-mix(in srgb, var(--taste-ink) 30%, transparent);
+            display: block; position: relative; height: 100%; background: var(--taste-panel); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .wrap { padding: 16px; display: grid; gap: 10px; }
+    .hd { display: flex; justify-content: space-between; align-items: baseline; }
+    .k { font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    .ct { font-size: 11.5px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .bar { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--taste-ink) 14%, transparent); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--taste-accent); width: 0; transition: width .18s ease; }
+    ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    li { position: relative; display: flex; }
+    li + li::before { content: ''; position: absolute; left: 20px; bottom: 100%; height: 8px; border-left: 1.5px dashed var(--ls); }
+    li span.b { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1.5px dashed var(--ls); background: var(--taste-ground); color: var(--taste-ink-soft); font: 400 12px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .68; transition: border-color .15s, background .15s, color .15s, opacity .15s; }
+    .s { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--taste-ink) 6%, transparent); }
+    li.done span.b { color: var(--taste-ink); background: var(--taste-panel); opacity: 1; }
+    li.done.err span.b { border-color: var(--taste-danger); color: var(--taste-danger); }
+    li.done.err .s { background: color-mix(in srgb, var(--taste-danger) 14%, transparent); }
+    li.cur span.b { border-color: var(--taste-accent); background: color-mix(in srgb, var(--taste-accent) 10%, var(--taste-panel)); color: var(--taste-ink); font-weight: 600; opacity: 1; animation: in .18s ease; }
+    li.cur .s { background: var(--taste-accent); color: var(--taste-panel); }
+    @keyframes in { from { opacity: .25; } to { opacity: 1; } }
+    .pause { position: absolute; right: 12px; bottom: 10px; font: 12px var(--taste-sans); background: none; border: 0; color: var(--taste-ink-soft); cursor: pointer; }
+    .pause:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 2px; border-radius: 4px; }
+    @media (prefers-reduced-motion: reduce) { li span.b, .bar i { transition: none; animation: none !important; } }
+  </style>
+  <div class="wrap">
+    <div class="hd"><span class="k">Tool calls</span><span class="ct">Call <b class="n">0</b> / 7</span></div>
+    <div class="bar"><i></i></div>
+    <ol>
+      <li><span class="b"><span class="s">1</span>grafana_alerting_rules_read</span></li>
+      <li><span class="b"><span class="s">2</span>kubernetes_pods_list_in_namespace</span></li>
+      <li><span class="b"><span class="s">3</span>kubernetes_pods_get</span></li>
+      <li class="err"><span class="b"><span class="s">4</span>github_list_commits</span></li>
+      <li><span class="b"><span class="s">5</span>github_get_commit</span></li>
+      <li><span class="b"><span class="s">6</span>graph_path</span></li>
+      <li><span class="b"><span class="s">7</span>handoff_bundle</span></li>
+    </ol>
+  </div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('rail', (root) => {
+    const lis = [...root.querySelectorAll('li')], n = root.querySelector('.n'), bar = root.querySelector('.bar i'), btn = root.querySelector('.pause')
+    const show = (k) => {
+      lis.forEach((li, i) => { li.classList.toggle('done', i < k - 1); li.classList.toggle('cur', i === k - 1) })
+      n.textContent = k; bar.style.width = (k / lis.length * 100) + '%'
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show(lis.length); btn.hidden = true; return }
+    let k = 0, paused = false
+    const tick = () => { if (paused) return; k = k >= lis.length + 2 ? 0 : k + 1; show(Math.min(k, lis.length)) } // two beats of hold at the end
+    tick()
+    const id = setInterval(tick, 900)
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    return () => clearInterval(id)
+  })
+</script>
+
+<template id="popover" data-name="Popover · relate snapshot, the one floating layer" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); padding: 28px; }
+    .pop { padding: 14px 16px; background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+    .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+    h3 { margin: 0; font-size: 14px; }
+    p { margin: 0 0 8px; font-size: 12.5px; }
+    .meta { color: var(--taste-ink-soft); font-size: 12px; }
+    code { display: block; margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: var(--taste-ground); border: 1px solid var(--taste-line); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+    a { color: var(--taste-accent); font-weight: 600; font-size: 12.5px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 3px; }
+    button { font: 400 12.5px/1.45 var(--taste-sans); color: var(--taste-ink); background: var(--taste-chip); border: 1px solid var(--taste-line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  </style>
+  <div class="pop" role="dialog" aria-label="Relate snapshot">
+    <div class="hd"><h3>Relate snapshot saved</h3><button type="button">Close</button></div>
+    <p>Any agent can reopen this exact graph and walk the same path.</p>
+    <code>karto relate open rs_4f1c9a --path</code>
+    <p class="meta">18 records · 3 joins · sha 9e4d07a</p>
+    <a href="#">Copy the handoff prompt</a>
+  </div>
+</template>
+
+<template id="application" data-name="Application · retention settings card" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); padding: 24px; }
+    .tile { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .hd { display: flex; align-items: center; gap: 8px; }
+    h3 { margin: 0; font-size: 15px; flex: 1; }
+    .k { font-size: 10px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    .state { font-size: 13px; font-weight: 600; color: var(--taste-path); }
+    p { margin: 0; font-size: 12.5px; color: var(--taste-ink-soft); line-height: 1.45; }
+    label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--taste-ink-soft); }
+    select { font: 400 13px var(--taste-sans); color: var(--taste-ink); background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: 6px; padding: 5px 8px; }
+    .row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+    .sw { position: relative; width: 38px; height: 22px; flex: none; }
+    .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .sw i { position: absolute; inset: 0; background: var(--taste-line); border-radius: 999px; transition: background .15s; pointer-events: none; }
+    .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--taste-panel); transition: transform .15s; }
+    .sw input:checked + i { background: var(--taste-accent); }
+    .sw input:checked + i::after { transform: translateX(16px); }
+    .sw input:focus-visible + i { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    code { font: 12px/1.4 var(--taste-mono); background: var(--taste-chip); border-radius: 4px; padding: 2px 6px; }
+    .act { display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--taste-line); padding-top: 10px; }
+    button { font: 400 12.5px/1.45 var(--taste-sans); color: var(--taste-ink); background: var(--taste-chip); border: 1px solid var(--taste-line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    button.primary { background: var(--taste-accent); border-color: var(--taste-accent); color: var(--taste-panel); font-weight: 600; }
+    button:focus-visible, select:focus-visible { outline: 3px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .sw i, .sw i::after { transition: none; } }
+  </style>
+  <div class="tile">
+    <span class="k">Ledger</span>
+    <div class="hd"><h3>Session retention</h3><span class="state">On</span></div>
+    <p>Recorded sessions and their snapshots are pruned after this window. Snapshots pinned to an incident are kept.</p>
+    <label class="f">Keep sessions for
+      <select><option>7 days</option><option selected>30 days</option><option>90 days</option></select>
+    </label>
+    <div class="row"><span class="sw"><input type="checkbox" checked aria-label="Keep pinned snapshots"><i></i></span>Keep snapshots pinned to an incident</div>
+    <p>Next prune <code>2026-12-08 03:00Z</code> · 41 sessions</p>
+    <div class="act"><button type="button">Cancel</button><button type="button" class="primary">Save</button></div>
+  </div>
+</template>
+</body>
+</html>
