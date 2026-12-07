@@ -40,6 +40,11 @@ uv run python scripts/gen_cli_reference.py
 
 `tests/test_cli_reference.py` fails when the page is out of date.
 
+## Change the viewer UI
+
+- Read [DESIGN.md](DESIGN.md) first. Use its colour tokens and the `--mono` font; keep text at 4.5:1 and field edges at 3:1 in light and dark.
+- `taste/karto/index.html` is a live canvas of the viewer's palette, type and controls. Open it to see the style before building something new.
+
 ## Change the docs
 
 - The user guide lives in `docs/site/`. The website ([alterminder/karto-website](https://github.com/alterminder/karto-website)) renders it from a pinned karto commit. To add a page, add it here, then add it to `DOCS_NAV` in that repo's `site_docs.py`.

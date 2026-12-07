@@ -18,13 +18,17 @@
     --bg: #f7f7f5; --panel: #ffffff; --ink: #1a1a18; --muted: #5c5c58;
     --line: color-mix(in srgb, var(--ink) 18%, transparent);
     --line-strong: color-mix(in srgb, var(--ink) 30%, transparent);
+    /* Edges of fields and toggle tracks: 3:1 against panel and ground in both themes. */
+    --field-line: color-mix(in srgb, var(--ink) 52%, transparent);
     --node-bg: var(--panel); --node-tint: 11%;
     --edge: color-mix(in srgb, var(--ink) 48%, var(--panel));
     --obs: color-mix(in srgb, var(--ink) 26%, var(--panel));
-    --path: color-mix(in srgb, #2e8b57, black 11%);
+    --path: color-mix(in srgb, #2e8b57, black 17%);
     --wire-path: #e2500e;
-    --join: color-mix(in srgb, #b8860b, black 23%);
-    --accent: color-mix(in srgb, #3b6fd6, black 5%);
+    /* Fill behind on-path edge labels: white text needs 4.5:1, #e2500e gives 3.9. Same value as karto.im --accent-hover. */
+    --wire-label: #c8450b;
+    --join: color-mix(in srgb, #b8860b, black 28%);
+    --accent: color-mix(in srgb, #3b6fd6, black 10%);
     --danger: #b00020;
     --path-bg: color-mix(in srgb, var(--path) 6%, var(--panel));
     --chip: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -39,7 +43,7 @@
     --bg: #050505; --panel: #0e1415; --ink: #e8e8e6; --muted: #9a9a98;
     --node-bg: #1c1c1a; --node-tint: 16%;
     --join: #b8860b;
-    --path: color-mix(in srgb, #2e8b57, white 12%);
+    --path: color-mix(in srgb, #2e8b57, white 16%);
     --wire-path: #ff6a2b;
     --accent: color-mix(in srgb, #3b6fd6, white 17%);
     --danger: color-mix(in srgb, #b00020, white 41%);
@@ -202,9 +206,9 @@
   #handoff p { margin: 0; }
   #handoff .row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; min-width: 0; }
   #handoff code { font-size: 12px; background: var(--chip); border-radius: 4px; padding: 1px 6px; overflow-wrap: anywhere; }
-  #ho-sha { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; cursor: help; }
+  #ho-sha { font-family: var(--mono); cursor: help; }
   #ho-copybox, #ho-config {
-    font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink);
+    font: 11.5px/1.4 var(--mono); color: var(--ink);
     background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
     padding: 6px 8px; width: 100%; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere;
   }
@@ -252,7 +256,7 @@
     stroke: var(--line); stroke-width: 1;
     pointer-events: none;
   }
-  .elabel-bg.onpath { fill: var(--wire-path); fill-opacity: 1; stroke: var(--wire-path); }
+  .elabel-bg.onpath { fill: var(--wire-label); fill-opacity: 1; stroke: var(--wire-label); }
   .elabel-bg.hover { display: none; }
   .elabel-bg.hover.show { display: inline; }
   .elabel { fill: var(--muted); font-size: 12px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; pointer-events: none; }
@@ -322,7 +326,7 @@
   }
   #toggle-calls .ct-track {
     position: relative; width: 24px; height: 14px; border-radius: 999px;
-    background: var(--line-strong); transition: background .15s; flex: 0 0 auto;
+    background: var(--field-line); transition: background .15s; flex: 0 0 auto;
   }
   #toggle-calls .ct-track::after {
     content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
@@ -348,7 +352,7 @@
   #relate-popover code {
     display: block; margin: 6px 0; padding: 6px 8px; border-radius: 6px;
     background: var(--bg); border: 1px solid var(--line);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    font-family: var(--mono); font-size: 12px;
     overflow-wrap: anywhere; white-space: pre-wrap;
   }
   #relate-popover a { color: var(--accent); font-weight: 600; }
@@ -362,7 +366,7 @@
   #view-controls { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
   #view-controls select {
     font: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 6px; height: 32px; padding: 0 8px; max-width: 230px;
+    border: 1px solid var(--field-line); border-radius: 6px; height: 32px; padding: 0 8px; max-width: 230px;
   }
   #view-controls select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   #view-cypher { border-top: 1px solid var(--line); padding: 10px 12px; }
@@ -370,7 +374,7 @@
   #view-cypher .view-cypher-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
   #view-cypher pre {
     margin: 0; padding: 10px; background: var(--chip); border: 1px solid var(--line);
-    border-radius: 8px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto;
+    border-radius: 8px; font: 12px/1.45 var(--mono); overflow-x: auto;
   }
   #graph.view-active .node.view-dim { opacity: .16; }
   #graph.view-active .edge.view-dim { opacity: .10; }
@@ -474,7 +478,7 @@
   .tile label.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
   .tile input[type=text], .tile input[type=url], .tile input[type=password], .tile select, #admin-form input {
     font: inherit; font-size: 13px; color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; width: 100%; min-width: 0;
+    border: 1px solid var(--field-line); border-radius: 6px; padding: 5px 8px; width: 100%; min-width: 0;
   }
   #admin-form input { width: auto; flex: 1 1 220px; }
   .tile code { font-size: 12px; background: var(--chip); border-radius: 4px; padding: 2px 6px; overflow-wrap: anywhere; display: block; }
@@ -491,7 +495,7 @@
   .tool-choice input, .tool-confirm input { flex: 0 0 auto; margin-top: 2px; }
   .switch { position: relative; width: 38px; height: 22px; flex: 0 0 auto; }
   .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-  .switch .knob { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: background .15s; pointer-events: none; }
+  .switch .knob { position: absolute; inset: 0; background: var(--field-line); border-radius: 999px; transition: background .15s; pointer-events: none; }
   .switch .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--panel); transition: transform .15s; }
   .switch input:checked + .knob { background: var(--accent); }
   .switch input:checked + .knob::after { transform: translateX(16px); }
@@ -520,7 +524,7 @@
   }
   #replay-bar select {
     font: inherit; font-size: 12px; color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; max-width: 100%;
+    border: 1px solid var(--field-line); border-radius: 6px; padding: 3px 7px; max-width: 100%;
   }
   .rp-title {
     font-size: 11px; margin: 0; text-transform: uppercase;
@@ -560,7 +564,7 @@
   }
   #scenario-select {
     font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--field-line); border-radius: 6px;
     height: 32px; padding: 0 8px; width: 100%; min-width: 0; max-width: 100%;
   }
   #scenario-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -690,9 +694,9 @@
     font-size: 12px;
   }
   #rp-call-info.is-err { border-color: var(--danger); }
-  #rp-call-info .rp-tool { font-weight: 650; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
+  #rp-call-info .rp-tool { font-weight: 650; font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
   #rp-call-info .rp-args {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    font-family: var(--mono); font-size: 11px;
     color: var(--muted); overflow-wrap: anywhere; flex: 1 1 100%;
   }
   .rp-rail {
@@ -707,7 +711,7 @@
     width: 100%; display: flex; align-items: center; gap: 8px;
     padding: 6px 10px; border-radius: 10px;
     border: 1.5px dashed var(--line-strong); background: var(--bg); color: var(--muted);
-    font: 400 12px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 400 12px/1.25 var(--mono);
     text-align: left; min-width: 0; cursor: pointer;
     transition: border-color .15s, background .15s, color .15s, opacity .15s;
   }
@@ -769,7 +773,7 @@
   #answer-body[hidden] + #rp-prose { border-top: 0; padding-top: 0; }
   #rp-prose summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink); }
   #rp-prose-body {
-    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink);
+    font: 12px/1.45 var(--mono); color: var(--ink);
     background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
     padding: 8px 10px; margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere;
     max-height: 360px; overflow: auto;
