@@ -34,7 +34,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
 6. **Connections page**
 
-   Decision: one tile per mapped server plus `Other MCP` (`toggle`/`URL`/`auth`/`Test`). Store settings in `sqlite3` (`0700` directory, `0600` DB). YAML seeds once, then DB wins (unless DB secrets are removed/reseeded). Tokens never return or log. **Apply & restart session** is all-or-nothing, drains calls, and writes `join_stats` before reset. `Host`/`Origin` protect writes; off-loopback viewer binds require the admin token.
+   Decision: one tile per mapped server plus `Other MCP` (`toggle`/`URL`/`auth`/`Test`). Store settings in `sqlite3` (`0700` directory, `0600` DB), isolated per config path under `stores/<hash>` (or `stores/bundled` for the bundled demo) unless `--data-dir` or `KARTO_DATA_DIR` sets a flat directory. YAML seeds once with `seeded_config` and `seeded_yaml_sha256`, then DB wins; a different config on the same explicit directory fails on start, and same-config YAML drift warns on `stderr`, in MCP `instructions`, and on Connections. Tokens never return or log. **Apply & restart session** is all-or-nothing, drains calls, and writes `join_stats` before reset. `Host`/`Origin` protect writes; off-loopback viewer binds require the admin token.
    Reason: usable live wiring must not expose stored credentials or silently mix investigations.
    Implemented: `connections.py`, `viewer.py`, and `viewer_page.html`; [Connections page](../site/connections-and-credentials.md).
 
@@ -42,7 +42,7 @@ Architecture decision log (decisions 1–33). Operational guides live in [README
 
    Decision: runner routes are `uvx` from Git or Docker multi-arch (`amd64`/`arm64`) on `python:3.15.2-slim` (PyYAML 6.0.4 ships `cp315` libyaml wheels). The separate signed Relate CLI stays outside the proxy image.
    Reason: one-command replay must work across architectures while keeping libyaml performance and respecting third-party binary licensing.
-   Implemented: `Dockerfile`, `.github/workflows/image.yml`, `compose.yaml`; [quick start](../../README.md#quick-start).
+   Implemented: `Dockerfile`, `.github/workflows/image.yml`, `compose.yaml`; [ways to try Karto](../../README.md#ways-to-try-karto).
 
 8. **Viewer**
 

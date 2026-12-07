@@ -85,7 +85,7 @@ Karto treats `Authorization`, `Proxy-Authorization`, `Cookie` and any header who
 
 | Variable | Meaning |
 | --- | --- |
-| `KARTO_DATA_DIR` | The directory for `karto.db` and drafts. Default `$XDG_DATA_HOME/karto/data`, or `~/.local/share/karto/data`. |
+| `KARTO_DATA_DIR` | A flat directory for `karto.db` and drafts. Without it or `--data-dir`, each config gets its own directory under `$XDG_DATA_HOME/karto/data/stores/<hash>` (or `stores/bundled`), falling back to `~/.local/share/karto/data/stores/`. |
 | `KARTO_DB_KEY` | A 32-byte key, as base64 or 64 hex characters, that encrypts stored tokens. |
 | `KARTO_DB_KEY_FILE` | A file that holds that key. |
 | `AGENTGATEWAY_BINARY` | An agentgateway binary for `karto demo --fixer`, instead of the download. |

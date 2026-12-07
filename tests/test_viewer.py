@@ -330,6 +330,8 @@ def test_serve_http_runs_viewer_and_sigterm_still_writes_stats(tmp_path):
             str(proxy_port),
             "--viewer-port",
             str(viewer_port),
+            "--data-dir",
+            str(tmp_path / "data"),
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,

@@ -8,6 +8,7 @@ checkout the same files live at the repository root and are used instead.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from importlib.resources import files
 from pathlib import Path
@@ -90,6 +91,36 @@ def user_data_dir() -> Path:
         return Path(override)
     base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
     return Path(base) / "karto" / "data"
+
+
+def config_identity(config_path: str | Path, *, bundled: bool = False) -> str:
+    """Stable identifier for the config file that seeded a Connections store."""
+    if bundled:
+        return "bundled"
+    return str(Path(config_path).resolve())
+
+
+def store_data_dir(
+    config_path: str | Path,
+    *,
+    bundled: bool = False,
+    explicit_data_dir: str | Path | None = None,
+) -> tuple[Path, bool]:
+    """Return ``(data_dir, is_per_config)`` for ``karto.db``.
+
+    Explicit ``--data-dir`` and ``KARTO_DATA_DIR`` keep a flat ``<dir>/karto.db``
+    layout (used by Docker Compose and targeted migrations). Otherwise each
+    config file gets its own store directory under ``<user_data_dir>/stores/``.
+    """
+    if explicit_data_dir is not None:
+        return Path(explicit_data_dir), False
+    if os.environ.get("KARTO_DATA_DIR"):
+        return user_data_dir(), False
+    stores_root = user_data_dir() / "stores"
+    if bundled:
+        return stores_root / "bundled", True
+    digest = hashlib.sha256(config_identity(config_path).encode("utf-8")).hexdigest()[:16]
+    return stores_root / digest, True
 
 
 def resolve_scope_rules() -> Path:

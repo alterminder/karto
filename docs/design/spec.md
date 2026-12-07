@@ -77,7 +77,7 @@ One process/run UUID owns one graph. Protocol session IDs are metadata, even whe
 
 ## Setup
 
-1. Configure user-run upstream URLs and credential templates before the first `serve`, or use Connections. YAML seeds `karto.db` once; after that the DB wins for upstreams, routes and connection mode. Other settings still come from YAML.
+1. Configure user-run upstream URLs and credential templates before the first `serve`, or use Connections. By default each config file gets its own `karto.db` under `stores/<hash>` (or `stores/bundled` for the bundled demo); `--data-dir` and `KARTO_DATA_DIR` use `<dir>/karto.db` directly. YAML seeds `karto.db` once with config provenance and a YAML fingerprint; after that the DB wins for upstreams, routes and connection mode, cross-config collisions refuse to start, and same-config YAML drift warns in `stderr`, MCP `instructions` and Connections. Other settings still come from YAML.
 2. Supply reviewed mapping files. Five server mappings ship: GitHub, Kubernetes, Grafana, Hubble and OCI registry. Adding a server is configuration; mapping its data still needs review.
 3. Connect the agent. The proxy sends operating instructions at initialize: fetch narrowly, follow hints, report links and source times, include the returned Mermaid, and make fixes as proposals. No special user prompt is required. [Claude configs and acceptance](../site/connect-your-agent.md) are supplied.
 
@@ -233,7 +233,7 @@ Upstream names, schemas and annotations are listed under server prefixes. Write 
 
 ## Session viewer
 
-Both `demo` and `serve` serve the read-only graph viewer on :8765 by default. A light and dark palette gives each node kind its own tint. It shows provenance on hover, highlights answers and fades in new records. The graph draws at its natural size and is never scaled down, so node text stays at 12 px or larger and a narrow window scrolls the graph box horizontally. **Answer only** is on by default; its toggle shows all records. The built Hand off panel provides a current digest badge and copy controls; a failed poll makes the badge neutral/unavailable. Connections and the incident-reset POST are separate protected control routes, not writable graph editing. See [quick start](../../README.md#quick-start) and [handoff](../site/handoff.md).
+Both `demo` and `serve` serve the read-only graph viewer on :8765 by default. A light and dark palette gives each node kind its own tint. It shows provenance on hover, highlights answers and fades in new records. The graph draws at its natural size and is never scaled down, so node text stays at 12 px or larger and a narrow window scrolls the graph box horizontally. **Answer only** is on by default; its toggle shows all records. The built Hand off panel provides a current digest badge and copy controls; a failed poll makes the badge neutral/unavailable. Connections and the incident-reset POST are separate protected control routes, not writable graph editing. See [ways to try Karto](../../README.md#ways-to-try-karto) and [handoff](../site/handoff.md).
 
 ## Connections page
 
@@ -297,7 +297,7 @@ Additional built examples cover Hubble policy drops, metrics, certificates, stor
 
 ## Replay demo
 
-The [quick start](../../README.md#quick-start) needs only `uv` or Docker. Synthetic fixtures (`default`) and recorded capture fixtures (`--scenario homelab`) run through the exact same proxy/mapper/graph/ledger path as live calls. Kubernetes stubs refuse `Secret` reads; write tools stay listed to verify independent write refusal.
+The [ways to try Karto](../../README.md#ways-to-try-karto) section needs only `uv` or Docker. Synthetic fixtures (`default`) and recorded capture fixtures (`--scenario homelab`) run through the exact same proxy/mapper/graph/ledger path as live calls. Kubernetes stubs refuse `Secret` reads; write tools stay listed to verify independent write refusal.
 
 Each replay asks three questions, prints ledger paths and handoff, and needs no model or API key. The synthetic replay ends at **25 nodes / 31 edges** (5 reads, 5 answers, 5 paths: 3 found, 2 partial). The `homelab` replay ends at **41 nodes / 46 edges** (17 reads, 7 answers, 7 paths: 6 found, 1 partial). `--no-viewer --exit` provides headless regression; `samples/incident_path.rl` is the committed closed export, and `karto export-static` writes the serverless static viewer.
 

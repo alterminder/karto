@@ -20,6 +20,7 @@ resolved from the environment at connect time, exactly as before.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import logging
 import os
@@ -75,6 +76,10 @@ class StoreKeyError(SettingsError):
 
     Messages never contain key material, ciphertext, or plaintext secrets.
     """
+
+
+class StoreConfigError(SettingsError):
+    """Connections store belongs to a different config file."""
 
 
 def _aad(name: str) -> bytes:
@@ -240,6 +245,34 @@ def credential_fingerprint_key(data_dir: str | Path) -> bytes:
     return key
 
 
+def yaml_seed_fingerprint(
+    upstreams: tuple[Upstream, ...], connection_mode: str | None = None
+) -> str:
+    """Deterministic SHA-256 of YAML upstream definitions (never resolved secrets)."""
+    mode = connection_mode or (
+        "gateway" if any(u.kind == "gateway" for u in upstreams) else "direct"
+    )
+    payload = {
+        "connection_mode": mode,
+        "upstreams": [
+            {
+                "name": u.name,
+                "enabled": bool(u.enabled),
+                "url": u.url,
+                "command": list(u.command) if u.command else None,
+                "env": list(u.env),
+                "headers": [[k, v] for k, v in u.headers],
+                "kind": u.kind,
+                "routes": [r.as_dict() for r in u.routes],
+                "registry": u.registry,
+            }
+            for u in sorted(upstreams, key=lambda item: item.name)
+        ],
+    }
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def open_store(
     data_dir: str | Path, *, key: bytes | None | object = _UNSET
 ) -> "SettingsStore":
@@ -375,7 +408,13 @@ class SettingsStore:
     def close(self) -> None:
         self.conn.close()
 
-    def seed(self, upstreams: tuple[Upstream, ...], connection_mode: str | None = None) -> bool:
+    def seed(
+        self,
+        upstreams: tuple[Upstream, ...],
+        connection_mode: str | None = None,
+        *,
+        config_id: str | None = None,
+    ) -> bool:
         """Seed once from proxy.yaml; returns True if this call seeded."""
         if self.conn.execute("SELECT 1 FROM meta WHERE key='seeded'").fetchone():
             return False
@@ -401,8 +440,49 @@ class SettingsStore:
                 )
             mode = connection_mode or ("gateway" if any(u.kind == "gateway" for u in upstreams) else "direct")
             self.conn.execute("INSERT OR REPLACE INTO meta VALUES ('connection_mode', ?)", (mode,))
+            self.conn.execute(
+                "INSERT OR REPLACE INTO meta VALUES ('seeded_yaml_sha256', ?)",
+                (yaml_seed_fingerprint(upstreams, mode),),
+            )
+            if config_id is not None:
+                self.conn.execute(
+                    "INSERT OR REPLACE INTO meta VALUES ('seeded_config', ?)",
+                    (config_id,),
+                )
             self.conn.execute("INSERT INTO meta VALUES ('seeded', 'proxy.yaml')")
         return True
+
+    def _meta(self, key: str) -> str | None:
+        row = self.conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def check_seed_match(
+        self,
+        upstreams: tuple[Upstream, ...],
+        connection_mode: str | None = None,
+        *,
+        config_id: str | None = None,
+        config_label: str = "proxy.yaml",
+    ) -> str | None:
+        """Verify an already-seeded store belongs to this config and check for YAML drift."""
+        if self._meta("seeded") is None:
+            return None
+        seeded_config = self._meta("seeded_config")
+        if seeded_config is not None and config_id is not None and seeded_config != config_id:
+            raise StoreConfigError(
+                f"Connections store {self.path} was seeded from {seeded_config}, not {config_id}. "
+                f"Use a separate --data-dir for this config, or delete {self.path} to reseed it."
+            )
+        seeded_sha = self._meta("seeded_yaml_sha256")
+        if seeded_sha is not None and yaml_seed_fingerprint(upstreams, connection_mode) != seeded_sha:
+            enabled = [u.name for u in self.enabled_upstreams()]
+            active_names = ", ".join(enabled) if enabled else "none enabled"
+            return (
+                f"Upstreams in {config_label} changed since {self.path} was seeded; "
+                f"the store's upstreams ({active_names}) remain active instead of the YAML changes. "
+                f"Edit servers on the Connections page or delete {self.path} to reseed."
+            )
+        return None
 
     def rows(self) -> list[sqlite3.Row]:
         return self.conn.execute(
