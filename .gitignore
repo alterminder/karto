@@ -10,3 +10,6 @@ agent-acceptance/
 eval/runs/
 research/
 dist/
+
+# Local design canvas (extract-taste); not shipped
+taste/

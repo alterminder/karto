@@ -43,7 +43,6 @@ uv run python scripts/gen_cli_reference.py
 ## Change the viewer UI
 
 - Read [DESIGN.md](DESIGN.md) first. Use its colour tokens and the `--mono` font; keep text at 4.5:1 and field edges at 3:1 in light and dark.
-- `taste/karto/index.html` is a live canvas of the viewer's palette, type and controls. Open it to see the style before building something new.
 
 ## Change the docs
 
