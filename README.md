@@ -49,6 +49,16 @@ Here is what the agent gets back when it asks *"which change is behind this aler
 
 The path shows that these records are linked and in what order. It does not claim that one caused another.
 
+## Beyond incidents
+
+Nothing in the graph is specific to SRE. Node types and join rules come from mapping files, so Karto works with any MCP server whose read tools return structured results with stable IDs. Some chains it could link:
+
+- **Bug triage:** Sentry issue → release → commit → Jira ticket
+- **Customer accounts:** Stripe customer → HubSpot deal → support ticket
+- **Supply chain:** CVE → package version → container image
+
+The mappings that ship today cover GitHub, Kubernetes, Grafana, Hubble and OCI registries. For another server, have your agent call `draft_mapping`, then review and approve the YAML. See [Map a new MCP server](docs/site/map-a-new-server.md). Joins need exact matching values, so tools that return free text give Karto nothing to link.
+
 ## Ways to try Karto
 
 Each option works on its own. Start with the first one that fits.
@@ -99,9 +109,24 @@ Other MCP clients and Docker: see the [Quickstart guide](docs/site/quickstart.md
 
 Works with Claude Code, Codex, Antigravity and any MCP client over `stdio` or Streamable HTTP. Runs on its own or behind [agentgateway](https://github.com/agentgateway/agentgateway). See [How Karto fits with other tools](docs/site/integrations.md).
 
-## Built on Relate
+## How Karto uses Relate
 
-Karto stores its graph in [Relate](https://github.com/relatedb/relate), an embedded graph database you query with Cypher. Each session graph lives in memory and is dropped when the session ends. Each verified answer path is exported as a `.rl` file. Anyone can open that file read-only with Relate's own MCP server (`relate serve --mcp stdio --read-only`), with no Karto running.
+Karto stores its graph in [Relate](https://github.com/relatedb/relate), an embedded graph database you query with Cypher. It uses two modes, one for each job:
+
+- **Mode:** in memory for the working graph (`relate.connect(":memory:")`), and single file for evidence (one `.rl` file per verified answer path).
+- **Why in memory:** the session graph is built from raw upstream tool results (pods, alerts, commits). Keeping it in memory means none of that data is written to disk, and it is dropped when the session ends.
+- **Why single file:** an answer path must outlive the chat and be checkable by someone else. One file gets one SHA-256 digest, can be attached to a ticket or handed to a fixing agent, and opens read-only with Relate's own MCP server (`relate serve --mcp stdio --read-only`), with no Karto running. A directory store would need a digest per file and is harder to hand over.
+- **What the graph models:** nodes are infrastructure records (`Alert`, `Pod`, `ImageTag`, `Commit`, `PullRequest`, `Event`, ...) and the `ToolCall` that fetched each one. Edges are exact-ID joins (for example `Alert -FIRED_ON-> Pod`), each carrying the `call_ids` it came from, plus `OBSERVED` edges that tie every record to its tool call.
+
+## Where the data lives
+
+| What | Path | In git? |
+| --- | --- | --- |
+| Sample evidence store | [`samples/incident_path.rl`](samples/incident_path.rl) (digest in [`samples/SHA256SUMS`](samples/SHA256SUMS), answer record in [`samples/answers.jsonl`](samples/answers.jsonl)) | Yes |
+| Evidence from your runs | `evidence/<run_uuid>/path_NNNN.rl` plus `answers.jsonl` and `calls.jsonl` (set by `evidence_root` in [`proxy.yaml`](proxy.yaml)) | No, ignored |
+| Session graph | Process memory only | Never on disk |
+
+Check the sample: `uv run karto verify-evidence samples/answers.jsonl samples/incident_path.rl`
 
 ## Documentation
 
