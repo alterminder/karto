@@ -67,7 +67,7 @@ With `x-scope-check-mode: metadata` and the POST-only `/scoped/mcp` route, a ref
 
 ## Step 4: Open the evidence read-only
 
-The fixing agent, or a reviewer, can open the frozen path with Relate's own MCP server, without Karto. This was tested with Relate v1.4.0.
+The fixing agent, or a reviewer, can open the frozen path with Relate's own MCP server, without Karto. This was tested with Relate v1.6.0.
 
 1. **Verify the digest:**
 
